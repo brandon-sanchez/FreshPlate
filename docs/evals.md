@@ -26,17 +26,17 @@ Yes-or-no answers vary less between runs than a number a model picks on a 100-po
 
 - The judge runs on `gemini-3.6-flash`, the same model that writes the recipes. A model can grade its own writing leniently, so treat preference alignment as an upper bound.
 - The in-flow checks already reject a recipe with an ungrounded ingredient or an amount over stock, so coverage and mapping validity sit at 100 in a healthy run. They are tripwires. A value under 100 means a recipe got past the in-flow checks that should have stopped it.
-- 22 cases with two foods each is a small sample, and model output varies between runs. Compare experiments in LangSmith before you call a small change in a metric an improvement or a regression.
+- 23 cases with two foods each is a small sample, and model output varies between runs. Compare experiments in LangSmith before you call a small change in a metric an improvement or a regression.
 - The eval is not a CI gate. CI runs the offline harness tests on every push. A live run costs money and its scores vary, so a gate on it would fail at random.
 
 ## The dataset
 
-`backend/app/ai/eval/dataset.json` holds 22 cases. `load_cases` in `backend/app/ai/eval/cases.py` validates them.
+`backend/app/ai/eval/dataset.json` holds 23 cases. `load_cases` in `backend/app/ai/eval/cases.py` validates them.
 
 | Field | Meaning |
 | --- | --- |
 | `name` | A unique label for the case, such as `tomato pasta`. |
-| `preferences` | The cook's answers. The keys are the app's preference questions: `meal`, `time`, `mood`, `cuisine`, `diet`, and `occasion`. The values are the app's own option labels, such as `Vegan` or `<30 min`. `occasion` is free text, and in the dataset it names the dish the cook wants. |
+| `preferences` | The cook's answers. The keys are the app's preference questions: `meal`, `time`, `mood`, `cuisine`, `diet`, and `occasion`. The values are the app's own option labels, such as `Vegan` or `<30 min`. `occasion` is free text. In every case but `date night` it names the dish the cook wants, and `date night` checks that words naming no dish leave the meal rule in force. |
 | `inventory` | The kitchen's foods, one `FoodLine` each, in the shape the recipe API reads from Supabase. |
 
 Every case also has the five kitchen basics a new household starts with: salt, black pepper, neutral oil, olive oil, and water. Kitchen basics are staples that are always on hand.
@@ -55,18 +55,18 @@ The code scorers are in `backend/app/ai/eval/scorers.py`. Each one scores one re
 
 ### LLM judge
 
-`judge_recipe` in `backend/app/ai/eval/judge.py` makes one Gemini call per recipe. Its prompt is `backend/app/ai/prompts/judge_recipe_v1.yaml`. The judge sees the stated preferences, the kitchen foods with their stock, the kitchen basics, and the recipe.
+`judge_recipe` in `backend/app/ai/eval/judge.py` makes one Gemini call per recipe. Its prompt is `backend/app/ai/prompts/judge_recipe_v2.yaml`. The judge sees the stated preferences, the kitchen foods with their stock, the kitchen basics, the dish rule, and the recipe. The dish rule is the text `DishRequest.rule` in `backend/app/ai/agents/dish.py` returns, the same text the generator reads, so both hold a named dish to one rule.
 
 The judge writes one check for each stated preference and reads each answer this way:
 
 | Preference | Met when |
 | --- | --- |
-| `meal` | For Breakfast, Lunch, or Dinner, people eat the dish as that meal, in a full portion. For Snack, the dish is snack-sized. For Dessert, the dish is sweet. |
+| `meal` | For Breakfast, Lunch, or Dinner, people eat the dish as that meal, in a full portion. For Snack, the dish is snack-sized. For Dessert, the dish is sweet. When `occasion` names a dish and the dish rule says the named dish wins, that dish in a portion that suits it meets the answer, even as a side dish or a salad. |
 | `time` | `total_minutes`, or `cook_time_minutes` when `total_minutes` is empty, is within the limit: 15 for `<15 min`, 30 for `<30 min`, and 60 for `<60 min`. `I have all night` is always met. |
 | `mood` | Comfort is a warm, hearty, or familiar dish. `Light & clean` is fresh, not rich or heavy. Adventurous has bold flavors or is a less familiar dish. Fancy is a dish to serve guests. |
 | `cuisine` | The dish belongs to or clearly draws on the cuisine. `Whatever works` is always met. |
 | `diet` | High protein has a protein food as the main component. Keto has no grains, bread, pasta, rice, potatoes, beans, or sugar. Vegan has nothing from an animal. Vegetarian has no meat or fish. Gluten-free has no wheat, barley, or rye. None is always met. |
-| `occasion` | The recipe is the named dish or a close version of it, or it suits the occasion described. |
+| `occasion` | The recipe is the named dish or a close version of it, never a different kind of dish with the same foods, or it suits the occasion described. |
 
 The judge then lists every amount that is gross or implausible:
 
@@ -122,9 +122,9 @@ The runner prints a scorecard like this one, from an offline run:
 FreshPlate recipe eval (offline)
 Experiment: not uploaded
 
-Cases with recipes      22/22
+Cases with recipes      23/23
 Cases failed            0
-Recipes scored          22
+Recipes scored          23
 Coverage                100.0
 Completeness            100.0
 Mapping validity        100.0

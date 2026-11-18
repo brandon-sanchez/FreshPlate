@@ -65,6 +65,18 @@ _STYLES: Mapping[RequestedDish, _DirectionStyle] = {
         ),
     ),
 }
+_NAMED_DISH_TAKES = (
+    "the classic version",
+    "a quicker, simpler version",
+    "a version cooked another way, such as baked instead of pan-cooked",
+    "a heartier version that uses more of the kitchen's foods",
+    "a lighter, fresher version",
+)
+"""Ways to vary a named dish across a batch without changing the dish."""
+_DIRECTION_HEADING = (
+    "Direction for this recipe (separate requests write the other options at "
+    "the same time, each with a different direction):"
+)
 _TITLE_LINKING_WORDS = frozenset(
     {"a", "an", "and", "the", "with", "over", "on", "in", "of", "for", "plus"}
 )
@@ -78,6 +90,7 @@ def recipe_directions(
     *,
     offset: int = 0,
     dish: RequestedDish = "meal",
+    named_dish: bool = False,
 ) -> list[str]:
     """Return one prompt direction per call, each with its own lead and format.
 
@@ -92,30 +105,48 @@ def recipe_directions(
     format, then the lead, because a lead such as garlic can't carry every
     format.
 
+    With ``named_dish``, the cook's words may name a dish, and the shared
+    prompt's dish rule says how to treat it. A format would pull a slot
+    away from that dish, such as a salad for "chickpea curry", so each slot
+    gets a take on the named dish instead and uses its format only when the
+    words name no dish. The lead becomes optional, and no slot may change
+    the dish.
+
     Args:
         usable_items: The foods the batch may use, in analysis order.
         count: How many directions to return. Zero returns an empty list.
         offset: How many directions to skip in the lead and format cycles,
             so a later batch from the same kitchen starts elsewhere.
         dish: The kind of dish the session asks for.
+        named_dish: Whether the cook wrote words that may name a dish.
     """
     style = _STYLES[dish]
     leads = _lead_names(usable_items, style)
     formats = style.formats
-    return [
-        "\n".join(
-            (
-                "Direction for this recipe (separate requests write the other "
-                "options at the same time, each with a different direction):",
-                f"- Lead ingredient: {leads[position % len(leads)]}. Make it the "
-                "star of the dish.",
-                f"- Format: {formats[position % len(formats)]}.",
+    directions: list[str] = []
+    for position in range(offset, offset + count):
+        lead = leads[position % len(leads)]
+        format_ = formats[position % len(formats)]
+        if named_dish:
+            take = _NAMED_DISH_TAKES[position % len(_NAMED_DISH_TAKES)]
+            lines = (
+                f"- Dish: if the cook's words name a dish, write {take} of "
+                "that dish. Otherwise write a dish in this format: "
+                f"{format_}.",
+                f"- Lead ingredient: {lead}, if it suits the dish.",
+                "If the kitchen can't make this direction, change the take or "
+                "format first, then the lead, but never the dish the cook "
+                "named.",
+            )
+        else:
+            lines = (
+                f"- Lead ingredient: {lead}. Make it the star of the dish.",
+                f"- Format: {format_}.",
                 f"If the kitchen can't make this direction into a real {dish}, "
                 "change the format first, then the lead.",
             )
-        )
-        for position in range(offset, offset + count)
-    ]
+        directions.append("\n".join((_DIRECTION_HEADING, *lines)))
+    return directions
 
 
 def title_key(title: str) -> str:

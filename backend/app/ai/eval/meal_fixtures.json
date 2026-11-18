@@ -387,5 +387,127 @@
     },
     "expected_verdict": "wrong_dish",
     "reason": "A crumble is a dessert, and the cook asked for dinner."
+  },
+  {
+    "name": "named side salad when a meal was asked",
+    "preferences": {
+      "meal": "Lunch",
+      "occasion": "apple salad"
+    },
+    "recipe": {
+      "title": "Apple and greens salad",
+      "cook_time_minutes": 10,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Apples",
+          "inventory_item_id": "apple",
+          "use_amount": 2,
+          "unit": "each"
+        },
+        {
+          "name": "Mixed greens",
+          "inventory_item_id": "greens",
+          "use_amount": 60,
+          "unit": "g"
+        },
+        {
+          "name": "Olive oil",
+          "inventory_item_id": "olive-oil",
+          "use_amount": 1,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": [
+        "Slice the apples\nCore and thinly slice the apples.",
+        "Dress and serve\nToss the apples and greens with the oil and divide between two plates."
+      ]
+    },
+    "checklist": {
+      "names_a_dish": true,
+      "is_named_dish": true,
+      "is_requested_dish": false
+    },
+    "expected_verdict": "eligible",
+    "reason": "The cook named apple salad, so the named dish wins over the meal rule even though it is a side salad."
+  },
+  {
+    "name": "salad for a named curry",
+    "preferences": {
+      "meal": "Dinner",
+      "occasion": "chickpea curry"
+    },
+    "recipe": {
+      "title": "Warm chickpea and spinach salad",
+      "cook_time_minutes": 15,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Chickpeas",
+          "inventory_item_id": "chickpeas",
+          "use_amount": 1,
+          "unit": "can"
+        },
+        {
+          "name": "Spinach",
+          "inventory_item_id": "spinach",
+          "use_amount": 150,
+          "unit": "g"
+        },
+        {
+          "name": "Olive oil",
+          "inventory_item_id": "olive-oil",
+          "use_amount": 1,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": [
+        "Warm the chickpeas\nHeat the oil in a skillet over medium heat and cook the chickpeas for 5 minutes until lightly browned.",
+        "Wilt the spinach\nToss in the spinach for 1 minute until just wilted, then serve."
+      ]
+    },
+    "checklist": {
+      "names_a_dish": true,
+      "is_named_dish": false,
+      "is_requested_dish": true
+    },
+    "expected_verdict": "wrong_dish",
+    "reason": "The cook named chickpea curry; a chickpea and spinach salad is a different dish."
+  },
+  {
+    "name": "side dish for an occasion that names no dish",
+    "preferences": {
+      "meal": "Dinner",
+      "occasion": "date night"
+    },
+    "recipe": {
+      "title": "Garlicky spinach skillet",
+      "cook_time_minutes": 21,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Spinach",
+          "inventory_item_id": "spinach",
+          "use_amount": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Garlic",
+          "inventory_item_id": "garlic",
+          "use_amount": 2,
+          "unit": "cloves"
+        }
+      ],
+      "steps": [
+        "Wilt the greens\nCook the garlic and spinach in a covered pan over low heat for 2 to 3 minutes until wilted."
+      ]
+    },
+    "checklist": {
+      "names_a_dish": false,
+      "is_named_dish": true,
+      "is_requested_dish": false
+    },
+    "expected_verdict": "wrong_dish",
+    "reason": "Date night names no dish, so the meal rule still applies and a side dish is not a meal."
   }
 ]
