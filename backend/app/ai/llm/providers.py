@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import time
 from collections import deque
 from collections.abc import Iterable, Mapping
@@ -42,6 +44,27 @@ GEMINI_MIN_DEADLINE_SECONDS = 10.0
 ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
 FakeResponse = BaseModel | Mapping[str, Any] | Exception
 
+# Control characters other than tab, newline and carriage return, and lone
+# UTF-16 surrogates. JSON can encode them all, but PostgreSQL rejects U+0000
+# and lone surrogates in text and jsonb, and none of them belongs in text a
+# cook reads.
+_UNSAFE_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]")
+
+
+def _clean_text(value: Any) -> Any:
+    """Return ``value`` with ``_UNSAFE_TEXT`` removed from every string in it.
+
+    Removing the character rather than replacing it keeps a word readable
+    when the model garbled one letter, as in "Saut\\u0000ed".
+    """
+    if isinstance(value, str):
+        return _UNSAFE_TEXT.sub("", value)
+    if isinstance(value, Mapping):
+        return {key: _clean_text(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_clean_text(item) for item in value]
+    return value
+
 
 class FakeProvider:
     """A deterministic provider backed by a caller-supplied response queue."""
@@ -63,7 +86,11 @@ class FakeProvider:
         deadline: PipelineDeadline | None = None,
         thinking: ThinkingLevel | None = None,
     ) -> ResponseModel:
-        """Return the next queued response, validated as the requested model."""
+        """Return the next queued response, validated as the requested model.
+
+        Text is cleaned as ``GeminiProvider`` cleans it, so a fixture with a
+        control character behaves as a live answer would.
+        """
         del prompt, system_instruction, thinking
 
         if deadline is not None and deadline.expired:
@@ -82,7 +109,7 @@ class FakeProvider:
             response = cast(BaseModel, response).model_dump(mode="python")
 
         try:
-            return response_model.model_validate(response)
+            return response_model.model_validate(_clean_text(response))
         except ValidationError as exc:
             raise ProviderError(
                 "FakeProvider returned invalid structured output"
@@ -117,7 +144,12 @@ class GeminiProvider:
         deadline: PipelineDeadline | None = None,
         thinking: ThinkingLevel | None = None,
     ) -> ResponseModel:
-        """Generate and validate one structured response from Gemini."""
+        """Generate and validate one structured response from Gemini.
+
+        Control characters other than tab, newline and carriage return, and
+        lone surrogates, are removed from every string in the answer before
+        validation, so no caller can store text PostgreSQL rejects.
+        """
         client = self._get_client()
         active_deadline = deadline or PipelineDeadline.from_now()
 
@@ -201,8 +233,9 @@ class GeminiProvider:
             raise ProviderError("Gemini returned no structured output")
 
         try:
-            return response_model.model_validate_json(response_text)
-        except ValidationError as exc:
+            return response_model.model_validate(_clean_text(json.loads(response_text)))
+        # ValueError covers malformed JSON; ValidationError is one too.
+        except ValueError as exc:
             raise ProviderError("Gemini returned invalid structured output") from exc
 
     def _log_call(
