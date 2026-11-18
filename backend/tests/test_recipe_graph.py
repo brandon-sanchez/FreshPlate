@@ -609,7 +609,7 @@ async def test_graph_retries_once_with_quality_feedback_and_shared_deadline() ->
     assert judge["deadline"] is deadline
     assert retriever.calls[0]["deadline"] is deadline
     assert result["metadata"]["prompt_name"] == "generate_recipes"
-    assert result["metadata"]["prompt_version"] == 10
+    assert result["metadata"]["prompt_version"] == 11
     assert result["metadata"]["request_id"] == "request-123"
 
 
@@ -860,7 +860,7 @@ async def test_graph_accepts_a_recipe_measured_in_a_smaller_unit_than_stock() ->
                             use_amount=300,
                             unit="g",
                         ),
-                        title="Lemon Herb Rice",
+                        title="Lemon Rice",
                     )
                 ]
             },
@@ -886,7 +886,7 @@ async def test_graph_accepts_a_recipe_measured_in_a_smaller_unit_than_stock() ->
         }
     )
 
-    assert [recipe.title for recipe in result["valid_recipes"]] == ["Lemon Herb Rice"]
+    assert [recipe.title for recipe in result["valid_recipes"]] == ["Lemon Rice"]
     assert result["quality_feedback"] is None
     assert result["retry_count"] == 0
 
