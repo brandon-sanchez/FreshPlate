@@ -1,5 +1,13 @@
+from datetime import date
+
+from pydantic_core import to_jsonable_python
+
+from app.ai.agents.models import Recipe
+from app.ai.agents.nodes import analyze_inventory
 from app.ai.eval.runner import CaseResult, PipelineOutput, RecipeScore
 from app.ai.eval.scorecard import Scorecard
+from app.ai.eval.scorers import repeated_pairings
+from tests.recipe_fakes import NO_BASICS
 
 
 def score(alignment, *, violations=(), unmet=(), coverage=100, judge_error=None):
@@ -70,3 +78,70 @@ def test_rendered_scorecard_shows_headline_metrics_and_failures():
     assert "TimeoutError: deadline" in text
     assert "https://example.test/x" in text
     assert all(line == line.rstrip() for line in text.splitlines())
+
+
+def _pair_kitchen():
+    lines = [
+        {
+            "id": "chicken",
+            "name": "Chicken",
+            "available": 500,
+            "stock_base": "g",
+            "category": "Meat & Seafood",
+        },
+        {
+            "id": "spinach",
+            "name": "Spinach",
+            "available": 200,
+            "stock_base": "g",
+            "next_expiry": "2026-11-18",
+        },
+        {"id": "rice", "name": "Rice", "available": 900, "stock_base": "g"},
+    ]
+    usable = analyze_inventory(
+        {"kitchen_basics": NO_BASICS, "inventory": lines}, today=date(2026, 11, 17)
+    )["usable_items"]
+    return to_jsonable_python(usable)
+
+
+def _uses(*food_ids):
+    return Recipe.model_validate(
+        {
+            "title": "Dish",
+            "cook_time_minutes": 20,
+            "servings": 2,
+            "ingredients": [
+                {"name": food, "inventory_item_id": food, "use_amount": 1, "unit": "g"}
+                for food in food_ids
+            ],
+            "steps": ["Cook."],
+        }
+    )
+
+
+def test_recipes_that_feature_the_same_meat_and_expiring_food_are_repeats():
+    recipes = [
+        _uses("chicken", "spinach", "rice"),
+        _uses("chicken", "spinach"),
+        _uses("chicken"),
+        _uses("rice"),
+        _uses("rice"),
+    ]
+
+    assert repeated_pairings(recipes, _pair_kitchen()) == 1
+
+
+def test_the_scorecard_counts_and_notes_repeated_pairings():
+    output = PipelineOutput(
+        recipes=[_uses("chicken", "spinach"), _uses("spinach", "chicken", "rice")],
+        kitchen=_pair_kitchen(),
+        kitchen_basics=[],
+        seconds=5.0,
+    )
+    result = CaseResult(name="use it up", output=output, scores=[score(100)] * 2)
+
+    scorecard = Scorecard.from_results([result], mode="offline")
+
+    assert scorecard.repeated_pairings == 1
+    assert "Repeated pairings       1" in scorecard.render()
+    assert "repeated pairings: 1" in scorecard.render()

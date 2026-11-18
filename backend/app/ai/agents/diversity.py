@@ -1,15 +1,18 @@
 """Keep a batch of separately generated recipes from repeating one dish.
 
 Each recipe in a batch comes from its own provider call, and the calls can't
-see each other. Two rules keep the batch varied: every call gets a different
-direction (a lead ingredient and a dish format), and a title that names the
-same dish as an earlier one in the batch is dropped.
+see each other. Three rules keep the batch varied: every call gets a different
+direction (a lead ingredient and a dish format), each direction assigns its
+own meat or seafood and its own expiring food to use up, and a title that
+names the same dish as an earlier one in the batch is dropped.
 """
 
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
+from itertools import product
 from typing import NamedTuple
 
 from app.ai.agents.dish import RequestedDish
@@ -105,6 +108,16 @@ def recipe_directions(
     format, then the lead, because a lead such as garlic can't carry every
     format.
 
+    Each direction also pairs its lead with the foods it should feature,
+    because a call told only to prefer expiring foods puts the same two in
+    every recipe. For a meal with no named dish, it names the one meat or
+    seafood the recipe may use: the lead itself, or one that rotates
+    through the kitchen's meats and seafood and none. Every direction names
+    one expiring food to use up, rotating through the expiring foods other
+    than the lead, and leaves the rest to the other options. Pairs repeat
+    only once the rotations line up again, so a batch and its refills use
+    up expiring foods without repeating one pairing.
+
     With ``named_dish``, the cook's words may name a dish, and the shared
     prompt's dish rule says how to treat it. A format would pull a slot
     away from that dish, such as a salad for "chickpea curry", so each slot
@@ -123,10 +136,24 @@ def recipe_directions(
     style = _STYLES[dish]
     leads = _lead_names(usable_items, style)
     formats = style.formats
+    proteins = (
+        _names_in(usable_items, MAIN_COMPONENT_CATEGORIES)
+        if dish == "meal" and not named_dish
+        else []
+    )
+    expiring = [
+        item["name"]
+        for item in usable_items
+        if item["is_expiring"]
+        and _category(item) not in style.never_lead
+        and item["name"] not in proteins
+    ]
     directions: list[str] = []
+    pairings = _pairings(leads, proteins, expiring, offset + count)
     for position in range(offset, offset + count):
         lead = leads[position % len(leads)]
         format_ = formats[position % len(formats)]
+        pairing = _pairing_lines(lead, proteins, *pairings[position], expiring)
         if named_dish:
             take = _NAMED_DISH_TAKES[position % len(_NAMED_DISH_TAKES)]
             lines = (
@@ -134,6 +161,7 @@ def recipe_directions(
                 "that dish. Otherwise write a dish in this format: "
                 f"{format_}.",
                 f"- Lead ingredient: {lead}, if it suits the dish.",
+                *pairing,
                 "If the kitchen can't make this direction, change the take or "
                 "format first, then the lead, but never the dish the cook "
                 "named.",
@@ -142,6 +170,7 @@ def recipe_directions(
             lines = (
                 f"- Lead ingredient: {lead}. Make it the star of the dish.",
                 f"- Format: {format_}.",
+                *pairing,
                 f"If the kitchen can't make this direction into a real {dish}, "
                 "change the format first, then the lead.",
             )
@@ -178,13 +207,95 @@ def drop_near_duplicate_titles(recipes: Sequence[Recipe]) -> list[Recipe]:
     return kept
 
 
+_Pairing = tuple[str | None, str | None]
+"""The meat or seafood and the expiring food one slot features, each optional."""
+
+
+def _pairings(
+    leads: Sequence[str],
+    proteins: Sequence[str],
+    expiring: Sequence[str],
+    end: int,
+) -> list[_Pairing]:
+    """Return the pairing of each slot from the first one up to ``end``.
+
+    Each slot takes the pairing used least so far, then the meat and the
+    expiring food used least, so no pairing repeats until every one the
+    leads allow has had a turn. A meat or seafood lead is its slot's meat,
+    and with ``proteins`` a slot may also have none. Slots are replayed
+    from the first, so a refill's directions continue the earlier pages'.
+    """
+    pairs: Counter[_Pairing] = Counter()
+    meats: Counter[str | None] = Counter()
+    foods: Counter[str | None] = Counter()
+    chosen: list[_Pairing] = []
+    for position in range(end):
+        lead = leads[position % len(leads)]
+        meat_options: list[str | None] = (
+            [lead] if lead in proteins else [*proteins, None]
+        )
+        food_options: list[str | None] = [
+            name for name in expiring if name != lead
+        ] or [None]
+        pairing = min(
+            product(meat_options, food_options),
+            key=lambda pair: (pairs[pair], meats[pair[0]], foods[pair[1]]),
+        )
+        pairs[pairing] += 1
+        meats[pairing[0]] += 1
+        foods[pairing[1]] += 1
+        chosen.append(pairing)
+    return chosen
+
+
+def _pairing_lines(
+    lead: str,
+    proteins: Sequence[str],
+    meat: str | None,
+    food: str | None,
+    expiring: Sequence[str],
+) -> list[str]:
+    """Return the direction lines that name a slot's meat and expiring food."""
+    lines: list[str] = []
+    others = [name for name in proteins if name != meat]
+    if meat == lead and others:
+        lines.append(
+            f"- Meat and seafood: only {lead}. Leave {', '.join(others)} to the "
+            "other options."
+        )
+    elif meat is not None and meat != lead:
+        lines.append(f"- Meat and seafood: only {meat}, if it suits the dish.")
+    elif meat is None and proteins:
+        lines.append("- Meat and seafood: none. Make this one without meat or fish.")
+    if food is not None:
+        rest = [name for name in expiring if name not in (food, lead)]
+        line = f"- Expiring food to use up: {food}, if it suits the dish."
+        if rest:
+            line += (
+                f" Leave the other expiring foods ({', '.join(rest)}) to the "
+                "other options unless this dish needs them."
+            )
+        lines.append(line)
+    return lines
+
+
+def _category(item: UsableItem) -> str:
+    return str(item["food"].get("category") or "").strip().casefold()
+
+
+def _names_in(
+    usable_items: Sequence[UsableItem], categories: frozenset[str]
+) -> list[str]:
+    return [item["name"] for item in usable_items if _category(item) in categories]
+
+
 def _lead_names(
     usable_items: Sequence[UsableItem], style: _DirectionStyle
 ) -> list[str]:
     first: list[str] = []
     others: list[str] = []
     for item in usable_items:
-        category = str(item["food"].get("category") or "").strip().casefold()
+        category = _category(item)
         if category in style.lead_first:
             first.append(item["name"])
         elif category not in style.never_lead:

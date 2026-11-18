@@ -9,11 +9,11 @@ from app.ai.eval.cases import PREFERENCE_KEYS, EvalCaseError, load_cases
 REPO = Path(__file__).parents[2]
 
 
-def test_dataset_holds_23_kitchens_each_asking_for_something():
+def test_dataset_holds_24_kitchens_each_asking_for_something():
     cases = load_cases()
 
-    assert len(cases) == 23
-    assert len({case.name for case in cases}) == 23
+    assert len(cases) == 24
+    assert len({case.name for case in cases}) == 24
     assert all(case.preferences.get("meal") for case in cases)
     assert all(case.inventory for case in cases)
 

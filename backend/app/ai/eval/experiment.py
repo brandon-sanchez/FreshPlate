@@ -194,6 +194,8 @@ def case_feedback(row: CaseRow) -> list[dict[str, Any]]:
                 "comment": "; ".join(row.quantity_violations) or None,
             }
         )
+    if row.recipes:
+        feedback.append({"key": "repeated_pairings", "score": row.repeated_pairings})
     if row.judge_failures:
         feedback.append({"key": "judge_failures", "score": row.judge_failures})
     return [item for item in feedback if item["score"] is not None]
