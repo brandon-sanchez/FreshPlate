@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.ai.agents.dish import dish_request
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.models import Recipe, RecipeIngredient
 from app.ai.eval.judge import judge_recipe
@@ -132,3 +133,24 @@ async def test_with_no_stated_preferences_only_quantities_are_judged():
     result = await judge(FakeProvider([answer()]), preferences={})
 
     assert result.preference_alignment is None
+
+
+@pytest.mark.asyncio
+async def test_judge_reads_the_generators_rule_for_a_named_dish():
+    preferences = {"meal": "Lunch", "occasion": "lemon rice"}
+    provider = RecordingProvider([answer(check("meal", True), check("occasion", True))])
+
+    await judge(provider, preferences)
+
+    payload = json.loads(provider.calls[0]["prompt"])
+    assert payload["dish_rule"] == dish_request(preferences).rule()
+    assert "wins over the meal rule" in payload["dish_rule"]
+
+
+@pytest.mark.asyncio
+async def test_judge_gets_no_dish_rule_without_free_text():
+    provider = RecordingProvider([answer(check("meal", True), check("diet", True))])
+
+    await judge(provider)
+
+    assert json.loads(provider.calls[0]["prompt"])["dish_rule"] is None
