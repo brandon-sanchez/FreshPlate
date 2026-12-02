@@ -39,7 +39,8 @@ function basicsKey(householdId: string | null) {
  *
  * Reads the `kitchen_basics` table under the key `['kitchen_basics', householdId]`
  * and stays idle until the auth store has a `householdId`. Recipes may use these
- * ingredients without stock, and cooking never deducts them.
+ * ingredients without stock. Cooking deducts a basic only when the household also
+ * tracks it as a food, because the recipe pipeline then maps it to that food.
  */
 export function useKitchenBasics() {
   const householdId = useAuthStore((s) => s.householdId);
