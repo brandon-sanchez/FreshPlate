@@ -22,10 +22,14 @@ The app is built with Expo and React Native. A FastAPI backend writes the recipe
 
 **Get recipes from what you have.** Type what you're in the mood for, or answer a few optional questions about the meal, time, mood, cuisine, diet, and occasion. The **Recipes** tab then shows a stack of photographed recipe cards, one per swipe. Tap **More like this** or **Less like this** to steer the next batch, and save the recipes you like.
 
+<p align="center">
+	<img src="docs/media/feed-more-like-this.gif" width="260" alt="The cook swipes through recipe cards and taps More like this to steer the next batch.">
+</p>
+
 **Cook and update your stock.** Tap **Done cooking** on a recipe. A checklist shows how much of each food the recipe uses and how much you'll have left. Adjust the amounts, confirm, and the app deducts them in one transaction. A food that runs out moves to **Recently used up**, where you can restore it.
 
 <p align="center">
-	<img src="docs/media/feed-more-like-this.gif" width="260" alt="The cook swipes through recipe cards and taps More like this to steer the next batch.">
+	<img src="docs/media/checklist.png" width="260" alt="The Cook it checklist lists each food with the amount you have, the amount after cooking, and buttons to adjust the amount used.">
 	&nbsp;&nbsp;
 	<img src="docs/media/cook-flow.gif" width="260" alt="The cook taps Done cooking, confirms the amounts on the checklist, and sees the lower stock in Inventory.">
 </p>
