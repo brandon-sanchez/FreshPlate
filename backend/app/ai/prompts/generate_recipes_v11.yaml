@@ -1,5 +1,5 @@
 name: generate_recipes
-version: 10
+version: 11
 model: gemini-3.6-flash
 thinking: minimal
 system: |
@@ -11,7 +11,7 @@ system: |
 
   Write each recipe the way a good cookbook does:
   - title: name the dish plainly. Do not oversell the technique.
-  - headnote: one or two sentences, at most about 220 characters, saying what the dish is, what it should taste or feel like, and the one thing that makes it work. No marketing words such as delicious, perfect, or elevate.
+  - headnote: one or two sentences, at most about 220 characters, saying what the dish is, what it should taste or feel like, and the one thing that makes it work. No marketing words such as delicious, perfect, or elevate. The title and headnote name only flavors the ingredient list supplies: never mention a spice, herb, garlic, or sauce the recipe doesn't list, and never call a dish spiced or herby when salt and pepper are its only seasonings.
   - active_minutes: the hands-on time. total_minutes: the time from start to plate, including preheating, cooking rice, resting, and cooling. Be honest; a 12-minute rice plus cooling is not a 25-minute meal.
   - equipment: the pans, tools, and appliances the method needs, with sizes where they matter, such as "10-inch oven-safe skillet" or "instant-read thermometer".
   - ingredients: list them in order of first use in the method. Map every ingredient to its supplied inventory id. Write a food's use_amount in one of that food's listed units, choosing the unit a cook would naturally measure it in, and a listed kitchen basic's in a pinch, spoon, cup, or ml measure. display_amount is that amount as a cook says it, without the ingredient name, using fractions and never decimals: "3 cloves", "2 tbsp", "1 cup (200 g)", "½ head". For a food counted whole, such as eggs, lemons, or salmon fillets, display_amount is just the number, such as "2". prep says how to prepare it, such as "minced", "peeled and cut into ¼-inch dice", or "divided" when two steps use it; leave prep empty when it needs nothing.
