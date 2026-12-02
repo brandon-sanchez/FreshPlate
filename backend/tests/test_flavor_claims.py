@@ -87,7 +87,13 @@ def test_a_headnote_whose_spices_are_listed_passes():
         ("No garlic needed; the chickpeas carry it.", (), []),
         ("Seasoned simply with salt and black pepper.", (), []),
         ("A spicy pan of chickpeas.", ("Chili flakes",), []),
-        ("A spicy pan of chickpeas.", (), ["spices"]),
+        ("A spicy pan of chickpeas.", (), []),
+        ("Herby and bright.", ("Basil",), []),
+        ("Fresh herbs to finish.", ("Chives",), []),
+        ("Toasted coriander.", ("Cilantro",), []),
+        ("A garlic-free sauce.", (), []),
+        ("Sage brown butter.", ("Italian sausage",), ["sage"]),
+        ("Warm spices.", ("Mozzarella",), ["spices"]),
     ],
 )
 def test_unlisted_flavors(headnote: str, extra: tuple[str, ...], unlisted: list[str]):

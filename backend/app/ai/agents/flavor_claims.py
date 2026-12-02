@@ -3,79 +3,107 @@
 A headnote such as "toasting the warm spices unlocks their aromas" promises
 flavor that only the ingredient list can supply. The model sometimes
 writes one for a recipe seasoned with salt and pepper alone, and the cook
-then looks for spices the recipe never uses. The check covers seasonings,
+then looks for spices the recipe never uses. The check covers spices,
 herbs, garlic and ginger, the flavors a headnote most often claims, and
 skips a clause with a negation, such as "no garlic needed".
+
+A false rejection drops a good recipe, because a feed's first page
+rewrites a rejected slot only when no slot kept a recipe. So the check
+names only words whose meaning is clear: "spicy", which describes heat a
+chile or hot sauce can bring, is not a claim, and basil is not checked,
+because "basil pesto" names a herb that the pesto holds.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from app.ai.agents.models import Recipe
 
-# Each entry is the word the text may name and the word an ingredient's name
-# must contain to supply it. A spice may also back the generic word "spices".
-_SPICES = (
-    ("allspice", "allspice"),
-    ("cardamom", "cardamom"),
-    ("cayenne", "cayenne"),
-    ("chili flakes", "chil"),
-    ("chili powder", "chil"),
-    ("chilli flakes", "chil"),
-    ("chipotle", "chipotle"),
-    ("cinnamon", "cinnamon"),
-    ("coriander", "coriander"),
-    ("cumin", "cumin"),
-    ("curry paste", "curry"),
-    ("curry powder", "curry"),
-    ("fennel seeds", "fennel"),
-    ("five-spice", "five-spice"),
-    ("garam masala", "masala"),
-    ("mustard seeds", "mustard"),
-    ("nutmeg", "nutmeg"),
-    ("paprika", "paprika"),
-    ("red pepper flakes", "pepper flakes"),
-    ("saffron", "saffron"),
-    ("star anise", "anise"),
-    ("sumac", "sumac"),
-    ("turmeric", "turmeric"),
-    ("za'atar", "za"),
-)
-_HERBS = (
-    ("bay leaves", "bay"),
-    ("cilantro", "cilantro"),
-    ("dill", "dill"),
-    ("mint", "mint"),
-    ("oregano", "oregano"),
-    ("parsley", "parsley"),
-    ("rosemary", "rosemary"),
-    ("sage", "sage"),
-    ("tarragon", "tarragon"),
-    ("thyme", "thyme"),
-)
-_AROMATICS = (("garlic", "garlic"), ("ginger", "ginger"))
-_SPICE_TOKENS = ("spice", "seasoning", *(token for _, token in _SPICES))
-# Basil is left out of the herbs: "basil pesto" names a herb the pesto holds.
-_HERB_TOKENS = ("herb", "pesto", *(token for _, token in _HERBS))
-_CLAUSE_BREAK = re.compile(r"[,.;:!?()\n]")
-_NEGATION = re.compile(r"\b(?:no|not|without|instead of|skip)\b", re.IGNORECASE)
-
-
-def _claim(
-    word: str, pattern: str, tokens: tuple[str, ...]
-) -> tuple[str, re.Pattern[str], tuple[str, ...]]:
-    return word, re.compile(rf"\b{pattern}\b", re.IGNORECASE), tokens
-
-
-_CLAIMS = (
-    *(
-        _claim(word, rf"{re.escape(word.removesuffix('s'))}s?", (token,))
-        for word, token in (*_SPICES, *_HERBS, *_AROMATICS)
+# Each word the text may name, mapped to other words an ingredient's name
+# may hold to supply it. The word itself always supplies it.
+_SPICES: Mapping[str, tuple[str, ...]] = {
+    "allspice": (),
+    "cardamom": (),
+    "cayenne": (),
+    "chili flakes": ("chili", "chilli", "chile", "pepper flakes"),
+    "chili powder": ("chili", "chilli", "chile"),
+    "chipotle": (),
+    "cinnamon": (),
+    "coriander": ("cilantro",),
+    "cumin": (),
+    "curry powder": ("curry",),
+    "fennel seeds": ("fennel",),
+    "five-spice": (),
+    "garam masala": ("masala",),
+    "mustard seeds": (),
+    "nutmeg": (),
+    "paprika": (),
+    "red pepper flakes": ("pepper flakes", "chili", "chilli"),
+    "saffron": (),
+    "star anise": ("anise",),
+    "sumac": (),
+    "turmeric": (),
+    "za'atar": ("zaatar",),
+}
+_HERBS: Mapping[str, tuple[str, ...]] = {
+    "bay leaves": ("bay leaf",),
+    "cilantro": ("coriander",),
+    "dill": (),
+    "mint": (),
+    "oregano": (),
+    "parsley": (),
+    "rosemary": (),
+    "sage": (),
+    "tarragon": (),
+    "thyme": (),
+}
+_AROMATICS: Mapping[str, tuple[str, ...]] = {"garlic": (), "ginger": ()}
+_OTHER_HERBS = ("basil", "chive", "lemongrass", "scallion", "pesto")
+_GENERIC_CLAIMS: Mapping[str, tuple[str, tuple[str, ...]]] = {
+    "spices": (
+        r"spic(?:e|es|ed)",
+        ("spice", "seasoning", *(w for k, v in _SPICES.items() for w in (k, *v))),
     ),
-    _claim("spices", r"spic(?:e|es|ed|y)", _SPICE_TOKENS),
-    _claim("herbs", r"herb(?:s|y|ed)?", _HERB_TOKENS),
+    "herbs": (
+        r"herb(?:s|y|ed)?",
+        (
+            "herb",
+            "seasoning",
+            *_OTHER_HERBS,
+            *(w for k, v in _HERBS.items() for w in (k, *v)),
+        ),
+    ),
+}
+_CLAUSE_BREAK = re.compile(r"[,.;:!?()\n]")
+# Mirrors the negation in ``dish.py``, so "garlic-free" is no garlic claim.
+_NEGATION = re.compile(
+    r"\b(?:no|not|without|instead of|skip)\b|-free\b", flags=re.IGNORECASE
+)
+
+
+def _whole_word(word: str) -> re.Pattern[str]:
+    """Return a pattern for ``word`` as a whole word, singular or plural."""
+    stem = re.escape(word.removesuffix("s"))
+    return re.compile(rf"\b{stem}(?:s|es)?\b", flags=re.IGNORECASE)
+
+
+_Claim = tuple[str, re.Pattern[str], tuple[re.Pattern[str], ...]]
+_CLAIMS: tuple[_Claim, ...] = (
+    *(
+        (word, _whole_word(word), tuple(map(_whole_word, (word, *others))))
+        for table in (_SPICES, _HERBS, _AROMATICS)
+        for word, others in table.items()
+    ),
+    *(
+        (
+            word,
+            re.compile(rf"\b{pattern}\b", flags=re.IGNORECASE),
+            tuple(map(_whole_word, backers)),
+        )
+        for word, (pattern, backers) in _GENERIC_CLAIMS.items()
+    ),
 )
 
 
@@ -83,16 +111,17 @@ def unlisted_flavors(recipe: Recipe) -> list[str]:
     """Return the seasonings the recipe's text names but no ingredient supplies.
 
     The title, headnote and step instructions are read. A seasoning counts
-    as supplied when some ingredient's name contains its word, such as
-    "ground cumin" for cumin. "Spices", "spiced" and "spicy" need a listed
-    spice, and "herbs" a listed herb or a pesto, so salt and pepper alone
-    never back them.
+    as supplied when some ingredient's name holds its word, or a word that
+    supplies it, as a whole word, such as "ground cumin" for cumin or
+    "cilantro" for coriander. "Spices" and "spiced" need a listed spice,
+    and "herbs" a listed herb, pesto or seasoning blend, so salt and pepper
+    alone never back them.
 
     Returns:
         The words as the check names them, such as "cumin" or "spices", in
         the order the check lists them. Empty when every claim is backed.
     """
-    names = " | ".join(item.name.casefold() for item in recipe.ingredients)
+    names = [item.name for item in recipe.ingredients]
     clauses = [
         clause
         for text in _texts(recipe)
@@ -101,9 +130,9 @@ def unlisted_flavors(recipe: Recipe) -> list[str]:
     ]
     return [
         word
-        for word, pattern, tokens in _CLAIMS
-        if not any(token in names for token in tokens)
-        and any(pattern.search(clause) for clause in clauses)
+        for word, claim, backers in _CLAIMS
+        if any(claim.search(clause) for clause in clauses)
+        and not any(backer.search(name) for backer in backers for name in names)
     ]
 
 
