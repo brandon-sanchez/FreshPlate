@@ -24,7 +24,7 @@ The workflow listens for two events:
 - `pull_request` fires when you open a PR or push to its branch.
 - `push` fires only for `main`, when a PR merges or someone pushes there directly.
 
-Before this split, `push` fired for every branch. A commit on a PR branch then started two identical runs, one for each event. Limiting `push` to `main` removes the duplicate.
+If `push` fired for every branch, each commit on a PR branch would start two identical runs, one for each event. Limiting `push` to `main` prevents the duplicate.
 
 A branch with no open PR gets no CI. To get CI on unfinished work, open a draft PR.
 
@@ -36,17 +36,17 @@ Runs on `main` are never cancelled. Each one gets its own concurrency group, key
 
 ## Dependabot sends weekly grouped updates
 
-Dependabot (`.github/dependabot.yml`) checks Python (`backend/` and `infra/`), npm (`mobile/`), and GitHub Actions once a week. Each ecosystem gets at most two grouped PRs a week: one with all its minor and patch updates, and one with all its major updates. Majors are the updates that need code changes, so they stay apart, and a broken major never blocks the safe ones.
+Dependabot (`.github/dependabot.yml`) checks Python (`backend/` and `infra/`), npm (`mobile/`), and GitHub Actions once a week. Each configured directory gets at most two grouped PRs a week: one with all its minor and patch updates, and one with all its major updates. Majors are the updates that need code changes, so they stay apart, and a broken major never blocks the safe ones.
 
 Some npm packages must match the Expo SDK version exactly: `expo`, `expo-*`, `react`, `react-native`, `jest`, `eslint`, `typescript`, and a few more listed in the config. Dependabot never updates them, because even a patch release outside the SDK's set can break the app. To update them, run `npx expo install --fix` in `mobile/`, or upgrade the SDK. The last section shows how.
 
 A green Dependabot PR proves that the code still lints, type-checks, and passes its tests. It does not prove that the app runs on a phone, because Jest replaces native modules with mocks. Before you merge an update to a native package, run the app.
 
-The `dependabot-auto-merge.yml` workflow turns on auto-merge for patch and minor PRs, so they merge once the `Backend`, `Mobile`, and `Docker build` checks pass. Major PRs, and PRs whose update type is unknown, stay open for a person to review. The Expo-pinned packages above never get Dependabot PRs, so they never merge without someone running the app. To stop a pending auto-merge, open the PR and click **Disable auto-merge**.
+The `dependabot-auto-merge.yml` workflow turns on auto-merge for patch and minor PRs, so they merge once all four CI checks pass. Major PRs, and PRs whose update type is unknown, stay open for a person to review. The Expo-pinned packages above never get Dependabot PRs, so they never merge without someone running the app. To stop a pending auto-merge, open the PR and click **Disable auto-merge**.
 
 ## Branch protection on `main`
 
-Every change must reach `main` through a PR, and the `Backend`, `Mobile`, and `Docker build` checks must pass first. Force pushes to `main` and deleting it are blocked. The rule applies to admins too. To see the current rules, open **Settings** > **Branches** on GitHub.
+Every change must reach `main` through a PR, and the `Backend`, `Mobile`, `Docker build`, and `Infrastructure` checks must pass first. Force pushes to `main` and deleting it are blocked. The rule applies to admins too. To see the current rules, open **Settings** > **Branches** on GitHub.
 
 ## Run the checks before you push
 
