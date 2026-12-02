@@ -146,6 +146,7 @@ Every generation call uses the `generate_recipes_v11` prompt with the same syste
 - For a snack, any food except condiments and drinks can lead, with formats such as a dip or a toast.
 - For a dessert, meat, seafood, condiments, and drinks don't lead, with formats such as a crumble or a parfait.
 - When the cook wrote free text, each direction asks for a different take on the dish it may name, such as a quicker version, in place of the format, so no call drifts to another kind of dish.
+- For a meal with no free text, each direction also names the one meat or seafood its recipe may use, or none. Every direction names one expiring food to use up and leaves the other expiring foods to the other calls. The pairings rotate so none repeats until the others have had a turn, across the first page and its refills, because a call told only to prefer expiring foods puts the same two foods in every recipe.
 
 The directions shift on each feed refill. When the cook taps **More like this** or **Less like this**, every call in the next refill gets the same steering lines, which outrank its direction. Those lines name each picked recipe's foods but not its kitchen basics.
 

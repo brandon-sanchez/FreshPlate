@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
+from app.ai.agents.diversity import MAIN_COMPONENT_CATEGORIES
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.models import Recipe
 from app.inventory.food_facts import FoodLine
@@ -106,6 +107,43 @@ def mapping_validity_percent(
         for ingredient, ok in zip(mapped, usable, strict=True)
     )
     return round(valid * 100 / len(mapped))
+
+
+def repeated_pairings(
+    recipes: Sequence[Recipe], kitchen: Sequence[Mapping[str, Any]]
+) -> int:
+    """Return how many recipes feature the same foods as an earlier recipe.
+
+    A recipe's pairing is the set of kitchen foods it uses that are meat or
+    seafood or expire soon, the foods a batch should spread across its
+    recipes. A recipe that uses none of them has no pairing and never
+    counts.
+
+    Args:
+        recipes: One case's recipes, in the order the pipeline kept them.
+        kitchen: The pipeline's usable items. Each needs ``id``,
+            ``is_expiring`` and ``food``, the food's ``FoodLine`` fields.
+    """
+    featured = {
+        item["id"]
+        for item in kitchen
+        if item["is_expiring"]
+        or str(item["food"].get("category") or "").strip().casefold()
+        in MAIN_COMPONENT_CATEGORIES
+    }
+    seen: set[frozenset[str]] = set()
+    repeats = 0
+    for recipe in recipes:
+        pairing = frozenset(
+            food_id
+            for ingredient in recipe.ingredients
+            if (food_id := ingredient.inventory_item_id) in featured
+        )
+        if not pairing:
+            continue
+        repeats += pairing in seen
+        seen.add(pairing)
+    return repeats
 
 
 def embedding_diversity(embeddings: Sequence[Sequence[float]]) -> float:

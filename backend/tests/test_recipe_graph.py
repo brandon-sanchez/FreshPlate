@@ -707,7 +707,7 @@ async def test_generation_runs_at_minimal_thinking_one_open_recipe_per_call() ->
         assert schema["maxItems"] == 1
         assert "minItems" not in schema
         assert "Suggest one meal" in call["prompt"]
-        assert "may use the full listed inventory" in call["prompt"]
+        assert "follow its direction on which foods to feature" in call["prompt"]
         assert "return an empty list" in call["prompt"]
 
 

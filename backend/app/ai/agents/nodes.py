@@ -515,10 +515,11 @@ def _generation_prompt(
     lines = [
         (
             f"{asked}Suggest one {dish} this kitchen can make. It is one of "
-            "several options the cook chooses between, so it may use the full "
-            "listed inventory, including the same main ingredient as another "
-            f"option. If the kitchen cannot make a real {dish}{named}, return an "
-            "empty list."
+            "several options the cook chooses between, and separate requests "
+            "write the others, so follow its direction on which foods to "
+            "feature: together the options use up the expiring foods without "
+            "repeating one pairing. If the kitchen cannot make a real "
+            f"{dish}{named}, return an empty list."
         ),
         *(() if rule is None else (f"Dish rule: {rule}",)),
         "",

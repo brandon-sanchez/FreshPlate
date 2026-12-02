@@ -26,7 +26,7 @@ Yes-or-no answers vary less between runs than a number a model picks on a 100-po
 
 - The judge runs on `gemini-3.6-flash`, the same model that writes the recipes. A model can grade its own writing leniently, so treat preference alignment as an upper bound.
 - The in-flow checks already reject a recipe with an ungrounded ingredient or an amount over stock, so coverage and mapping validity sit at 100 in a healthy run. They are tripwires. A value under 100 means a recipe got past the in-flow checks that should have stopped it.
-- 23 cases with two foods each is a small sample, and model output varies between runs. Compare experiments in LangSmith before you call a small change in a metric an improvement or a regression.
+- 24 cases, most with two foods, is a small sample, and model output varies between runs. Compare experiments in LangSmith before you call a small change in a metric an improvement or a regression.
 - The eval is not a CI gate. CI runs the offline harness tests on every push. A live run costs money and its scores vary, so a gate on it would fail at random.
 
 ## Results of the live run
@@ -125,12 +125,12 @@ The cost uses the `gemini-3.6-flash` list prices for 2026: $0.75 per million inp
 
 ## The dataset
 
-`backend/app/ai/eval/dataset.json` holds 23 cases. `load_cases` in `backend/app/ai/eval/cases.py` validates them.
+`backend/app/ai/eval/dataset.json` holds 24 cases. `load_cases` in `backend/app/ai/eval/cases.py` validates them.
 
 | Field | Meaning |
 | --- | --- |
 | `name` | A unique label for the case, such as `tomato pasta`. |
-| `preferences` | The cook's answers. The keys are the app's preference questions: `meal`, `time`, `mood`, `cuisine`, `diet`, and `occasion`. The values are the app's own option labels, such as `Vegan` or `<30 min`. `occasion` is free text. In every case but `date night` it names the dish the cook wants, and `date night` checks that words naming no dish leave the meal rule in force. |
+| `preferences` | The cook's answers. The keys are the app's preference questions: `meal`, `time`, `mood`, `cuisine`, `diet`, and `occasion`. The values are the app's own option labels, such as `Vegan` or `<30 min`. `occasion` is free text. In every case but `date night` it names the dish the cook wants, and `date night` checks that words naming no dish leave the meal rule in force. `use it up` has no free text and two meats, so its recipes should spread them. |
 | `inventory` | The kitchen's foods, one `FoodLine` each, in the shape the recipe API reads from Supabase. |
 
 Every case also has the five kitchen basics a new household starts with: salt, black pepper, neutral oil, olive oil, and water. Kitchen basics are staples that are always on hand.
@@ -216,15 +216,16 @@ The runner prints a scorecard like this one, from an offline run:
 FreshPlate recipe eval (offline)
 Experiment: not uploaded
 
-Cases with recipes      23/23
+Cases with recipes      24/24
 Cases failed            0
-Recipes scored          23
+Recipes scored          24
 Coverage                100.0
 Completeness            100.0
 Mapping validity        100.0
 Preference alignment    100.0
 Quantity violation rate 0.000
 Judge failures          0
+Repeated pairings       0
 Pipeline seconds        median 0.0, max 0.0
 
 Case               Recipes   Pref  Qty    Sec  Notes
@@ -247,9 +248,10 @@ The recipe metrics average every recipe the pipeline returned, across all cases,
 | Preference alignment | The mean percentage of stated preferences met, over the recipes the judge graded. |
 | Quantity violation rate | The share of graded recipes with at least one quantity violation, from 0 to 1. |
 | Judge failures | Recipes the judge couldn't grade. They count in the code scores but not in the judge's metrics. |
+| Repeated pairings | Recipes that use the same meat, seafood and expiring foods as an earlier recipe in their case, from `repeated_pairings` in `backend/app/ai/eval/scorers.py`. A feed that repeats one pairing feels like one dish. Cases whose free text may name a dish aren't counted, because their recipes are that one dish by design. |
 | Pipeline seconds | The median and the slowest wall time of a case's pipeline run. Compare them with the 33-second recipe budget. |
 
-Each case row gives the recipes returned, the case's mean preference alignment (`Pref`), its total quantity violations (`Qty`), and its pipeline seconds (`Sec`). The notes name the preferences that any recipe missed, or the error when the pipeline failed.
+Each case row gives the recipes returned, the case's mean preference alignment (`Pref`), its total quantity violations (`Qty`), and its pipeline seconds (`Sec`). The notes name the preferences that any recipe missed and the case's repeated pairings, or the error when the pipeline failed.
 
 The Gemini usage block has one line per response model. `RecipeBatchOf1` lines are generation calls, `MealCheck` lines are in-flow meal reviews, and `JudgeResult` lines are judge calls. Each line gives the call count, the failed calls, and the input, output, and thinking tokens. Gemini bills thinking tokens at the output rate. Retrieval also embeds one query per case, and the usage block doesn't count those calls.
 
