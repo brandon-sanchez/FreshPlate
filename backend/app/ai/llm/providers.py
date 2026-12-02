@@ -234,8 +234,7 @@ class GeminiProvider:
 
         try:
             return response_model.model_validate(_clean_text(json.loads(response_text)))
-        # ValueError covers malformed JSON; ValidationError is one too.
-        except ValueError as exc:
+        except (json.JSONDecodeError, ValidationError) as exc:
             raise ProviderError("Gemini returned invalid structured output") from exc
 
     def _log_call(

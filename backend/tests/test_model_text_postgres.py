@@ -1,6 +1,6 @@
 """Check that cleaned model text is text PostgreSQL stores, opt-in locally.
 
-Set FRESHPLATE_TEST_POSTGRES_DSN to a local administrator connection. The
+Set FRESHPLATE_TEST_POSTGRES_DSN to a disposable local database. The
 queries only cast literals, so they touch no table.
 """
 
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
     reason="Requires a disposable local PostgreSQL and psql",
 )
 
-# A recipe as Gemini wrote it in a live eval run, with U+0000 for the é.
+# Gemini output with U+0000 where "é" belongs, the failure this file guards.
 _GEMINI_TEXT = (
     '{"title":"Saut\\u0000ed Chickpeas and Spinach","cook_time_minutes":15,'
     '"servings":2,"ingredients":[{"name":"Chickpeas","inventory_item_id":"f1",'
