@@ -7,18 +7,13 @@ from collections.abc import Mapping
 from typing import Any, Literal, NamedTuple
 
 NAMED_DISH_WINS = True
-"""Whether a dish the cook names is written and kept as asked.
+"""Whether a dish the cook names is accepted even when it isn't a full meal.
 
-When True, free text that names a dish, such as "lemon rice" or "apple
-salad", gets that dish even when it is a side dish, a salad or a snack
-rather than a full meal. When False, the named dish must still be a real
-meal (or the snack or dessert the cook asked for). Every recipe is held to
-a dish the cook names either way; this constant decides only whether that
-dish must also pass the meal rule. It switches every place that decision
-is made: the generator, the meal review's judge and the eval judge read
-``DishRequest.rule``, and the meal review's code reads
-``DishRequest.named_dish_wins`` to waive the portion check and the
-judge's dish check.
+When True, a named side dish, salad or snack, such as "lemon rice", is
+written and kept as asked. When False, the named dish must also pass the
+meal rule, or be the snack or dessert the cook asked for. Every recipe is
+held to a dish the cook names either way. Read it through
+``DishRequest.named_dish_wins`` and ``DishRequest.rule``.
 """
 
 RequestedDish = Literal["meal", "snack", "dessert"]
