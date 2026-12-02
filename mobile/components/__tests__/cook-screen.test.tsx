@@ -97,7 +97,11 @@ function renderCookScreen() {
     path === "/api/cook/plan" ? { data: plan } : { data: {} },
   );
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    // gcTime: 0 stops cache GC timers from keeping Jest alive after the run.
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0 },
+      mutations: { retry: false, gcTime: 0 },
+    },
   });
   return render(
     <SafeAreaProvider

@@ -79,7 +79,8 @@ def test_scorers_score_a_recipe_of_every_dataset_kitchen():
                 ]
             }
         )
-        assert ingredient_coverage_percent(generated, usable, NO_BASICS) == 67
+        expected = round(len(mapped) * 100 / (len(mapped) + 1))
+        assert ingredient_coverage_percent(generated, usable, NO_BASICS) == expected
         assert (
             ingredient_coverage_percent(
                 generated, usable, KitchenBasics(("Olive oil",))

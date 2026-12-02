@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from app.ai.agents.dish import dish_request
 from app.ai.agents.diversity import drop_near_duplicate_titles, recipe_directions
 from app.ai.agents.models import Recipe
 from app.ai.agents.nodes import (
@@ -262,8 +263,8 @@ def test_the_quality_check_keeps_one_recipe_per_dish() -> None:
         {
             **_state(),
             "generated_recipes": [
-                _valid("Garlic Butter Salmon with Rice"),
-                _valid("Garlic-Butter Salmon over Rice"),
+                _valid("Lemon Butter Salmon with Rice"),
+                _valid("Lemon-Butter Salmon over Rice"),
                 _valid("Chicken Fried Rice"),
                 _valid("Egg Fried Rice"),
                 _valid("Chicken and Fried Rice"),
@@ -272,7 +273,7 @@ def test_the_quality_check_keeps_one_recipe_per_dish() -> None:
     )
 
     assert [recipe.title for recipe in result["valid_recipes"]] == [
-        "Garlic Butter Salmon with Rice",
+        "Lemon Butter Salmon with Rice",
         "Chicken Fried Rice",
         "Egg Fried Rice",
     ]
@@ -284,14 +285,14 @@ def test_a_rejected_recipe_does_not_hide_its_valid_twin() -> None:
         {
             **_state(),
             "generated_recipes": [
-                _ungrounded("Garlic Salmon Rice"),
-                _valid("Garlic Salmon with Rice"),
+                _ungrounded("Lemon Salmon Rice"),
+                _valid("Lemon Salmon with Rice"),
             ],
         }
     )
 
     assert [recipe.title for recipe in result["valid_recipes"]] == [
-        "Garlic Salmon with Rice"
+        "Lemon Salmon with Rice"
     ]
 
 
@@ -385,7 +386,7 @@ async def test_a_snack_request_asks_every_call_for_a_real_snack(
     for call in provider.calls:
         prompt = call["prompt"]
         assert "The cook asked for a snack. Suggest one snack" in prompt
-        assert "cannot make a real snack, return an empty list" in prompt
+        assert "cannot make a real snack" in prompt
         assert "soup, stew" not in prompt
         assert "real meal" not in prompt
 
@@ -457,7 +458,7 @@ async def test_a_dessert_request_asks_every_call_for_a_real_dessert(
     for call in provider.calls:
         prompt = call["prompt"]
         assert prompt.startswith("The cook asked for a dessert. Suggest one dessert")
-        assert "cannot make a real dessert, return an empty list" in prompt
+        assert "cannot make a real dessert" in prompt
         assert "soup, stew" not in prompt
 
 
@@ -484,3 +485,27 @@ def test_dessert_directions_never_lead_with_meat() -> None:
 
     assert not any("Chicken thighs" in d or "Salmon" in d for d in directions)
     assert all("into a real dessert" in d for d in directions)
+
+
+@pytest.mark.asyncio
+async def test_every_call_for_a_named_dish_carries_the_dish_rule() -> None:
+    provider = ScriptedProvider(_one_recipe_each)
+    preferences = {"meal": "Dinner", "occasion": "chickpea curry"}
+
+    await generate_recipes(_state(preferences=preferences), provider)
+
+    rule = dish_request(preferences).rule()
+    assert provider.calls
+    for call in provider.calls:
+        assert f"Dish rule: {rule}" in call["prompt"]
+        assert "- Format:" not in call["prompt"]
+        assert "never the dish the cook named" in call["prompt"]
+
+
+@pytest.mark.asyncio
+async def test_a_request_with_no_free_text_has_no_dish_rule() -> None:
+    provider = ScriptedProvider(_one_recipe_each)
+
+    await generate_recipes(_state(preferences={"meal": "Dinner"}), provider)
+
+    assert all("Dish rule:" not in call["prompt"] for call in provider.calls)

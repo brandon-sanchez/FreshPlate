@@ -77,8 +77,11 @@ NO_BASICS = KitchenBasics(())
 ELIGIBLE: dict[str, Any] = {
     "main_component": "Fixture main component",
     "dish_reasoning": "A meal on its own",
+    "named_dish_reasoning": "No dish named",
     "portion_reasoning": "A full plate per serving",
     "unlisted_foods": [],
+    "names_a_dish": False,
+    "is_named_dish": True,
     "is_requested_dish": True,
     "realistic_portions": True,
     "coherent_method": True,

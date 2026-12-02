@@ -178,7 +178,7 @@ export default function ProfileScreen() {
 
       <Section
         title="Kitchen basics"
-        subtitle="Recipes can always use these. Cooking never deducts them."
+        subtitle="Recipes can always use these. Cooking deducts one only when your kitchen also tracks it."
         cardRef={basicsCardRef}
         cardTestID="kitchen-basics-card"
       >
