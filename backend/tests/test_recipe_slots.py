@@ -36,16 +36,24 @@ def _recipe(title: str) -> Recipe:
 class Script:
     """Writes a numbered recipe per call and rejects the titles it is told to."""
 
-    def __init__(self, rejected: set[str], failing: set[str] = frozenset()) -> None:
+    def __init__(
+        self,
+        rejected: set[str],
+        failing: set[str] = frozenset(),
+        empty: set[str] = frozenset(),
+    ) -> None:
         self.rejected = rejected
         self.failing = failing
+        self.empty = empty
         self.prompts: list[tuple[str, str | None]] = []
 
-    async def write(self, direction: str, feedback: str | None) -> Recipe:
+    async def write(self, direction: str, feedback: str | None) -> Recipe | None:
         self.prompts.append((direction, feedback))
         title = f"{direction} {sum(d == direction for d, _ in self.prompts)}"
         if title in self.failing:
             raise ProviderError("offline")
+        if title in self.empty:
+            return None
         return _recipe(title)
 
     async def review(self, recipe: Recipe) -> RecipeReview:
@@ -82,6 +90,18 @@ async def test_a_held_back_retry_resumes_the_slot_with_a_truthful_count(caplog):
         if hasattr(record, "recipe_slot") and record.recipe_slot["slot"] == 1
     ]
     assert retries_logged == [0, 1, 2]
+
+
+async def test_a_rewrite_that_writes_nothing_keeps_the_rejection_reason():
+    script = Script(rejected={"A 1"}, empty={"A 2"})
+
+    [a] = await _run(
+        script, ["A"], quality_retry_limit=1, retry_only_when_no_valid=False
+    )
+
+    assert [recipe.title for recipe in a.written] == ["A 1"]
+    assert (a.accepted, a.retries) == (None, 1)
+    assert a.feedback == "Recipe 'A 1': wrong_dish"
 
 
 async def test_held_back_retries_skip_slots_whose_call_failed():
