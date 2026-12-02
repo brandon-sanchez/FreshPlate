@@ -295,7 +295,7 @@ The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image
 
 ## Evals score the pipeline the app runs
 
-`backend/scripts/run_evals.py` runs the first-page feed graph over 22 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v1`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every pull request and every commit to `main`. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
+`backend/scripts/run_evals.py` runs the first-page feed graph over 24 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v1`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every pull request and every commit to `main`. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
 
 [Recipe evals](evals.md) defines the rubric and explains how to run the eval and read the scorecard.
 
