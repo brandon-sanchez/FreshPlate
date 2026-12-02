@@ -676,7 +676,7 @@ async def test_the_meal_rule_returns_for_a_named_side_when_switched_off(monkeypa
 
 
 @pytest.mark.asyncio
-async def test_a_named_side_dish_skips_the_meal_portion_checks():
+async def test_a_named_side_dish_the_judge_confirms_waives_the_portion_checks():
     provider = MealFakeProvider(
         judge={"Fixture dish": {**NAMED_SIDE, "is_requested_dish": False}}
     )
@@ -716,3 +716,34 @@ async def test_the_meal_portion_checks_return_when_named_dishes_do_not_win(
 
     assert "wrong_dish: no main component" in review.feedback
     assert provider.calls == []
+
+
+@pytest.mark.asyncio
+async def test_a_portion_failure_stands_when_the_free_text_names_no_dish():
+    provider = MealFakeProvider()
+    state = {
+        **analyze_inventory({"kitchen_basics": NO_BASICS, "inventory": GRAM_KITCHEN}),
+        "preferences": {"meal": "Dinner", "occasion": "date night"},
+    }
+
+    review = await review_recipe(
+        _gram_recipe(("parsley", "Parsley", 60)),
+        state,
+        provider,
+        deadline=PipelineDeadline(30),
+    )
+
+    assert "Recipe 'Fixture dish': wrong_dish: no main component" in review.feedback
+    assert provider.judged_titles == ["Fixture dish"]
+
+
+@pytest.mark.asyncio
+async def test_the_meal_judge_reads_the_same_dish_rule_as_the_generator():
+    recipe = Recipe.model_validate(CASES[1]["recipe"])
+    provider = MealFakeProvider()
+    state = _named("lemon rice")
+
+    await assess_meal(recipe, state, provider, deadline=PipelineDeadline(30))
+
+    payload = json.loads(provider.calls[0]["prompt"])
+    assert payload["dish_rule"] == dish.dish_request(state["preferences"]).rule()
