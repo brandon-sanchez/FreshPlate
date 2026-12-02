@@ -263,8 +263,8 @@ def test_the_quality_check_keeps_one_recipe_per_dish() -> None:
         {
             **_state(),
             "generated_recipes": [
-                _valid("Garlic Butter Salmon with Rice"),
-                _valid("Garlic-Butter Salmon over Rice"),
+                _valid("Lemon Butter Salmon with Rice"),
+                _valid("Lemon-Butter Salmon over Rice"),
                 _valid("Chicken Fried Rice"),
                 _valid("Egg Fried Rice"),
                 _valid("Chicken and Fried Rice"),
@@ -273,7 +273,7 @@ def test_the_quality_check_keeps_one_recipe_per_dish() -> None:
     )
 
     assert [recipe.title for recipe in result["valid_recipes"]] == [
-        "Garlic Butter Salmon with Rice",
+        "Lemon Butter Salmon with Rice",
         "Chicken Fried Rice",
         "Egg Fried Rice",
     ]
@@ -285,14 +285,14 @@ def test_a_rejected_recipe_does_not_hide_its_valid_twin() -> None:
         {
             **_state(),
             "generated_recipes": [
-                _ungrounded("Garlic Salmon Rice"),
-                _valid("Garlic Salmon with Rice"),
+                _ungrounded("Lemon Salmon Rice"),
+                _valid("Lemon Salmon with Rice"),
             ],
         }
     )
 
     assert [recipe.title for recipe in result["valid_recipes"]] == [
-        "Garlic Salmon with Rice"
+        "Lemon Salmon with Rice"
     ]
 
 

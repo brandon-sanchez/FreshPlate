@@ -18,6 +18,7 @@ from app.ai.agents.diversity import (
     drop_near_duplicate_titles,
     recipe_directions,
 )
+from app.ai.agents.flavor_claims import unlisted_flavors
 from app.ai.agents.food_labels import FoodLabels
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.limits import DEFAULT_BATCH_CEILING, MAX_BATCH_CEILING
@@ -413,6 +414,9 @@ def _generation_deadline(
 def check_quality(state: Mapping[str, Any]) -> QualityResult:
     """Keep only complete recipes grounded in the analyzed inventory.
 
+    A recipe whose text names a seasoning its ingredients don't supply is
+    rejected too, so a headnote never promises spices the cook can't find.
+
     An ingredient that ``state["kitchen_basics"]`` supplies needs only a
     positive amount. A recipe still needs at least one inventory food. Of
     the grounded recipes, one whose title repeats an earlier one's dish is
@@ -659,7 +663,9 @@ def _quality_issues(
     which still needs a positive amount. A food's ingredients fail together
     only when their exact conversions add up to more than its available
     stock. ``Approximate``, ``Small`` and ``AskAtCook`` amounts never reject
-    a recipe, because the cook flow confirms them.
+    a recipe, because the cook flow confirms them. A seasoning the title,
+    headnote or steps name must be on the ingredient list (see
+    ``unlisted_flavors``).
     """
     issues: list[str] = []
     grounded = False
@@ -706,6 +712,12 @@ def _quality_issues(
             )
     if not grounded:
         issues.append("recipe has no grounded inventory ingredients")
+    flavors = unlisted_flavors(recipe)
+    if flavors:
+        issues.append(
+            f"the text names {', '.join(flavors)}, which no ingredient supplies; "
+            "describe only the listed ingredients"
+        )
     return issues
 
 
