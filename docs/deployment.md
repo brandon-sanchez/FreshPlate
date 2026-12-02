@@ -1,6 +1,6 @@
 # Deploy the API to AWS Lambda
 
-The FastAPI backend runs on AWS Lambda behind a Function URL. After the one-time setup on this page, every push to `main` that passes CI deploys itself. The first part of the page is the setup. The second part describes how a deploy works.
+The FastAPI backend deploys to AWS Lambda behind a Function URL. After you complete the one-time setup on this page, every push to `main` that passes CI deploys itself. Until then, the `Deploy` workflow skips every run. The first part of the page is the setup. The second part describes how a deploy works.
 
 ```mermaid
 flowchart LR

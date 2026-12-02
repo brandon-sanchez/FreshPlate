@@ -148,7 +148,7 @@ Every generation call uses the `generate_recipes_v9` prompt with the same system
 
 The directions shift on each feed refill. When the cook taps **More like this** or **Less like this**, every call in the next refill gets the same steering lines, which outrank its direction. Those lines name each picked recipe's foods but not its kitchen basics.
 
-The requested dish is a meal unless the cook asks for a snack or a dessert. The "Which meal?" answer decides when it is set. Otherwise the free-text answer decides, and "snack", "dessert", or "something sweet" counts only in a clause with no negation. Every feed page returns this choice as `requested_dish`, so the app can say which dish an empty feed couldn't make.
+The requested dish is a meal unless the cook asks for a snack or a dessert. The "Which meal?" answer decides when it is set. Otherwise the free-text answer decides, and "snack", "dessert", or "something sweet" counts only in a clause with no negation. Text that also names a meal, such as "dinner and dessert", stays a meal. Every feed page returns this choice as `requested_dish`, so the app can say which dish an empty feed couldn't make.
 
 Gemini returns JSON that must match a schema built for this kitchen. An ingredient's unit must be one of the units the kitchen's foods are measured in. The prompt names foods by short labels such as `f1` and `f2`, and kitchen basics by `k1` and `k2`, not by 36-character IDs, because output length sets a call's time. `generate_recipes` maps labels back to food IDs as soon as a response parses. A basic maps to no food ID, so cooking never deducts it.
 
@@ -194,7 +194,7 @@ A failed call drops only its recipe. The batch fails with `AI_UNAVAILABLE` when 
 
 ## The recipe feed generates ahead of the cook
 
-The **Recipes** tab shows a vertical feed of cards that keeps growing. A batch takes tens of seconds, so the feed can't wait until the cook reaches the end. The server stores each session's recipes, and the app keeps a reserve of unseen cards.
+The **Recipes** tab shows a stack of recipe cards that keeps growing. A vertical swipe moves exactly one card. With large text, or on a screen too short for a full card, the tab shows a scrolling list instead. A batch takes tens of seconds, so the feed can't wait until the cook reaches the end. The server stores each session's recipes, and the app keeps a reserve of unseen cards.
 
 ```mermaid
 sequenceDiagram
@@ -281,7 +281,7 @@ After a confirm, the cook screen shows **Nice plate** with **Save this recipe** 
 The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image-2` at low quality: 1536x1024 for a recipe and 1024x1024 for a food. Generation is off until `IMAGE_GENERATION_ENABLED` is true and an OpenAI key is set. With generation off, a request returns a placeholder result.
 
 - **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one.
-- **Spend is reserved before any provider call.** `claim_image_asset` reserves $0.012 per attempt against a global monthly cap of $10 and a per-user monthly cap of $2, both for recipes and foods combined. The backend then settles the claim with the stored image or releases it. A release refunds the reservation only when OpenAI returned an error response, which it doesn't bill.
+- **Spend is reserved before any provider call.** `claim_image_asset` reserves $0.012 per attempt against a global monthly cap of $10 and a per-user monthly cap of $2, both for recipes and foods combined. The backend then settles the claim with the stored image or releases it. A release refunds the reservation only when OpenAI didn't bill the attempt: it returned an error response, or the backend never called it.
 - **Requests never retry the provider.** A failed image is attempted again only by a later request, after a 15-minute cooldown, and at most twice in total.
 - **Only the caller's feed recipes start a generation.** The backend writes feed recipes, so it trusts their content. Saved recipes, which members write directly, get the matching feed photo or a placeholder.
 - **Feed cards carry their photos.** Inside a feed request, each photo must be stored 5 seconds before the request deadline, and a photo with less than 10 seconds left doesn't start. A failed, over-budget, or late photo never fails the batch. A photo that missed the deadline comes back as `unavailable` with reason `late`, and the app asks for it again when its card shows a minute or more later.
@@ -291,11 +291,11 @@ The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image
 
 ## Evals score the pipeline the app runs
 
-`backend/scripts/run_evals.py` runs the first-page feed graph over 22 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v1`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every push. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
+`backend/scripts/run_evals.py` runs the first-page feed graph over 22 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v1`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every pull request and every commit to `main`. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
 
 [Recipe evals](evals.md) defines the rubric and explains how to run the eval and read the scorecard.
 
-## The API runs on AWS Lambda
+## The API deploys to AWS Lambda
 
 - AWS Lambda runs the image that `backend/Dockerfile` builds, on arm64 with 2048 MB and a 150-second timeout. The Lambda Web Adapter passes each request to uvicorn, so FastAPI runs unchanged. Each instance serves one request at a time, and the function costs nothing while idle.
 - The app calls the API through a public Lambda Function URL. The URL takes no AWS signature, because the API checks each Supabase JWT itself. There is no API Gateway, because its limit of about 30 seconds per request is too short for a feed batch.
