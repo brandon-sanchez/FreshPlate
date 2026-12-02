@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from pydantic import TypeAdapter, ValidationError
 
-from app.ai.agents.dish import RequestedDish, requested_dish
+from app.ai.agents.dish import DishRequest, dish_request
 from app.ai.agents.diversity import (
     MAIN_COMPONENT_CATEGORIES,
     drop_near_duplicate_titles,
@@ -289,8 +289,8 @@ async def generate_recipes(
 
     basics: KitchenBasics = state["kitchen_basics"]
     labels = FoodLabels((item["id"] for item in usable_items), basics)
-    dish = requested_dish(state.get("preferences", {}))
-    shared_prompt = _generation_prompt(state, usable_items, basics, labels, dish)
+    request = dish_request(state.get("preferences", {}))
+    shared_prompt = _generation_prompt(state, usable_items, basics, labels, request)
     response_model = recipe_batch_model(
         1,
         {item["id"]: item["units"] for item in usable_items},
@@ -326,14 +326,17 @@ async def generate_recipes(
             usable_items,
             batch_ceiling,
             offset=_shown_title_count(state),
-            dish=dish,
+            dish=request.kind,
+            named_dish=request.named is not None,
         ),
         write=write,
         review=review,
         quality_retry_limit=quality_retry_limit,
         retry_only_when_no_valid=retry_only_when_no_valid,
-        can_retry=lambda: active_deadline is None
-        or active_deadline.remaining_seconds >= QUALITY_RETRY_MIN_BUDGET_SECONDS,
+        can_retry=lambda: (
+            active_deadline is None
+            or active_deadline.remaining_seconds >= QUALITY_RETRY_MIN_BUDGET_SECONDS
+        ),
         on_kept=keep,
         stop=stop,
     )
@@ -492,23 +495,28 @@ def _generation_prompt(
     usable_items: Sequence[UsableItem],
     basics: KitchenBasics,
     labels: FoodLabels,
-    dish: RequestedDish,
+    request: DishRequest,
 ) -> str:
     """Build the user prompt every call in a batch shares.
 
     Nothing in it differs between the calls of one batch, so the provider
     can cache it with the system instruction. Each call's direction goes
-    after it.
+    after it. When the cook wrote words that may name a dish, the prompt
+    carries ``DishRequest.rule`` as its dish rule.
     """
+    dish = request.kind
     asked = "" if dish == "meal" else f"The cook asked for a {dish}. "
+    rule = request.rule()
+    named = "" if rule is None else ", or the dish the cook named as the dish rule asks"
     lines = [
         (
             f"{asked}Suggest one {dish} this kitchen can make. It is one of "
             "several options the cook chooses between, so it may use the full "
             "listed inventory, including the same main ingredient as another "
-            f"option. If the kitchen cannot make a real {dish}, return an empty "
-            "list."
+            f"option. If the kitchen cannot make a real {dish}{named}, return an "
+            "empty list."
         ),
+        *(() if rule is None else (f"Dish rule: {rule}",)),
         "",
         (
             "Retrieved recipes are inspiration, not templates. Do not copy them "

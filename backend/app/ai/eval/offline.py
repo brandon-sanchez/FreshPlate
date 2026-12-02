@@ -76,8 +76,11 @@ class OfflineModel:
             return {
                 "main_component": "The offline fixture's food",
                 "dish_reasoning": "An offline fixture meal",
+                "named_dish_reasoning": "The fixture is the dish the case names",
                 "portion_reasoning": "The whole stock of one food",
                 "unlisted_foods": [],
+                "names_a_dish": True,
+                "is_named_dish": True,
                 "is_requested_dish": True,
                 "realistic_portions": True,
                 "coherent_method": True,
