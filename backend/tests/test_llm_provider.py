@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from typing import Any, Protocol
 
 import pytest
 from pydantic import BaseModel
 
+from app.ai.agents.models import Recipe
 from app.ai.llm.providers import (
     DEFAULT_GEMINI_MODEL,
     FakeProvider,
@@ -368,3 +370,52 @@ async def test_gemini_provider_logs_a_failed_call_with_its_status(
     assert record.gemini_call["outcome"] == "error:400"
     assert record.gemini_call["prompt_tokens"] == 0
     assert record.gemini_call["latency_ms"] >= 0
+
+
+_NUL_RECIPE_JSON = (
+    '{"title":"Saut\\u0000ed Chickpeas","headnote":"Chickpeas saut\\u0000ed '
+    'in oil.\\u001b","cook_time_minutes":15,"servings":2,"equipment":'
+    '["Skillet\\u0007"],"ingredients":[{"name":"Chick\\u0000peas",'
+    '"inventory_item_id":"f1","use_amount":1,"unit":"can","prep":"rinsed'
+    '\\ud800"}],"steps":[{"instruction":"Cook\\nSaut\\u0000e the chickpeas.'
+    '\\tStir.","doneness_cue":"Ready when golden.\\u0000"}]}'
+)
+
+
+@pytest.mark.asyncio
+async def test_gemini_provider_strips_control_characters_from_every_text_field() -> (
+    None
+):
+    models = FakeGeminiModels(response=SimpleNamespace(text=_NUL_RECIPE_JSON))
+    provider = GeminiProvider(api_key="test-key", client=fake_gemini_client(models))
+
+    recipe = await provider.generate("Write a recipe", response_model=Recipe)
+
+    assert recipe.title == "Sauted Chickpeas"
+    assert recipe.headnote == "Chickpeas sauted in oil."
+    assert recipe.equipment == ["Skillet"]
+    assert recipe.ingredients[0].name == "Chickpeas"
+    assert recipe.ingredients[0].prep == "rinsed"
+    assert recipe.steps[0].instruction == "Cook\nSaute the chickpeas.\tStir."
+    assert recipe.steps[0].doneness_cue == "Ready when golden."
+
+
+@pytest.mark.asyncio
+async def test_fake_provider_strips_control_characters_like_gemini() -> None:
+    provider = FakeProvider([json.loads(_NUL_RECIPE_JSON)])
+
+    recipe = await provider.generate("Write a recipe", response_model=Recipe)
+
+    assert recipe.title == "Sauted Chickpeas"
+    assert recipe.steps[0].instruction == "Cook\nSaute the chickpeas.\tStir."
+
+
+@pytest.mark.asyncio
+async def test_gemini_provider_rejects_output_that_is_not_json() -> None:
+    models = FakeGeminiModels(response=SimpleNamespace(text='{"answer": "Din'))
+    provider = GeminiProvider(api_key="test-key", client=fake_gemini_client(models))
+
+    with pytest.raises(ProviderError) as error:
+        await provider.generate("Give me an answer", response_model=Greeting)
+
+    assert error.value.code == "AI_UNAVAILABLE"
