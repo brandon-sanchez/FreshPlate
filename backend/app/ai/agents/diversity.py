@@ -2,9 +2,10 @@
 
 Each recipe in a batch comes from its own provider call, and the calls can't
 see each other. Three rules keep the batch varied: every call gets a different
-direction (a lead ingredient and a dish format), each direction assigns its
-own meat or seafood and its own expiring food to use up, and a title that
-names the same dish as an earlier one in the batch is dropped.
+direction (a lead ingredient and a dish format), directions spread the
+kitchen's meat or seafood (for a meal with no named dish) and its expiring
+foods across the batch, and a title that names the same dish as an earlier
+one in the batch is dropped.
 """
 
 from __future__ import annotations
@@ -112,11 +113,12 @@ def recipe_directions(
     because a call told only to prefer expiring foods puts the same two in
     every recipe. For a meal with no named dish, it names the one meat or
     seafood the recipe may use: the lead itself, or one that rotates
-    through the kitchen's meats and seafood and none. Every direction names
-    one expiring food to use up, rotating through the expiring foods other
-    than the lead, and leaves the rest to the other options. Pairs repeat
-    only once the rotations line up again, so a batch and its refills use
-    up expiring foods without repeating one pairing.
+    through the kitchen's meats and seafood and none. Each direction names
+    one expiring food to use up when one is left, rotating through the
+    expiring foods that aren't meat, seafood or the lead, and leaves the
+    rest to the other options. No pairing repeats until every pairing the
+    leads allow has had a turn, so a batch and its refills use up expiring
+    foods without repeating one pairing.
 
     With ``named_dish``, the cook's words may name a dish, and the shared
     prompt's dish rule says how to treat it. A format would pull a slot

@@ -123,9 +123,9 @@ class CaseResult(BaseModel):
         name: The case's name.
         output: What the pipeline returned.
         scores: One score per returned recipe.
-        named_dish: Whether the cook's free text may name a dish. Every
-            recipe is then that dish by design, so the scorecard doesn't
-            count repeated pairings for the case.
+        named_dish: Whether the cook's free text may name a dish. Such a
+            case's recipes may all be one dish by design, so the scorecard
+            doesn't count its repeated pairings.
     """
 
     model_config = ConfigDict(extra="forbid")

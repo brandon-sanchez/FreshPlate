@@ -28,8 +28,7 @@ def _food(name: str, category: str, expires_in: int | None = None) -> dict:
     return food
 
 
-# The demo kitchen's shape: chicken thighs and spinach expire first.
-KITCHEN = [
+DEMO_KITCHEN = [
     _food("Chicken thighs", "Meat & Seafood", 2),
     _food("Ground beef", "Meat & Seafood", 40),
     _food("Salmon fillets", "Meat & Seafood", 90),
@@ -41,12 +40,15 @@ KITCHEN = [
     _food("Soy sauce", "Condiments", 240),
 ]
 MEATS = ("Chicken thighs", "Ground beef", "Salmon fillets")
+EXPIRING = ("Baby spinach", "Greek yogurt", "Broccoli")
+# Each meat or none, with each expiring food.
+PAIRINGS = (len(MEATS) + 1) * len(EXPIRING)
 
 
 def _feed_directions() -> list[str]:
     """Return the directions of a first page and two refills, as the feed asks."""
     items = analyze_inventory(
-        {"kitchen_basics": NO_BASICS, "inventory": KITCHEN}, today=TODAY
+        {"kitchen_basics": NO_BASICS, "inventory": DEMO_KITCHEN}, today=TODAY
     )["usable_items"]
     return [
         direction
@@ -69,11 +71,10 @@ def _featured(direction: str) -> tuple[str | None, str | None]:
 def test_pairings_spread_across_a_page_and_its_refills() -> None:
     pairs = [_featured(direction) for direction in _feed_directions()]
 
-    # Twelve pairings exist (three meats or none, times three expiring
-    # foods), so fifteen slots must repeat a few, but never a pairing twice
-    # before the second refill.
-    assert len(set(pairs[: 2 * _BATCH])) == 2 * _BATCH
-    assert max(Counter(pairs).values()) <= 2
+    first_two_pages = pairs[: 2 * _BATCH]
+    assert 2 * _BATCH <= PAIRINGS
+    assert len(set(first_two_pages)) == len(first_two_pages)
+    assert max(Counter(pairs).values()) <= -(-len(pairs) // PAIRINGS)
     assert pairs.count(("Chicken thighs", "Baby spinach")) <= 2
 
 
@@ -95,7 +96,7 @@ def test_every_expiring_food_is_assigned_to_some_recipe() -> None:
     directions = _feed_directions()
 
     assigned = {_featured(direction)[1] for direction in directions}
-    assert {"Baby spinach", "Greek yogurt", "Broccoli"} <= assigned
+    assert set(EXPIRING) <= assigned
 
 
 def test_a_meat_led_recipe_leaves_the_other_meats_to_other_options() -> None:
@@ -108,7 +109,7 @@ def test_a_meat_led_recipe_leaves_the_other_meats_to_other_options() -> None:
 
 def test_a_named_dish_gets_no_meat_assignment() -> None:
     items = analyze_inventory(
-        {"kitchen_basics": NO_BASICS, "inventory": KITCHEN}, today=TODAY
+        {"kitchen_basics": NO_BASICS, "inventory": DEMO_KITCHEN}, today=TODAY
     )["usable_items"]
 
     directions = recipe_directions(items, _BATCH, named_dish=True)
