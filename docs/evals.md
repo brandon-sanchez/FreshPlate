@@ -154,7 +154,7 @@ The recipe metrics average every recipe the pipeline returned, across all cases,
 | Preference alignment | The mean percentage of stated preferences met, over the recipes the judge graded. |
 | Quantity violation rate | The share of graded recipes with at least one quantity violation, from 0 to 1. |
 | Judge failures | Recipes the judge couldn't grade. They count in the code scores but not in the judge's metrics. |
-| Repeated pairings | Recipes that use the same meat, seafood and expiring foods as an earlier recipe in their case, from `repeated_pairings` in `backend/app/ai/eval/scorers.py`. A feed that repeats one pairing feels like one dish. |
+| Repeated pairings | Recipes that use the same meat, seafood and expiring foods as an earlier recipe in their case, from `repeated_pairings` in `backend/app/ai/eval/scorers.py`. A feed that repeats one pairing feels like one dish. Cases whose free text may name a dish aren't counted, because their recipes are that one dish by design. |
 | Pipeline seconds | The median and the slowest wall time of a case's pipeline run. Compare them with the 33-second recipe budget. |
 
 Each case row gives the recipes returned, the case's mean preference alignment (`Pref`), its total quantity violations (`Qty`), and its pipeline seconds (`Sec`). The notes name the preferences that any recipe missed and the case's repeated pairings, or the error when the pipeline failed.

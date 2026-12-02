@@ -153,7 +153,7 @@ def recipe_directions(
     for position in range(offset, offset + count):
         lead = leads[position % len(leads)]
         format_ = formats[position % len(formats)]
-        pairing = _pairing_lines(lead, proteins, *pairings[position], expiring)
+        pairing = _pairing_lines(lead, proteins, pairings[position], expiring)
         if named_dish:
             take = _NAMED_DISH_TAKES[position % len(_NAMED_DISH_TAKES)]
             lines = (
@@ -207,8 +207,15 @@ def drop_near_duplicate_titles(recipes: Sequence[Recipe]) -> list[Recipe]:
     return kept
 
 
-_Pairing = tuple[str | None, str | None]
-"""The meat or seafood and the expiring food one slot features, each optional."""
+class _Pairing(NamedTuple):
+    """The meat or seafood and the expiring food one slot features.
+
+    Either is None when the slot features none: a meatless dish, or a
+    kitchen with no expiring food other than the lead.
+    """
+
+    meat: str | None
+    food: str | None
 
 
 def _pairings(
@@ -238,12 +245,12 @@ def _pairings(
             name for name in expiring if name != lead
         ] or [None]
         pairing = min(
-            product(meat_options, food_options),
-            key=lambda pair: (pairs[pair], meats[pair[0]], foods[pair[1]]),
+            (_Pairing(*pair) for pair in product(meat_options, food_options)),
+            key=lambda pair: (pairs[pair], meats[pair.meat], foods[pair.food]),
         )
         pairs[pairing] += 1
-        meats[pairing[0]] += 1
-        foods[pairing[1]] += 1
+        meats[pairing.meat] += 1
+        foods[pairing.food] += 1
         chosen.append(pairing)
     return chosen
 
@@ -251,32 +258,35 @@ def _pairings(
 def _pairing_lines(
     lead: str,
     proteins: Sequence[str],
-    meat: str | None,
-    food: str | None,
+    pairing: _Pairing,
     expiring: Sequence[str],
 ) -> list[str]:
     """Return the direction lines that name a slot's meat and expiring food."""
-    lines: list[str] = []
-    others = [name for name in proteins if name != meat]
-    if meat == lead and others:
-        lines.append(
-            f"- Meat and seafood: only {lead}. Leave {', '.join(others)} to the "
-            "other options."
-        )
-    elif meat is not None and meat != lead:
-        lines.append(f"- Meat and seafood: only {meat}, if it suits the dish.")
-    elif meat is None and proteins:
-        lines.append("- Meat and seafood: none. Make this one without meat or fish.")
-    if food is not None:
-        rest = [name for name in expiring if name not in (food, lead)]
-        line = f"- Expiring food to use up: {food}, if it suits the dish."
-        if rest:
-            line += (
-                f" Leave the other expiring foods ({', '.join(rest)}) to the "
-                "other options unless this dish needs them."
-            )
-        lines.append(line)
+    lines = [] if not proteins else [_meat_line(lead, proteins, pairing.meat)]
+    if pairing.food is not None:
+        lines.append(_use_up_line(lead, pairing.food, expiring))
     return lines
+
+
+def _meat_line(lead: str, proteins: Sequence[str], meat: str | None) -> str:
+    if meat is None:
+        return "- Meat and seafood: none. Make this one without meat or fish."
+    if meat != lead:
+        return f"- Meat and seafood: only {meat}, if it suits the dish."
+    others = [name for name in proteins if name != meat]
+    leave = f" Leave {', '.join(others)} to the other options." if others else ""
+    return f"- Meat and seafood: only {lead}.{leave}"
+
+
+def _use_up_line(lead: str, food: str, expiring: Sequence[str]) -> str:
+    line = f"- Expiring food to use up: {food}, if it suits the dish."
+    rest = [name for name in expiring if name not in (food, lead)]
+    if rest:
+        line += (
+            f" Leave the other expiring foods ({', '.join(rest)}) to the other "
+            "options unless this dish needs them."
+        )
+    return line
 
 
 def _category(item: UsableItem) -> str:

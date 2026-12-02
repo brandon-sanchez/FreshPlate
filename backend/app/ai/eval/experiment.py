@@ -96,9 +96,7 @@ async def evaluate_in_langsmith(
         case = EvalCase.model_validate(inputs)
         output = PipelineOutput.model_validate(outputs)
         scores[case.name] = await score_output(case, output, setup)
-        row = case_row(
-            CaseResult(name=case.name, output=output, scores=scores[case.name])
-        )
+        row = case_row(CaseResult.of(case, output, scores[case.name]))
         return {"results": case_feedback(row)}
 
     experiment = await aevaluate(
@@ -119,10 +117,7 @@ async def evaluate_in_langsmith(
     missing = [c.name for c in cases if c.name not in outputs or c.name not in scores]
     if missing:
         raise ExperimentError(f"Experiment has no result for cases: {missing}")
-    results = [
-        CaseResult(name=c.name, output=outputs[c.name], scores=scores[c.name])
-        for c in cases
-    ]
+    results = [CaseResult.of(c, outputs[c.name], scores[c.name]) for c in cases]
     return LoggedExperiment(results, experiment.experiment_name, experiment.url)
 
 
@@ -194,7 +189,7 @@ def case_feedback(row: CaseRow) -> list[dict[str, Any]]:
                 "comment": "; ".join(row.quantity_violations) or None,
             }
         )
-    if row.recipes:
+    if row.recipes and row.repeated_pairings is not None:
         feedback.append({"key": "repeated_pairings", "score": row.repeated_pairings})
     if row.judge_failures:
         feedback.append({"key": "judge_failures", "score": row.judge_failures})

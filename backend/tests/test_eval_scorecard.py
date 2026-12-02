@@ -145,3 +145,20 @@ def test_the_scorecard_counts_and_notes_repeated_pairings():
     assert scorecard.repeated_pairings == 1
     assert "Repeated pairings       1" in scorecard.render()
     assert "repeated pairings: 1" in scorecard.render()
+
+
+def test_a_named_dish_case_counts_no_repeated_pairings():
+    output = PipelineOutput(
+        recipes=[_uses("chicken", "spinach"), _uses("chicken", "spinach")],
+        kitchen=_pair_kitchen(),
+        kitchen_basics=[],
+        seconds=5.0,
+    )
+    result = CaseResult(
+        name="chicken curry", output=output, scores=[score(100)] * 2, named_dish=True
+    )
+
+    scorecard = Scorecard.from_results([result], mode="offline")
+
+    assert scorecard.case_rows[0].repeated_pairings is None
+    assert scorecard.repeated_pairings == 0

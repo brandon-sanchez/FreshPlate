@@ -16,6 +16,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 from pydantic_core import to_jsonable_python
 
+from app.ai.agents.dish import dish_request
 from app.ai.agents.graph import build_recipe_graph
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.models import Recipe
@@ -116,13 +117,35 @@ class RecipeScore(BaseModel):
 
 
 class CaseResult(BaseModel):
-    """One case's pipeline output and the scores of each recipe in it."""
+    """One case's pipeline output and the scores of each recipe in it.
+
+    Attributes:
+        name: The case's name.
+        output: What the pipeline returned.
+        scores: One score per returned recipe.
+        named_dish: Whether the cook's free text may name a dish. Every
+            recipe is then that dish by design, so the scorecard doesn't
+            count repeated pairings for the case.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     name: str
     output: PipelineOutput
     scores: list[RecipeScore]
+    named_dish: bool = False
+
+    @classmethod
+    def of(
+        cls, case: EvalCase, output: PipelineOutput, scores: list[RecipeScore]
+    ) -> CaseResult:
+        """Return ``case``'s result, reading ``named_dish`` from its answers."""
+        return cls(
+            name=case.name,
+            output=output,
+            scores=scores,
+            named_dish=dish_request(case.preferences).named is not None,
+        )
 
 
 async def run_pipeline(case: EvalCase, setup: EvalSetup) -> PipelineOutput:
@@ -260,6 +283,6 @@ async def evaluate_cases(
         async with limit:
             output = await run_pipeline(case, setup)
             scores = await score_output(case, output, setup)
-        return CaseResult(name=case.name, output=output, scores=scores)
+        return CaseResult.of(case, output, scores)
 
     return list(await asyncio.gather(*(evaluate(case) for case in cases)))

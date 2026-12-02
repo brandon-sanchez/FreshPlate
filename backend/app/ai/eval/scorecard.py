@@ -28,7 +28,8 @@ class CaseRow(BaseModel):
         quantity_violations: Every violation the judge listed, in order.
         judge_failures: Recipes the judge couldn't grade.
         repeated_pairings: Recipes that feature the same meat, seafood and
-            expiring foods as an earlier recipe (see ``repeated_pairings``).
+            expiring foods as an earlier recipe (see ``repeated_pairings``),
+            or None for a case whose free text may name a dish.
         seconds: Pipeline wall time, to a tenth of a second.
         error: Why the pipeline returned nothing, or None.
     """
@@ -44,7 +45,7 @@ class CaseRow(BaseModel):
     unmet_preferences: list[str]
     quantity_violations: list[str]
     judge_failures: int
-    repeated_pairings: int
+    repeated_pairings: int | None
     seconds: float
     error: str | None
 
@@ -73,8 +74,8 @@ class Scorecard(BaseModel):
         quantity_violation_rate: Share of graded recipes with at least one
             quantity violation, 0 to 1.
         judge_failures: Recipes the judge failed to grade.
-        repeated_pairings: Recipes, across all cases, that repeat an earlier
-            recipe's pairing in the same case.
+        repeated_pairings: Recipes, across the cases with no named dish,
+            that repeat an earlier recipe's pairing in the same case.
         median_seconds: Median pipeline wall time per case.
         max_seconds: Slowest pipeline wall time.
         usage: Gemini calls and tokens, one row per response model.
@@ -116,6 +117,7 @@ class Scorecard(BaseModel):
         scores = [score for result in results for score in result.scores]
         graded = [score for score in scores if score.judge_error is None]
         seconds = [result.output.seconds for result in results]
+        rows = [case_row(result) for result in results]
         return cls(
             mode=mode,
             experiment=experiment,
@@ -136,14 +138,11 @@ class Scorecard(BaseModel):
                 bool(score.quantity_violations) for score in graded
             ),
             judge_failures=len(scores) - len(graded),
-            repeated_pairings=sum(
-                repeated_pairings(result.output.recipes, result.output.kitchen)
-                for result in results
-            ),
+            repeated_pairings=sum(row.repeated_pairings or 0 for row in rows),
             median_seconds=round(statistics.median(seconds), 1),
             max_seconds=round(max(seconds), 1),
             usage=list(usage),
-            case_rows=[case_row(result) for result in results],
+            case_rows=rows,
         )
 
     def render(self) -> str:
@@ -206,29 +205,27 @@ def case_row(result: CaseResult) -> CaseRow:
             violation for score in graded for violation in score.quantity_violations
         ],
         judge_failures=len(scores) - len(graded),
-        repeated_pairings=repeated_pairings(
-            result.output.recipes, result.output.kitchen
-        ),
+        repeated_pairings=None
+        if result.named_dish
+        else repeated_pairings(result.output.recipes, result.output.kitchen),
         seconds=round(result.output.seconds, 1),
         error=result.output.error,
     )
 
 
 def _render_row(row: CaseRow) -> str:
-    notes = row.error or "; ".join(
-        note
-        for note in (
-            row.unmet_preferences and f"missed {', '.join(row.unmet_preferences)}",
-            row.repeated_pairings and f"repeated pairings: {row.repeated_pairings}",
-        )
-        if note
-    )
+    notes: list[str] = []
+    if row.unmet_preferences:
+        notes.append(f"missed {', '.join(row.unmet_preferences)}")
+    if row.repeated_pairings:
+        notes.append(f"repeated pairings: {row.repeated_pairings}")
     alignment = (
         "-" if row.preference_alignment is None else f"{row.preference_alignment:.0f}"
     )
     return (
         f"{row.name:<18}{row.recipes:>8}{alignment:>7}"
-        f"{len(row.quantity_violations):>5}{row.seconds:>7.1f}  {notes}"
+        f"{len(row.quantity_violations):>5}{row.seconds:>7.1f}  "
+        f"{row.error or '; '.join(notes)}"
     ).rstrip()
 
 
