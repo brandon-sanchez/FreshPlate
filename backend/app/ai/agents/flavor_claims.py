@@ -77,7 +77,6 @@ _GENERIC_CLAIMS: Mapping[str, tuple[str, tuple[str, ...]]] = {
     ),
 }
 _CLAUSE_BREAK = re.compile(r"[,.;:!?()\n]")
-# Mirrors the negation in ``dish.py``, so "garlic-free" is no garlic claim.
 _NEGATION = re.compile(
     r"\b(?:no|not|without|instead of|skip)\b|-free\b", flags=re.IGNORECASE
 )
@@ -113,9 +112,9 @@ def unlisted_flavors(recipe: Recipe) -> list[str]:
     The title, headnote and step instructions are read. A seasoning counts
     as supplied when some ingredient's name holds its word, or a word that
     supplies it, as a whole word, such as "ground cumin" for cumin or
-    "cilantro" for coriander. "Spices" and "spiced" need a listed spice,
-    and "herbs" a listed herb, pesto or seasoning blend, so salt and pepper
-    alone never back them.
+    "cilantro" for coriander. "Spices" and "spiced" need a listed spice or
+    seasoning blend, and "herbs" a listed herb, pesto or seasoning blend,
+    so salt and pepper alone never back them.
 
     Returns:
         The words as the check names them, such as "cumin" or "spices", in
