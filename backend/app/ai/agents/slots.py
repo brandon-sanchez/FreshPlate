@@ -35,7 +35,9 @@ class SlotOutcome(NamedTuple):
         written: The recipe each of the slot's calls wrote, rejected ones
             included.
         accepted: The recipe the slot keeps, or None.
-        feedback: Why the slot's last recipe was rejected, or None.
+        feedback: Why the slot's last written recipe was rejected, or None
+            when it was kept or none was rejected. A rewrite that writes no
+            recipe keeps the rejection that asked for it.
         retries: How many times the slot rewrote its recipe.
         failure: The error that ended the slot, or None when every call
             answered.
@@ -192,7 +194,7 @@ async def _run_slot(
         generated_at = time.monotonic()
         if recipe is None:
             _log_attempt(index, retries, started, None, "no_recipe")
-            return SlotOutcome(written, None, None, retries, None)
+            return SlotOutcome(written, None, feedback, retries, None)
         written.append(recipe)
         if review is None:
             _log_attempt(index, retries, started, None, "kept")

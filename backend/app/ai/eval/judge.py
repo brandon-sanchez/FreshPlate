@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.ai.agents.dish import dish_request
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.models import Recipe
 from app.ai.llm.errors import ProviderError
@@ -71,7 +72,8 @@ async def judge_recipe(
 
     The call runs under the provider's default deadline. Blank answers in
     ``preferences`` are dropped, so the judge checks only what the cook
-    actually said.
+    actually said. The judge reads the same rule for a named dish as the
+    generator, from ``DishRequest.rule``.
 
     Args:
         provider: The model the judge runs on.
@@ -99,6 +101,7 @@ async def judge_recipe(
             for item in kitchen
         ],
         "kitchen_basics": list(kitchen_basics.names),
+        "dish_rule": dish_request(stated).rule(),
         "recipe": recipe.model_dump(mode="json"),
     }
     result = await provider.generate(

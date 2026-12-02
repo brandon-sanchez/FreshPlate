@@ -12,12 +12,13 @@ from typing import Any, Protocol
 
 from pydantic import TypeAdapter, ValidationError
 
-from app.ai.agents.dish import RequestedDish, requested_dish
+from app.ai.agents.dish import DishRequest, dish_request
 from app.ai.agents.diversity import (
     MAIN_COMPONENT_CATEGORIES,
     drop_near_duplicate_titles,
     recipe_directions,
 )
+from app.ai.agents.flavor_claims import unlisted_flavors
 from app.ai.agents.food_labels import FoodLabels
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.limits import DEFAULT_BATCH_CEILING, MAX_BATCH_CEILING
@@ -289,8 +290,8 @@ async def generate_recipes(
 
     basics: KitchenBasics = state["kitchen_basics"]
     labels = FoodLabels((item["id"] for item in usable_items), basics)
-    dish = requested_dish(state.get("preferences", {}))
-    shared_prompt = _generation_prompt(state, usable_items, basics, labels, dish)
+    request = dish_request(state.get("preferences", {}))
+    shared_prompt = _generation_prompt(state, usable_items, basics, labels, request)
     response_model = recipe_batch_model(
         1,
         {item["id"]: item["units"] for item in usable_items},
@@ -326,14 +327,17 @@ async def generate_recipes(
             usable_items,
             batch_ceiling,
             offset=_shown_title_count(state),
-            dish=dish,
+            dish=request.kind,
+            named_dish=request.named is not None,
         ),
         write=write,
         review=review,
         quality_retry_limit=quality_retry_limit,
         retry_only_when_no_valid=retry_only_when_no_valid,
-        can_retry=lambda: active_deadline is None
-        or active_deadline.remaining_seconds >= QUALITY_RETRY_MIN_BUDGET_SECONDS,
+        can_retry=lambda: (
+            active_deadline is None
+            or active_deadline.remaining_seconds >= QUALITY_RETRY_MIN_BUDGET_SECONDS
+        ),
         on_kept=keep,
         stop=stop,
     )
@@ -409,6 +413,9 @@ def _generation_deadline(
 
 def check_quality(state: Mapping[str, Any]) -> QualityResult:
     """Keep only complete recipes grounded in the analyzed inventory.
+
+    A recipe whose text names a seasoning its ingredients don't supply is
+    rejected too, so a headnote never promises spices the cook can't find.
 
     An ingredient that ``state["kitchen_basics"]`` supplies needs only a
     positive amount. A recipe still needs at least one inventory food. Of
@@ -492,23 +499,29 @@ def _generation_prompt(
     usable_items: Sequence[UsableItem],
     basics: KitchenBasics,
     labels: FoodLabels,
-    dish: RequestedDish,
+    request: DishRequest,
 ) -> str:
     """Build the user prompt every call in a batch shares.
 
     Nothing in it differs between the calls of one batch, so the provider
     can cache it with the system instruction. Each call's direction goes
-    after it.
+    after it. When the cook wrote words that may name a dish, the prompt
+    carries ``DishRequest.rule`` as its dish rule.
     """
+    dish = request.kind
     asked = "" if dish == "meal" else f"The cook asked for a {dish}. "
+    rule = request.rule()
+    named = "" if rule is None else ", or the dish the cook named as the dish rule asks"
     lines = [
         (
             f"{asked}Suggest one {dish} this kitchen can make. It is one of "
-            "several options the cook chooses between, so it may use the full "
-            "listed inventory, including the same main ingredient as another "
-            f"option. If the kitchen cannot make a real {dish}, return an empty "
-            "list."
+            "several options the cook chooses between, and separate requests "
+            "write the others, so follow its direction on which foods to "
+            "feature: together the options use up the expiring foods without "
+            "repeating one pairing. If the kitchen cannot make a real "
+            f"{dish}{named}, return an empty list."
         ),
+        *(() if rule is None else (f"Dish rule: {rule}",)),
         "",
         (
             "Retrieved recipes are inspiration, not templates. Do not copy them "
@@ -651,7 +664,9 @@ def _quality_issues(
     which still needs a positive amount. A food's ingredients fail together
     only when their exact conversions add up to more than its available
     stock. ``Approximate``, ``Small`` and ``AskAtCook`` amounts never reject
-    a recipe, because the cook flow confirms them.
+    a recipe, because the cook flow confirms them. A seasoning the title,
+    headnote or steps name must be on the ingredient list (see
+    ``unlisted_flavors``).
     """
     issues: list[str] = []
     grounded = False
@@ -698,6 +713,12 @@ def _quality_issues(
             )
     if not grounded:
         issues.append("recipe has no grounded inventory ingredients")
+    flavors = unlisted_flavors(recipe)
+    if flavors:
+        issues.append(
+            f"the text names {', '.join(flavors)}, which no ingredient supplies; "
+            "describe only the listed ingredients"
+        )
     return issues
 
 
