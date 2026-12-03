@@ -148,3 +148,34 @@ it("asks once to be scrolled into view when the section or a Restore form opens"
   fireEvent(screen.getByTestId("restore-form-lot-eggs"), "layout", LAYOUT);
   expect(onExpand).toHaveBeenCalledTimes(2);
 });
+
+it("shows one Restore button while a food's amount form is open, and Cancel closes the form", async () => {
+  mockRows.mockReturnValue([eggs]);
+  renderSection();
+  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
+
+  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+
+  expect(screen.getByRole("button", { name: "Confirm restoring Eggs" })).toBeTruthy();
+  expect(screen.getAllByText("Restore")).toHaveLength(1);
+
+  fireEvent.press(screen.getByRole("button", { name: "Cancel restoring Eggs" }));
+
+  expect(screen.queryByTestId("restore-form-lot-eggs")).toBeNull();
+  expect(screen.getByRole("button", { name: "Restore Eggs" })).toBeTruthy();
+});
+
+it("leaves only the confirm button while the restore is being saved", async () => {
+  mockRows.mockReturnValue([eggs]);
+  mockRpc.mockReturnValue(new Promise(() => {}));
+  renderSection();
+  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
+  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "3");
+
+  fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
+
+  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: "Cancel restoring Eggs" })).toBeNull();
+  expect(screen.getAllByText("Restore")).toHaveLength(1);
+});
