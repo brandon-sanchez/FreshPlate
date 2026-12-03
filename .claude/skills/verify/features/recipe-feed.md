@@ -18,7 +18,7 @@ The Recipes tab generates recipe ideas grounded in what's in the household's kit
 ## How to get to it (user POV)
 
 - Tap the Recipes tab, then the "For you" segment.
-- Type in Home's "What do you want to cook?" card and send, or tap a suggestion chip ("Something quick with chicken", "Use what's expiring", "Low effort dinner").
+- Type in Home's "What do you want to cook?" card, or tap a suggestion chip ("Something quick with chicken", "Use what's expiring", "Low effort dinner") to fill it, then tap the send arrow.
 - Tap "Ask me instead" on Home.
 
 ## Driving it with the iOS simulator
@@ -36,7 +36,7 @@ Preconditions:
 - **Carousel.** Swipe up on the card (start mid-screen) or tap "Next recipe". The next card centers. `shot.sh feed-next`.
 - **Steer.** On a card, tap "More like this": the cards below that aren't alike slide out, the alike ones close up under it, and the "Finding a few more ideas" card holds the tail until the steered batch lands. `api.log` shows a `/sessions/<id>/pages` request. Tap "Less like this" on another card: it and the alike cards below slide out, and the list closes the gap. Record each with `record.sh`. Don't repeat More: each press is a paid generation.
 - **Preview and detail.** Tap anywhere on the card outside its buttons (VoiceOver reads it as "<title>. N minutes, serves M"), then "View full recipe". Steps render with timing and doneness cues. `shot.sh feed-detail`. Close with "Close recipe details".
-- **Home entry.** From Home, tap "Use what's expiring". The Recipes tab opens and generates with that context. Prove it with a second `POST /api/recipes/sessions` line only if this entry point is the one under test.
+- **Home entry.** From Home, tap "Use what's expiring" to fill the text box, then tap the send arrow in the card (accessibility label "Generate recipes for this request"). The Recipes tab opens and generates with that text as the session context. Prove it with a second `POST /api/recipes/sessions` line only if this entry point is the one under test.
 
 ## Gotchas
 
