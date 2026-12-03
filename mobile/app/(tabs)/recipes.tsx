@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Keyboard,
@@ -22,6 +22,7 @@ import { useSavedRecipes, type SavedRecipe } from "@/hooks/useSavedRecipes";
 import { useActiveCook, useIsActiveCook } from "@/hooks/useActiveCook";
 import { useSeenKeys } from "@/hooks/useSeenKeys";
 import { useAuthStore } from "@/stores/auth";
+import { useRecipeRequestStore } from "@/stores/recipeRequest";
 import {
   buildRecipeFeedSessionRequest,
   countAnsweredPreferences,
@@ -74,6 +75,36 @@ export default function RecipesScreen() {
     },
     [feed, householdId],
   );
+
+  const pendingRequest = useRecipeRequestStore((s) => s.pending);
+  const clearPendingRequest = useRecipeRequestStore((s) => s.clear);
+  // A stored feed restores its own answers when it loads, so a request
+  // generated before then would have its text overwritten.
+  const isLoadingKitchen = inventory.isPending || feed.isRestoring;
+  const canShowFeed = householdId !== null && !inventory.isError;
+  useEffect(() => {
+    if (pendingRequest === null) return;
+    // A request left pending behind an error would start a paid generation
+    // whenever the kitchen loads again, long after the user asked.
+    if (!canShowFeed) {
+      clearPendingRequest();
+      return;
+    }
+    if (isLoadingKitchen) return;
+    clearPendingRequest();
+    // An empty kitchen shows its own empty state, which has no request box.
+    if (items.length === 0) return;
+    setTab("for-you");
+    generate({ ...preferences, occasion: pendingRequest });
+  }, [
+    pendingRequest,
+    canShowFeed,
+    isLoadingKitchen,
+    clearPendingRequest,
+    items.length,
+    generate,
+    preferences,
+  ]);
 
   const toggleSave = (recipe: RecipeSuggestion, isSaved: boolean) => {
     void saved.toggle({ recipe, saved: isSaved }).catch(() => {
