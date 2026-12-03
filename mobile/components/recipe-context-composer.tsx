@@ -12,6 +12,7 @@ import { card } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { RECIPE_REQUEST_MAX_LENGTH } from "@/lib/recipes";
 
 type RecipeContextComposerProps = {
   value: string;
@@ -77,7 +78,7 @@ export default function RecipeContextComposer({
         accessibilityLabel="Occasion or recipe context"
         accessibilityHint="Optional. Used for this recipe session only."
         multiline
-        maxLength={160}
+        maxLength={RECIPE_REQUEST_MAX_LENGTH}
         returnKeyType="send"
         submitBehavior="submit"
         onSubmitEditing={submit}
@@ -99,13 +100,13 @@ export default function RecipeContextComposer({
             Just for this session
           </Text>
           <Text
-            accessibilityLabel={`${value.length} of 160 characters`}
+            accessibilityLabel={`${value.length} of ${RECIPE_REQUEST_MAX_LENGTH} characters`}
             style={[
               styles.caption,
               { color: colors.textMuted, fontFamily: fonts.body },
             ]}
           >
-            {value.length}/160
+            {value.length}/{RECIPE_REQUEST_MAX_LENGTH}
           </Text>
         </View>
       ) : null}

@@ -17,6 +17,8 @@ import { firstNameFromMetadata, useAuthStore } from "@/stores/auth";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { stackLots } from "@/lib/foodRows";
+import { RECIPE_REQUEST_MAX_LENGTH } from "@/lib/recipes";
+import { useRecipeRequestStore } from "@/stores/recipeRequest";
 import InventoryRow from "@/components/InventoryRow";
 import HomeListSkeleton from "@/components/home-list-skeleton";
 import { SkeletonBar, SkeletonPulse } from "@/components/skeleton";
@@ -43,6 +45,7 @@ export default function HomeScreen() {
   const inventory = useInventoryItems();
 
   const [prompt, setPrompt] = useState("");
+  const submitRecipeRequest = useRecipeRequestStore((s) => s.submit);
 
   const resolvedName =
     firstNameFromProfile(profile.data?.display_name) ??
@@ -60,6 +63,8 @@ export default function HomeScreen() {
 
   const handleSubmitPrompt = () => {
     if (!prompt.trim()) return;
+    submitRecipeRequest(prompt);
+    setPrompt("");
     router.push("/(tabs)/recipes");
   };
 
@@ -177,7 +182,9 @@ export default function HomeScreen() {
             onChangeText={setPrompt}
             placeholder="Tell me what you're in the mood for…"
             placeholderTextColor={colors.textSubtle}
+            accessibilityLabel="What do you want to cook?"
             multiline
+            maxLength={RECIPE_REQUEST_MAX_LENGTH}
             style={{
               fontFamily: fonts.body,
               fontSize: 15,
@@ -223,6 +230,9 @@ export default function HomeScreen() {
             <Pressable
               onPress={handleSubmitPrompt}
               disabled={!prompt.trim()}
+              accessibilityRole="button"
+              accessibilityLabel="Generate recipes for this request"
+              accessibilityState={{ disabled: !prompt.trim() }}
               style={{
                 width: 34,
                 height: 34,

@@ -7,6 +7,12 @@ import type {
 } from "@/types/recipes";
 
 /**
+ * The most characters a typed recipe request (`RecipePreferences.occasion`)
+ * may have, on every screen that takes one.
+ */
+export const RECIPE_REQUEST_MAX_LENGTH = 160;
+
+/**
  * Returns whether a recipe ingredient is one of the household's kitchen basics,
  * such as salt. The backend gives an ingredient a null food id only when it is
  * a basic (`FoodLabels.resolve`), so cooking never deducts these.
