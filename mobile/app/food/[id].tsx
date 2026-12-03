@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Toast from "@/lib/toast";
 import { useTheme } from "@/hooks/useTheme";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import BatchCard from "@/components/BatchCard";
+import FoodPhoto from "@/components/food-photo";
 import SectionLabel from "@/components/SectionLabel";
 import LotOutcomeSwipe from "@/components/LotOutcomeSwipe";
 import { type InventoryItem, useInventoryItems } from "@/hooks/useInventoryItems";
@@ -16,10 +16,12 @@ import { inDrawOrder, stackLots } from "@/lib/foodRows";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { formatAmount } from "@/lib/amount";
 
+const HEADER_PHOTO_SIZE = 72;
+
 /**
- * Shows one food and its live batches in draw order, tagging the batch to use
- * first. Tapping a batch opens the batch editor. Swiping a batch records it as
- * used up or tossed. Combine picks batches that were physically mixed and
+ * Shows one food, with its generated photo, and its live batches in draw
+ * order, tagging the batch to use first. Tapping a batch opens the batch
+ * editor. Swiping a batch records it as used up or tossed. Combine picks batches that were physically mixed and
  * pours them into the picked batch that cooking draws first. The screen
  * closes when the food's last batch goes away
  * while it is open, whether by a swipe, a delete or another phone. The route
@@ -99,9 +101,6 @@ export default function FoodDetailScreen() {
     );
   };
 
-  const iconName = (row.category?.icon ?? "circle-o") as React.ComponentProps<
-    typeof FontAwesome
-  >["name"];
   const subline = [
     row.category?.name ?? "Uncategorized",
     formatAmount(row.total, row.unit, row.isEstimate, subUnit),
@@ -124,18 +123,12 @@ export default function FoodDetailScreen() {
           gap: 16,
         }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 4 }}>
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 16,
-              backgroundColor: colors.accentSoft,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <FontAwesome name={iconName} size={32} color={colors.accent} />
-          </View>
+          <FoodPhoto
+            foodId={row.foodId}
+            size={HEADER_PHOTO_SIZE}
+            icon={row.category?.icon}
+            enabled
+          />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               style={{

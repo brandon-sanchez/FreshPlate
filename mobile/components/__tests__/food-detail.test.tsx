@@ -39,6 +39,10 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams.current,
 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
+const mockFetchFoodImage = jest.fn();
+jest.mock("@/lib/image-api", () => ({
+  fetchFoodImage: (...args: unknown[]) => mockFetchFoodImage(...args),
+}));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 const mockFocused = { current: true };
 jest.mock("@react-navigation/native", () => ({
@@ -114,6 +118,8 @@ beforeEach(() => {
   mockBack.mockClear();
   mockRpc.mockReset();
   mockRpc.mockResolvedValue({ error: null });
+  mockFetchFoodImage.mockReset();
+  mockFetchFoodImage.mockReturnValue(new Promise(() => {}));
   mockParams.current = { id: "food-milk" };
   mockFocused.current = true;
   mockError.current = null;
@@ -145,6 +151,22 @@ it("lists the food's batches in the order cooking draws them, tagging the next o
   expect(within(cards[2]).getByText("Expired")).toBeTruthy();
   expect(within(cards[2]).getByText("Smells off")).toBeTruthy();
   expect(screen.getAllByText("Use first")).toHaveLength(1);
+});
+
+it("shows the food's photo beside its name", async () => {
+  mockFetchFoodImage.mockResolvedValue({
+    status: "ready",
+    image_key: "ingredient:milk",
+    url: "https://storage.test/milk.webp?token=1",
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    reason: null,
+  });
+  renderScreen();
+
+  expect(
+    await screen.findByTestId("food-photo-image", { includeHiddenElements: true }),
+  ).toBeTruthy();
+  expect(mockFetchFoodImage.mock.calls[0][0]).toBe("food-milk");
 });
 
 it("opens the batch editor for a tapped batch", async () => {

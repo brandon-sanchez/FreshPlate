@@ -32,6 +32,10 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@react-native-community/slider", () => () => null);
+const mockFetchFoodImage = jest.fn();
+jest.mock("@/lib/image-api", () => ({
+  fetchFoodImage: (...args: unknown[]) => mockFetchFoodImage(...args),
+}));
 jest.mock("@/lib/toast", () => ({ __esModule: true, default: { show: jest.fn() } }));
 
 import ItemDetailScreen from "@/app/item/[id]";
@@ -72,6 +76,14 @@ async function confirmDelete() {
 beforeEach(() => {
   mockBack.mockReset();
   mockDelete.mockReset();
+  mockFetchFoodImage.mockReset();
+  mockFetchFoodImage.mockResolvedValue({
+    status: "ready",
+    image_key: "ingredient:milk",
+    url: "https://storage.test/milk.webp?token=1",
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    reason: null,
+  });
   (Toast.show as jest.Mock).mockReset();
 });
 
@@ -91,4 +103,20 @@ it("stays on the batch when the delete fails for another reason", async () => {
   await waitFor(() => expect(Toast.show).toHaveBeenCalled());
   expect(mockBack).not.toHaveBeenCalled();
   expect(screen.getByText("Milk")).toBeTruthy();
+});
+
+it("shows the food's photo beside the batch name", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ItemDetailScreen />
+    </QueryClientProvider>,
+  );
+
+  expect(
+    await screen.findByTestId("food-photo-image", { includeHiddenElements: true }),
+  ).toBeTruthy();
+  expect(mockFetchFoodImage.mock.calls[0][0]).toBe("food-milk");
 });
