@@ -4,6 +4,7 @@ import {
   readStockUnit,
   toMeasure,
   toStockAmount,
+  unitLabel,
 } from "@/lib/stockUnit";
 
 type SharedCase = {
@@ -74,4 +75,14 @@ describe("measures", () => {
       expect(toMeasure(amount, base)).toEqual(expected);
     },
   );
+});
+
+describe("unitLabel", () => {
+  it("shows litres as a capital L, which can't be read as the digit 1", () => {
+    expect(unitLabel("l")).toBe("L");
+  });
+
+  it.each(["ml", "g", "kg", "tbsp", "lemon", "each"])("leaves %s as stored", (unit) => {
+    expect(unitLabel(unit)).toBe(unit);
+  });
 });

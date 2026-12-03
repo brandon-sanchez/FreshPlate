@@ -12,7 +12,7 @@ import {
   withSizeAmount,
   withSizeUnit,
 } from "@/lib/lotAmount";
-import { measuresFor } from "@/lib/stockUnit";
+import { measuresFor, unitLabel } from "@/lib/stockUnit";
 
 type AmountFieldProps = {
   /** The amount as entered so far, already fitted to `food`. */
@@ -119,8 +119,8 @@ export default function AmountField({
             ).map((unit) => (
               <Chip
                 key={unit}
-                label={unit}
-                accessibilityLabel={`Package size in ${unit}`}
+                label={unitLabel(unit)}
+                accessibilityLabel={`Package size in ${unitLabel(unit)}`}
                 state={value.size?.unit === unit ? "on" : "off"}
                 onPress={() => onChange(withSizeUnit(value, unit))}
               />

@@ -28,7 +28,7 @@ describe("formatAmount", () => {
   });
 
   it("shows a thousand or more in kilograms or litres", () => {
-    expect(formatAmount(3090, "ml", false)).toBe("3.09 l");
+    expect(formatAmount(3090, "ml", false)).toBe("3.09 L");
     expect(formatAmount(1500, "g", false)).toBe("1.5 kg");
     expect(formatAmount(1995, "g", false)).toBe("1.995 kg");
     expect(formatAmount(999.6, "g", false)).toBe("1 kg");

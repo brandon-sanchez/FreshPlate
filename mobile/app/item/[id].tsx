@@ -9,13 +9,13 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import Slider from "@react-native-community/slider";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Toast from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/hooks/useTheme";
 import SegmentedControl from "@/components/SegmentedControl";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
+import FoodPhoto, { FOOD_HEADER_PHOTO_SIZE } from "@/components/food-photo";
 import LotRemainingControl from "@/components/LotRemainingControl";
 import CutLotControl from "@/components/CutLotControl";
 import SectionLabel from "@/components/SectionLabel";
@@ -163,10 +163,6 @@ export default function ItemDetailScreen() {
     );
   };
 
-  const iconName = (item.category?.icon ?? "circle-o") as React.ComponentProps<
-    typeof FontAwesome
-  >["name"];
-
   const storageLabel = capitalize(storage);
 
   const expHint =
@@ -199,18 +195,12 @@ export default function ItemDetailScreen() {
             marginBottom: 4,
           }}
         >
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 16,
-              backgroundColor: colors.accentSoft,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <FontAwesome name={iconName} size={32} color={colors.accent} />
-          </View>
+          <FoodPhoto
+            foodId={item.food_id}
+            size={FOOD_HEADER_PHOTO_SIZE}
+            icon={item.category?.icon}
+            enabled
+          />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               style={{

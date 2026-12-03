@@ -29,7 +29,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Renders the inventory's collapsed "Recently used up" section, which lists
  * the foods the household ran out of in the last 14 days. Each food's Restore
- * pill asks how much is left and restores it through
+ * pill opens a form that asks how much is left, turns into Cancel while the
+ * form is open, and restores the food through
  * {@link useRecentlyUsedUp}. Renders nothing when no food matches.
  */
 export default function RecentlyUsedUp({ search, onRestored, onExpand }: RecentlyUsedUpProps) {
@@ -151,32 +152,41 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
             {usedUpLabel(food.depletedAt)}
           </Text>
         </View>
-        <Pressable
-          onPress={() => {
-            if (busy) return;
-            if (!editing) expandOnLayout.arm();
-            setEditing(!editing);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Restore ${food.name}`}
-          accessibilityState={{ expanded: editing, disabled: busy }}
-          hitSlop={SLOP}
-          style={({ pressed }) => ({
-            height: 32,
-            paddingHorizontal: 12,
-            borderRadius: 100,
-            borderWidth: 1,
-            borderColor: colors.accent,
-            backgroundColor: editing ? colors.accentSoft : "transparent",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.accent, letterSpacing: -0.1 }}>
-            Restore
-          </Text>
-        </Pressable>
+        {/* The open form has its own Restore button, so the pill turns into
+            Cancel there and goes away once the restore is being saved. */}
+        {busy ? null : (
+          <Pressable
+            onPress={() => {
+              if (!editing) expandOnLayout.arm();
+              setEditing(!editing);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={editing ? `Cancel restoring ${food.name}` : `Restore ${food.name}`}
+            accessibilityState={{ expanded: editing }}
+            hitSlop={SLOP}
+            style={({ pressed }) => ({
+              height: 32,
+              paddingHorizontal: 12,
+              borderRadius: 100,
+              borderWidth: 1,
+              borderColor: editing ? colors.border : colors.accent,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text
+              style={{
+                fontFamily: fonts.bodyStrong,
+                fontSize: 13,
+                color: editing ? colors.textMuted : colors.accent,
+                letterSpacing: -0.1,
+              }}
+            >
+              {editing ? "Cancel" : "Restore"}
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       {editing ? (

@@ -1,5 +1,6 @@
 import React from "react";
 import { act, render, screen } from "@testing-library/react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -164,4 +165,16 @@ it("shows no counts when the kitchen fails to load", async () => {
   expect(screen.queryByText("0")).toBeNull();
   expect(screen.getAllByText("–")).toHaveLength(3);
   expect(screen.getByLabelText("In kitchen, unavailable")).toBeTruthy();
+});
+
+it("keeps an opaque strip under the status bar while the content scrolls", () => {
+  renderHome();
+
+  const backdrop = screen.getByTestId("status-bar-backdrop");
+
+  expect(StyleSheet.flatten(backdrop.props.style)).toMatchObject({
+    height: 44,
+    backgroundColor: expect.any(String),
+  });
+  expect(screen.UNSAFE_getByType(ScrollView).props.stickyHeaderIndices).toEqual([0]);
 });

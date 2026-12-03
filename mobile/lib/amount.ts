@@ -1,5 +1,5 @@
 import { pluralize } from "@/lib/recipe-format";
-import { toMeasure, unitWord } from "@/lib/stockUnit";
+import { toMeasure, unitLabel, unitWord } from "@/lib/stockUnit";
 
 /**
  * A household unit smaller than one of a counted food's stock unit, such as a
@@ -16,9 +16,9 @@ const EACH = "each";
 
 /**
  * Formats an amount in its stock unit, as every screen shows stock:
- * "570 ml", "3.09 l", "1 lemon", "7 eggs", and "about" before an estimate.
+ * "570 ml", "3.09 L", "1 lemon", "7 eggs", and "about" before an estimate.
  *
- * Weights and volumes switch to kg or l from 1000. A count names its word in
+ * Weights and volumes switch to kg or L from 1000. A count names its word in
  * the singular for exactly 1 and in the plural otherwise, whatever form the
  * word was stored in. A counted food with a `subUnit` shows its fraction in
  * that unit: 0.2 head of garlic is "2 cloves", and 1.8 heads is
@@ -53,7 +53,7 @@ function measuredText(quantity: number, unit: "g" | "ml"): string {
       : measured.amount >= WHOLE_G_ML_FROM
         ? 0
         : SMALL_BASE_DECIMALS;
-  return `${shortNumber(measured.amount, places)} ${measured.unit}`;
+  return `${shortNumber(measured.amount, places)} ${unitLabel(measured.unit)}`;
 }
 
 function countText(quantity: number, unit: string, subUnit: SubUnit | null): string {

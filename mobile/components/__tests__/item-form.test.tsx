@@ -169,7 +169,7 @@ describe("ItemForm", () => {
       "g",
       "kg",
       "ml",
-      "l",
+      "L",
       "each",
       "Package",
       "Just a container",
@@ -202,7 +202,7 @@ describe("ItemForm", () => {
     fireEvent.press(button("Package"));
     fireEvent.press(button("carton"));
     fireEvent.changeText(screen.getByLabelText("Package size"), "1");
-    fireEvent.press(button("Package size in l"));
+    fireEvent.press(button("Package size in L"));
     fireEvent.press(button("Increase count"));
     submit();
 

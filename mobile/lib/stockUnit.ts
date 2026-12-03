@@ -153,6 +153,17 @@ export function toMeasure(
 }
 
 /**
+ * Returns a unit as screens show it. Litres read "L", because a lowercase
+ * "l" beside a number looks like the digit 1 ("1.89 l"). Every other unit
+ * reads as stored. Stored units and the table keys stay lowercase.
+ *
+ * @param unit - A lowercase unit key or count word, such as "l", "ml" or "can".
+ */
+export function unitLabel(unit: string): string {
+  return unit === "l" ? "L" : unit;
+}
+
+/**
  * Rounds to 12 significant digits so binary float noise
  * (1.005 * 1000 = 1004.9999999999999) never reaches the database or the form.
  */

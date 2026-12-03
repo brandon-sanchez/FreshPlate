@@ -1,7 +1,10 @@
 import React from "react";
 import { Keyboard, Platform, type KeyboardEvent } from "react-native";
 import { act, cleanup, render } from "@testing-library/react-native";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import {
+  BottomTabBarHeightCallbackContext,
+  type BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
 import GlassTabBar from "@/components/glass-tab-bar";
 
 jest.mock("@expo/vector-icons/Feather", () => () => null);
@@ -63,3 +66,21 @@ it.each(["ios", "android"] as const)(
     for (const remove of removals) expect(remove).toHaveBeenCalledTimes(1);
   },
 );
+
+it("tells the navigator how much of the screen it covers, so content can clear it", () => {
+  const onHeightChange = jest.fn();
+  const props = {
+    state: { index: 0, routes: [{ key: "recipes", name: "recipes" }] },
+    descriptors: { recipes: { options: { title: "Recipes" } } },
+    navigation: { emit: jest.fn(), navigate: jest.fn() },
+  } as unknown as BottomTabBarProps;
+
+  render(
+    <BottomTabBarHeightCallbackContext.Provider value={onHeightChange}>
+      <GlassTabBar {...props} />
+    </BottomTabBarHeightCallbackContext.Provider>,
+  );
+
+  // The 72 pt bar floats above the 34 pt bottom inset.
+  expect(onHeightChange).toHaveBeenLastCalledWith(106);
+});

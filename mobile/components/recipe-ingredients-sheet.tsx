@@ -31,8 +31,9 @@ type RecipeIngredientsSheetProps = {
 };
 
 /**
- * A bottom sheet that previews a recipe's ingredients and steps. Its primary
- * button starts a cook, or continues it when the recipe is the active cook.
+ * A bottom sheet that previews a recipe: its photo, title and stats, then
+ * its ingredients and steps, in the order the full recipe shows them. Its
+ * primary button starts a cook, or continues it when the recipe is the active cook.
  * Dragging the handle up opens the full recipe.
  */
 export default function RecipeIngredientsSheet({
@@ -67,6 +68,13 @@ export default function RecipeIngredientsSheet({
       },
     }),
   ).current;
+  const sectionHeading = {
+    color: colors.textMuted,
+    fontFamily: fonts.bodyStrong,
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  } as const;
   return (
     <Modal
       visible={recipe !== null}
@@ -127,42 +135,26 @@ export default function RecipeIngredientsSheet({
               }}
             />
           </View>
-          <View style={{ padding: 24, gap: 12 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: fonts.bodyStrong,
-                  color: colors.accent,
-                  fontSize: 13,
-                }}
-              >
-                Ingredients
-              </Text>
-              <RecipePressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Close ingredients"
-                testID="recipe-ingredients-close"
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Feather name="x" size={22} color={colors.text} />
-              </RecipePressable>
-            </View>
-          </View>
+          <RecipePressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close ingredients"
+            testID="recipe-ingredients-close"
+            style={{
+              position: "absolute",
+              top: 10,
+              right: 12,
+              width: 44,
+              height: 44,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Feather name="x" size={22} color={colors.text} />
+          </RecipePressable>
           <ScrollView
             testID="recipe-ingredients-list"
-            contentContainerStyle={{ paddingHorizontal: 24 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8 }}
           >
             <View style={{ gap: 12, paddingBottom: 20 }}>
               {recipe && (
@@ -186,6 +178,7 @@ export default function RecipeIngredientsSheet({
               </Text>
               {recipe && <RecipeStats recipe={recipe} />}
             </View>
+            <Text style={[sectionHeading, { marginBottom: 8 }]}>Ingredients</Text>
             {recipe?.ingredients.map((ingredient, index) => (
               <View
                 key={`${ingredient.name}-${index}`}
@@ -238,17 +231,7 @@ export default function RecipeIngredientsSheet({
                 </Text>
               </View>
             ))}
-            <Text
-              style={{
-                color: colors.textMuted,
-                fontFamily: fonts.bodyStrong,
-                fontSize: 13,
-                marginTop: 12,
-                marginBottom: 8,
-              }}
-            >
-              STEPS
-            </Text>
+            <Text style={[sectionHeading, { marginTop: 12, marginBottom: 8 }]}>Steps</Text>
             {recipe && <RecipeSteps steps={recipe.steps} />}
           </ScrollView>
           {recipe && (
