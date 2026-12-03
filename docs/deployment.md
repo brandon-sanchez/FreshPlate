@@ -22,10 +22,11 @@ You do these steps once, from the repository root. They need an AWS account, the
 	```bash
 	aws login
 	export AWS_REGION=us-east-2
+	export AWS_PAGER=""
 	aws sts get-caller-identity
 	```
 
-	The last command prints your account ID. If a `cdk` command later says it can't find credentials, run `eval "$(aws configure export-credentials --format env)"` and try again.
+	The last command prints your account ID. `AWS_PAGER=""` stops the CLI from opening each result in a pager that waits for you to press `q`. The `export` lines apply only to the terminal you run them in, so run every step in that terminal. If a `cdk` command later says it can't find credentials, run `eval "$(aws configure export-credentials --format env)"` and try again.
 
 2. Install the CDK app and bootstrap the account. Bootstrapping creates the bucket and roles that CDK deploys through.
 
@@ -36,15 +37,19 @@ You do these steps once, from the repository root. They need an AWS account, the
 	npx aws-cdk@2.1148.1 bootstrap
 	```
 
-3. Enter the backend's settings as SecureString parameters. Each prompt hides what you type. Use the values from `backend/.env`.
+3. Copy the backend's settings from `backend/.env` into SecureString parameters. The loop reads each value from the file, so no secret appears on screen or passes through the clipboard. It works in bash and zsh.
 
 	```bash
 	for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY GEMINI_API_KEY; do
-		read -rsp "$name: " value && echo
+		value=$(grep -E "^$name=" ../backend/.env | head -1 | cut -d= -f2- | tr -d "\"' \r")
+		if [ -z "$value" ]; then echo "$name is missing from backend/.env"; continue; fi
+		printf '%s: version ' "$name"
 		aws ssm put-parameter --name "/freshplate/prod/$name" --type SecureString \
 			--value "$value" --overwrite --output text --query Version
 	done
 	```
+
+	Each line prints the parameter's new version number. The loop strips quotes and spaces, so keep each value on one line with no comment after it.
 
 	To turn on recipe and ingredient photos, add `OPENAI_API_KEY`, `IMAGE_GENERATION_ENABLED` (`true`), and, if you want a cap other than the default, `IMAGE_GENERATION_MONTHLY_CAP_MICROUSD`. To send traces to LangSmith, add `LANGSMITH_TRACING` (`true`), `LANGSMITH_API_KEY`, `LANGSMITH_ENDPOINT`, and `LANGSMITH_PROJECT`. Use the same loop with those names. Leave `DEBUG` out, so the deployed API serves no `/docs` page.
 
@@ -94,6 +99,36 @@ You do these steps once, from the repository root. They need an AWS account, the
 	```
 
 8. Point the app at the deployed API. In `mobile/.env`, set `EXPO_PUBLIC_API_URL` to the Function URL, then restart Expo with `npx expo start --clear`. Expo copies the value into the bundle when it builds it, so a running bundle keeps the old URL.
+
+## Fix a deployed API that fails requests
+
+When `/health` answers but a feature fails, the function's log usually names the cause. To follow the log while you use the app, run:
+
+```bash
+aws logs tail --follow "$(aws lambda get-function-configuration --function-name freshplate-api \
+	--query LoggingConfig.LogGroup --output text)"
+```
+
+| Symptom in the app | Log line | Cause |
+| --- | --- | --- |
+| Generate shows an error | `LLM attempt 1/3 failed status=401` and `API key not valid` | `GEMINI_API_KEY` in Parameter Store is wrong |
+| Recipes appear without photos | `image generation failed kind=recipe error=ProviderError refund=True` | OpenAI rejected the request, most often because `OPENAI_API_KEY` is wrong |
+
+To check that every parameter matches `backend/.env` without printing a value, run this from the repository root:
+
+```bash
+for name in $(aws ssm get-parameters-by-path --path /freshplate/prod \
+	--query "Parameters[].Name" --output text | tr '\t' '\n' | sed 's#.*/##'); do
+	saved=$(aws ssm get-parameter --name "/freshplate/prod/$name" --with-decryption \
+		--query Parameter.Value --output text)
+	local_value=$(grep -E "^$name=" backend/.env | head -1 | cut -d= -f2- | tr -d "\"' \r")
+	if [ "$saved" = "$local_value" ]; then echo "$name: matches"; else echo "$name: differs"; fi
+done
+```
+
+Don't judge a key by its shape. Google issues Gemini keys that start with `AIza` and keys that start with `AQ.`. A value pasted at a hidden prompt can lose its first character. The check above catches that.
+
+To fix a parameter, run step 3's loop with only that name, from `infra/`. Then restart the instances, as described in [Settings](#settings), because a running instance keeps the values it read at its cold start.
 
 ## How a deploy works
 
