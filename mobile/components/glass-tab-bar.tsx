@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, Keyboard, Platform, StyleSheet, Text, View } from "react-native";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import {
+  BottomTabBarHeightCallbackContext,
+  type BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
 import GlassSurface from "@/components/glass-surface";
@@ -48,6 +51,9 @@ function iconForRoute(name: string) {
  * Renders the app's floating tab bar: a glass capsule with a sliding glass
  * pill under the selected tab and a raised glass Add button in the middle. It
  * hides while the keyboard is open.
+ *
+ * Reports {@link tabBarTop} to the tab navigator as the tab bar height, which
+ * is what `useBottomTabBarHeight` returns to each tab screen.
  */
 export default function GlassTabBar({
   state,
@@ -63,6 +69,14 @@ export default function GlassTabBar({
   );
   const position = useRef(new Animated.Value(state.index)).current;
   const slotWidth = width / state.routes.length;
+  // The navigator measures only its own tab bar, so this one reports the
+  // height `useBottomTabBarHeight` gives the screens. It reports the same
+  // height while the keyboard hides it, so a form doesn't jump mid-typing.
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const coveredHeight = tabBarTop(insets.bottom);
+  useLayoutEffect(() => {
+    reportHeight?.(coveredHeight);
+  }, [reportHeight, coveredHeight]);
   useEffect(() => {
     const show = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
