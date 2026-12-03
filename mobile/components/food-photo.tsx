@@ -14,6 +14,9 @@ const ICON_RATIO = 0.46;
 /** The tile's corner radius as a fraction of its side: 12 pt corners on a 48 pt tile. */
 export const FOOD_PHOTO_RADIUS_RATIO = 0.25;
 
+/** Side of the photo tile in the header of the food and batch screens, in points. */
+export const FOOD_HEADER_PHOTO_SIZE = 72;
+
 type FoodPhotoProps = {
   /**
    * The food the thumbnail shows. Foods with the same profile or name share

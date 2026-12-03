@@ -69,9 +69,8 @@ export default function GlassTabBar({
   );
   const position = useRef(new Animated.Value(state.index)).current;
   const slotWidth = width / state.routes.length;
-  // The navigator measures only its own tab bar, so this one reports the
-  // height `useBottomTabBarHeight` gives the screens. It reports the same
-  // height while the keyboard hides it, so a form doesn't jump mid-typing.
+  // The height stays the same while the keyboard hides the bar, so a form
+  // doesn't jump mid-typing.
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const coveredHeight = tabBarTop(insets.bottom);
   useLayoutEffect(() => {

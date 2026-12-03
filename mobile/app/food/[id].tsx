@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/useTheme";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import BatchCard from "@/components/BatchCard";
-import FoodPhoto from "@/components/food-photo";
+import FoodPhoto, { FOOD_HEADER_PHOTO_SIZE } from "@/components/food-photo";
 import SectionLabel from "@/components/SectionLabel";
 import LotOutcomeSwipe from "@/components/LotOutcomeSwipe";
 import { type InventoryItem, useInventoryItems } from "@/hooks/useInventoryItems";
@@ -16,16 +16,14 @@ import { inDrawOrder, stackLots } from "@/lib/foodRows";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { formatAmount } from "@/lib/amount";
 
-const HEADER_PHOTO_SIZE = 72;
-
 /**
  * Shows one food, with its generated photo, and its live batches in draw
  * order, tagging the batch to use first. Tapping a batch opens the batch
- * editor. Swiping a batch records it as used up or tossed. Combine picks batches that were physically mixed and
- * pours them into the picked batch that cooking draws first. The screen
- * closes when the food's last batch goes away
- * while it is open, whether by a swipe, a delete or another phone. The route
- * param is the food id.
+ * editor. Swiping a batch records it as used up or tossed. Combine picks
+ * batches that were physically mixed and pours them into the picked batch
+ * that cooking draws first. The screen closes when the food's last batch
+ * goes away while it is open, whether by a swipe, a delete or another phone.
+ * The route param is the food id.
  */
 export default function FoodDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -125,7 +123,7 @@ export default function FoodDetailScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 4 }}>
           <FoodPhoto
             foodId={row.foodId}
-            size={HEADER_PHOTO_SIZE}
+            size={FOOD_HEADER_PHOTO_SIZE}
             icon={row.category?.icon}
             enabled
           />

@@ -70,7 +70,7 @@ export function formatIngredientAmount(ingredient: RecipeIngredient): string {
   if (unit === "each" || namesUnit(ingredient.name, unit)) return amount;
   const plural =
     ingredient.use_amount > 1 && !ABBREVIATED_UNITS.has(unit) && amount !== "1";
-  return `${amount} ${plural ? pluralize(unit) : unitLabel(unit)}`;
+  return `${amount} ${unitLabel(plural ? pluralize(unit) : unit)}`;
 }
 
 /**

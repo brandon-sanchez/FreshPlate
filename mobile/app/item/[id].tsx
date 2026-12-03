@@ -15,7 +15,7 @@ import { useTheme } from "@/hooks/useTheme";
 import SegmentedControl from "@/components/SegmentedControl";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
-import FoodPhoto from "@/components/food-photo";
+import FoodPhoto, { FOOD_HEADER_PHOTO_SIZE } from "@/components/food-photo";
 import LotRemainingControl from "@/components/LotRemainingControl";
 import CutLotControl from "@/components/CutLotControl";
 import SectionLabel from "@/components/SectionLabel";
@@ -30,8 +30,6 @@ import { getUrgency } from "@/constants/theme";
 
 const STORAGE_OPTIONS = ["Fridge", "Freezer", "Pantry"] as const;
 type StorageLocation = "fridge" | "freezer" | "pantry";
-
-const HEADER_PHOTO_SIZE = 72;
 
 const MIN_DAYS = -7;
 const MAX_DAYS = 90;
@@ -199,7 +197,7 @@ export default function ItemDetailScreen() {
         >
           <FoodPhoto
             foodId={item.food_id}
-            size={HEADER_PHOTO_SIZE}
+            size={FOOD_HEADER_PHOTO_SIZE}
             icon={item.category?.icon}
             enabled
           />
