@@ -29,6 +29,7 @@ const PROMPT_SUGGESTIONS = [
   "Low effort dinner",
 ] as const;
 
+const STATUS_BAR_BACKDROP_INDEX = [0];
 const NAME_LINE_HEIGHT = 36;
 const STAT_VALUE_LINE_HEIGHT = 30;
 
@@ -69,15 +70,19 @@ export default function HomeScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{
-        paddingTop: insets.top + 8,
-        paddingBottom: tabBarHeight + 24,
-      }}
+      contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}
+      stickyHeaderIndices={STATUS_BAR_BACKDROP_INDEX}
     >
+      {/* Stays under the status bar, so rows that scroll up pass behind an
+          opaque strip instead of showing through the clock. */}
+      <View
+        testID="status-bar-backdrop"
+        style={{ height: insets.top, backgroundColor: colors.bg }}
+      />
       <View
         style={{
           paddingHorizontal: 20,
-          paddingTop: 12,
+          paddingTop: 20,
           paddingBottom: 4,
           flexDirection: "row",
           justifyContent: "space-between",
