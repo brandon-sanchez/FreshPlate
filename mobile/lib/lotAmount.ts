@@ -8,6 +8,7 @@ import {
   roundAmount,
   toMeasure,
   toStockAmount,
+  unitLabel,
 } from "@/lib/stockUnit";
 
 /**
@@ -72,7 +73,7 @@ const CONTAINER = "container";
 
 /**
  * Returns the chips for the unit row, with the one matching `draft` selected.
- * A new food (`food` is `null`) gets every chip: g, kg, ml, l, each,
+ * A new food (`food` is `null`) gets every chip: g, kg, ml, L, each,
  * "Package", and "Just a container". A food measured in g or ml gets its two
  * weight or volume units and "Package". A counted food gets only its own count
  * word, so the form can never send a stock base the food does not have.
@@ -90,7 +91,7 @@ export function unitChips(
   const base = food ? food.stock.base : null;
   const typed = draft.kind === "measure" ? draft.amount : "";
   const chips = measuresFor(base).map((unit) =>
-    choice(unit, draft, { kind: "measure", unit, amount: typed }),
+    choice(unitLabel(unit), draft, { kind: "measure", unit, amount: typed }),
   );
   if (!food) {
     chips.push(choice(EACH, draft, { kind: "count", label: EACH, count }));

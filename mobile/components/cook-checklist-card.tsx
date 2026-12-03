@@ -3,6 +3,7 @@ import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
 import { useTheme } from "@/hooks/useTheme";
 import { formatAmount } from "@/lib/amount";
+import { unitLabel } from "@/lib/stockUnit";
 import {
   shortfallNote,
   stepAmount,
@@ -151,8 +152,8 @@ function checklistNotes(line: ChecklistLine): Note[] {
   for (const asked of line.planLines.filter((planLine) => planLine.mode === "ask")) {
     const said =
       asked.recipe_amount > 0
-        ? `${asked.recipe_amount} ${asked.recipe_unit}`
-        : asked.recipe_unit;
+        ? `${asked.recipe_amount} ${unitLabel(asked.recipe_unit)}`
+        : unitLabel(asked.recipe_unit);
     notes.push({
       text: `Recipe says ${said} of ${asked.ingredient}. Set how much you used.`,
       warn: false,

@@ -217,7 +217,7 @@ describe("unitChips", () => {
       "g",
       "kg",
       "ml",
-      "l",
+      "L",
       "each",
       "Package",
       "Just a container",

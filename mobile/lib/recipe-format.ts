@@ -1,4 +1,4 @@
-import { MEASURED_UNITS, singular } from "@/lib/stockUnit";
+import { MEASURED_UNITS, singular, unitLabel } from "@/lib/stockUnit";
 import type {
   RecipeIngredient,
   RecipeStep,
@@ -58,7 +58,7 @@ function namesUnit(name: string, unit: string): boolean {
  * Returns an ingredient's amount as a cook says it, without its name.
  *
  * Uses the recipe's `display_amount` when it has one. Otherwise formats `use_amount` and `unit`: fractions instead of decimals
- * ("¼ head"), whole grams and millilitres ("30 ml"), plural units
+ * ("¼ head"), whole grams and millilitres ("30 ml"), litres as "L", plural units
  * ("3 cloves"), and no unit when it is "each" or the name already says it,
  * so "Salmon fillets" reads "2", not "2 fillet".
  */
@@ -70,7 +70,7 @@ export function formatIngredientAmount(ingredient: RecipeIngredient): string {
   if (unit === "each" || namesUnit(ingredient.name, unit)) return amount;
   const plural =
     ingredient.use_amount > 1 && !ABBREVIATED_UNITS.has(unit) && amount !== "1";
-  return `${amount} ${plural ? pluralize(unit) : unit}`;
+  return `${amount} ${plural ? pluralize(unit) : unitLabel(unit)}`;
 }
 
 /**

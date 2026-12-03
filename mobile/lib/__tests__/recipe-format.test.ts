@@ -20,6 +20,8 @@ describe("formatIngredientAmount", () => {
     ["Salmon fillets", 2, "fillet", "2"],
     ["Lemons", 1, "each", "1"],
     ["Olive oil", 30.0, "ml", "30 ml"],
+    ["Chicken stock", 1.5, "l", "1½ L"],
+    ["Milk", 1, "L", "1 L"],
     ["Basmati rice", 200.4, "g", "200 g"],
     ["Garlic", 3, "clove", "3 cloves"],
     ["Rice", 1.5, "cup", "1½ cups"],
