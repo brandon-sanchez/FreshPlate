@@ -80,13 +80,17 @@ export default function RecipesScreen() {
   const clearPendingRequest = useRecipeRequestStore((s) => s.clear);
   // A stored feed restores its own answers when it loads, so a request
   // generated before then would have its text overwritten.
-  const canGenerate =
-    householdId !== null &&
-    !inventory.isPending &&
-    !inventory.isError &&
-    !feed.isRestoring;
+  const isLoadingKitchen = inventory.isPending || feed.isRestoring;
+  const canShowFeed = householdId !== null && !inventory.isError;
   useEffect(() => {
-    if (pendingRequest === null || !canGenerate) return;
+    if (pendingRequest === null) return;
+    // A request left pending behind an error would start a paid generation
+    // whenever the kitchen loads again, long after the user asked.
+    if (!canShowFeed) {
+      clearPendingRequest();
+      return;
+    }
+    if (isLoadingKitchen) return;
     clearPendingRequest();
     // An empty kitchen shows its own empty state, which has no request box.
     if (items.length === 0) return;
@@ -94,7 +98,8 @@ export default function RecipesScreen() {
     generate({ ...preferences, occasion: pendingRequest });
   }, [
     pendingRequest,
-    canGenerate,
+    canShowFeed,
+    isLoadingKitchen,
     clearPendingRequest,
     items.length,
     generate,

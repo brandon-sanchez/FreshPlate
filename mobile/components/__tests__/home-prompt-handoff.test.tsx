@@ -212,6 +212,22 @@ it("drops the request when the kitchen has nothing to cook with", () => {
   expect(useRecipeRequestStore.getState().pending).toBeNull();
 });
 
+it("drops the request when the kitchen fails to load", () => {
+  mockInventory.current = { status: "error", isPending: false, isError: true, refetch: jest.fn() };
+  askOnHome("Low effort dinner");
+  const recipes = openRecipes();
+
+  mockInventory.current = stockedInventory;
+  recipes.rerender(
+    <Providers>
+      <RecipesScreen />
+    </Providers>,
+  );
+
+  expect(mockFeed.current.start).not.toHaveBeenCalled();
+  expect(useRecipeRequestStore.getState().pending).toBeNull();
+});
+
 it("sends nothing while the text box is blank", () => {
   render(
     <Providers>
