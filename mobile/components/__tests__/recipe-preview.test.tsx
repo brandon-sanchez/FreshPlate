@@ -108,6 +108,18 @@ describe("recipe preview sheet", () => {
     );
   });
 
+  it("puts the Ingredients heading under the photo, title and stats, above the first ingredient", async () => {
+    mockFetchRecipeImage.mockResolvedValue(readyPhoto);
+    const screen = renderSheet();
+    await screen.findByLabelText("Photo of Pasta");
+    const tree = JSON.stringify(screen.toJSON());
+    const heading = tree.indexOf('"Ingredients"');
+
+    expect(heading).toBeGreaterThan(tree.indexOf("Photo of Pasta"));
+    expect(heading).toBeGreaterThan(tree.indexOf("recipe-stats"));
+    expect(heading).toBeLessThan(tree.indexOf('"Tomato"'));
+  });
+
   it("shows each ingredient's photo beside its name", async () => {
     mockFetchFoodImage.mockImplementation(readyFoodPhoto);
     const screen = renderSheet();
