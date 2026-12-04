@@ -9,6 +9,7 @@ import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
 import { useTheme } from "@/hooks/useTheme";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
+import { useDeleteAccount } from "@/hooks/useDeleteAccount";
 import KitchenBasicsEditor from "@/components/kitchen-basics-editor";
 
 /**
@@ -23,7 +24,7 @@ function maskEmail(email: string): string {
 
 /**
  * The Profile tab: the person's name, their kitchen basics, the app's
- * appearance setting and sign out.
+ * appearance setting, sign out and account deletion.
  */
 export default function ProfileScreen() {
   const { colors, fonts, spacing } = useTheme();
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useProfile();
+  const deleteAccount = useDeleteAccount();
   const scrollRef = useRef<ScrollView>(null);
   const basicsCardRef = useRef<View>(null);
   const basicsKeyboard = useScrollAboveKeyboard(
@@ -65,6 +67,29 @@ export default function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete account?",
+      "This permanently deletes your account and everything in your kitchen: food, cooking history, saved recipes and recipe feed. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () =>
+            deleteAccount.mutate(undefined, {
+              onError: (err) =>
+                Toast.show({
+                  type: "error",
+                  text1: "Couldn't delete account",
+                  text2: err instanceof Error ? err.message : "Try again.",
+                }),
+            }),
+        },
+      ],
+    );
   };
 
   return (
@@ -191,6 +216,12 @@ export default function ProfileScreen() {
       <Section title="App">
         <Row icon="moon-o" label="Appearance" value="Matches your device" />
         <Row icon="sign-out" label="Sign out" tone="crit" onPress={handleSignOut} />
+        <Row
+          icon="trash-o"
+          label={deleteAccount.isPending ? "Deleting…" : "Delete account"}
+          tone="crit"
+          onPress={deleteAccount.isPending ? undefined : handleDeleteAccount}
+        />
       </Section>
 
       <Text
@@ -295,7 +326,10 @@ function Row({
         opacity: pressed && onPress ? 0.6 : 1,
       })}
     >
-      <FontAwesome name={icon} size={16} color={labelColor} />
+      {/* Glyph widths differ, so a fixed slot keeps every label aligned. */}
+      <View style={{ width: 20, alignItems: "center" }}>
+        <FontAwesome name={icon} size={16} color={labelColor} />
+      </View>
       <Text
         style={{
           flex: 1,
