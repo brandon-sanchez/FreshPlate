@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core import tracing
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.tracing import TraceFlushMiddleware
 from app.main import create_app
 
@@ -106,3 +106,15 @@ def test_app_flushes_traces_only_when_tracing_is_enabled(monkeypatch) -> None:
     with TestClient(create_app()) as client:
         assert client.get("/health").status_code == 200
     assert flushes == [1]
+
+
+def test_settings_accept_the_langsmith_agent_address_from_env_file(tmp_path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LANGSMITH_AGENT_ID=freshplate\nLANGSMITH_AGENT_ENVIRONMENT=local\n"
+    )
+
+    loaded = Settings(_env_file=env_file)
+
+    assert loaded.langsmith_agent_id == "freshplate"
+    assert loaded.langsmith_agent_environment == "local"

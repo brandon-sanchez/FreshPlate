@@ -111,10 +111,15 @@ class Settings(BaseSettings):
     # LangSmith reads these environment variables directly when LangGraph
     # tracing is enabled. Declaring them here keeps the application settings
     # model compatible with the optional values in backend/.env.
+    # LANGSMITH_AGENT_ID and LANGSMITH_AGENT_ENVIRONMENT send traces to an
+    # agent's environment in LangSmith. Setting them beside LANGSMITH_PROJECT
+    # leaves every call untraced, so set one or the other.
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_endpoint: str = ""
     langsmith_project: str = ""
+    langsmith_agent_id: str = ""
+    langsmith_agent_environment: str = ""
 
     ai_pipeline_budget_seconds: float = Field(default=25.0, gt=0, lt=30.0)
     # Feed budgets include the batch's photos: the recipe steps stop
