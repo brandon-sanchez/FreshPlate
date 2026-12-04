@@ -51,7 +51,7 @@ You do these steps once, from the repository root. They need an AWS account, the
 
 	Each line prints the parameter's new version number. The loop strips quotes and spaces, so keep each value on one line with no comment after it.
 
-	To turn on recipe and ingredient photos, add `OPENAI_API_KEY`, `IMAGE_GENERATION_ENABLED` (`true`), and, if you want a cap other than the default, `IMAGE_GENERATION_MONTHLY_CAP_MICROUSD`. To send traces to LangSmith, add `LANGSMITH_TRACING` (`true`), `LANGSMITH_API_KEY`, `LANGSMITH_ENDPOINT`, and `LANGSMITH_PROJECT`. Use the same loop with those names. Leave `DEBUG` out, so the deployed API serves no `/docs` page.
+	To turn on recipe and ingredient photos, add `OPENAI_API_KEY`, `IMAGE_GENERATION_ENABLED` (`true`), and, if you want a cap other than the default, `IMAGE_GENERATION_MONTHLY_CAP_MICROUSD`. To send traces to LangSmith, add `LANGSMITH_TRACING` (`true`) and `LANGSMITH_API_KEY` with the same loop. Then set the parameters that name where traces go: `LANGSMITH_ENDPOINT` (`https://api.smith.langchain.com`), `LANGSMITH_AGENT_ID` (`freshplate`), and `LANGSMITH_AGENT_ENVIRONMENT` (`production`). Set these three with `aws ssm put-parameter --type String`, not the loop, because `backend/.env` holds the local environment. Don't set `LANGSMITH_PROJECT`. With both a project and an agent set, LangSmith traces nothing. Leave `DEBUG` out, so the deployed API serves no `/docs` page.
 
 4. Deploy the image registry and the GitHub deploy role.
 
