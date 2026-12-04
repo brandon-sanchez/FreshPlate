@@ -1,4 +1,4 @@
-"""Authenticated recipe suggestion endpoint."""
+"""Authenticated recipe feed endpoints."""
 
 from __future__ import annotations
 
@@ -48,9 +48,6 @@ from app.models.recipes import (
     RecipeFeedRestoreResponse,
     RecipeFeedSessionRequest,
     RecipeSuggestion,
-    RecipeSuggestionRequest,
-    RecipeSuggestionsData,
-    RecipeSuggestionsResponse,
 )
 from app.services.food_lines import (
     FoodLinesError,
@@ -122,60 +119,6 @@ def _bearer_token(request: Request, unavailable: Callable[[], HTTPException]) ->
     return token
 
 
-@router.post("/suggestions", response_model=RecipeSuggestionsResponse)
-async def post_recipe_suggestions(
-    payload: RecipeSuggestionRequest,
-    _user_id: CurrentUserId,
-    foods: FoodLineSource = Depends(get_food_line_source),
-    provider: LLMProvider = Depends(get_recipe_provider),
-    retriever: RecipeRetrieverPort = Depends(get_recipe_retriever),
-) -> RecipeSuggestionsResponse:
-    """Generate one authenticated, session-scoped batch of recipe suggestions.
-
-    Reads the household's foods and kitchen basics as the caller, then runs
-    the recipe graph. Responds 503 ``AI_UNAVAILABLE`` when they can't be read
-    or generation fails.
-    """
-    if payload.batch_ceiling == 0:
-        return RecipeSuggestionsResponse(
-            data=RecipeSuggestionsData(recipes=[]),
-        )
-
-    deadline = PipelineDeadline.from_now(settings.ai_pipeline_budget_seconds)
-    prompt = load_prompt("generate_recipes")
-
-    try:
-        lines, basics = await _within_recipe_deadline(
-            deadline, lambda: _read_kitchen(foods, payload.household_id)
-        )
-        state = _initial_recipe_state(
-            lines,
-            kitchen_basics=basics,
-            preferences=payload.preferences,
-            exclude_titles=payload.exclude_titles,
-            batch_ceiling=payload.batch_ceiling,
-            deadline=deadline,
-        )
-        result = await _invoke_recipe_graph(
-            build_recipe_graph(provider, retriever, prompt=prompt),
-            state,
-            prompt,
-        )
-        recipes = _build_suggestions(
-            result,
-            exclude_titles=payload.exclude_titles,
-            batch_ceiling=payload.batch_ceiling,
-        )
-    except asyncio.CancelledError:
-        raise
-    except (ProviderError, TimeoutError, ValueError, FoodLinesError) as exc:
-        raise _ai_unavailable() from exc
-
-    return RecipeSuggestionsResponse(
-        data=RecipeSuggestionsData(recipes=recipes),
-    )
-
-
 @router.post("/sessions", response_model=RecipeFeedResponse)
 async def post_recipe_feed_session(
     payload: RecipeFeedSessionRequest,
@@ -211,8 +154,6 @@ async def post_recipe_feed_session(
             lines,
             kitchen_basics=basics,
             preferences=payload.preferences,
-            exclude_titles=[],
-            batch_ceiling=RECIPE_FEED_INITIAL_HEAD_BATCH_CEILING,
             deadline=deadline,
         )
         result = await _invoke_recipe_graph(
@@ -557,17 +498,11 @@ async def _generate_claimed_recipe_refill(
         state,
         prompt,
     )
-    generated = _build_suggestions(
+    recipes = _build_suggestions(
         result,
         exclude_titles=session.exclude_titles,
         batch_ceiling=RECIPE_FEED_REFILL_BATCH_CEILING,
     )
-    existing_titles = {title_key(title) for title in session.exclude_titles}
-    recipes = [
-        recipe
-        for recipe in generated
-        if title_key(recipe.title) not in existing_titles
-    ]
     next_exclusions = _unique_titles(
         [*session.exclude_titles, *(recipe.title for recipe in recipes)]
     )
@@ -639,16 +574,14 @@ def _initial_recipe_state(
     *,
     kitchen_basics: KitchenBasics,
     preferences: dict[str, Any],
-    exclude_titles: list[str],
-    batch_ceiling: int,
     deadline: PipelineDeadline,
 ) -> RecipeState:
     return {
         "inventory": [line.model_dump(mode="python") for line in lines],
         "kitchen_basics": kitchen_basics,
         "preferences": preferences,
-        "exclude_titles": exclude_titles,
-        "batch_ceiling": batch_ceiling,
+        "exclude_titles": [],
+        "batch_ceiling": RECIPE_FEED_INITIAL_HEAD_BATCH_CEILING,
         "metadata": {},
         "deadline": deadline,
     }

@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     langsmith_agent_id: str = ""
     langsmith_agent_environment: str = ""
 
+    # The deadline for AI calls started without one of their own, such as the
+    # corpus and food-facts scripts. Feed requests set their own budgets below.
     ai_pipeline_budget_seconds: float = Field(default=25.0, gt=0, lt=30.0)
     # Feed budgets include the batch's photos: the recipe steps stop
     # PHOTO_RESERVE_SECONDS early to leave them time. Each must stay under
