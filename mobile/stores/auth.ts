@@ -40,7 +40,11 @@ type AuthState = {
   initialize: () => void;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /**
+   * Signs out. `"global"`, the default, also revokes the user's sessions on
+   * other devices; `"local"` only forgets this device's session.
+   */
+  signOut: (scope?: "global" | "local") => Promise<void>;
 };
 
 /**
@@ -261,8 +265,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  signOut: async () => {
-    const { error } = await supabase.auth.signOut();
+  signOut: async (scope) => {
+    const { error } = await supabase.auth.signOut({ scope });
     if (error) throw error;
   },
 }));
