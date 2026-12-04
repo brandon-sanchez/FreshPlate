@@ -107,13 +107,17 @@ def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
           CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
           GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
           GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-          CREATE TABLE public.households(id uuid primary key, created_by uuid);
+          -- These three tables predate the repo's migrations; the foreign keys
+          -- match the hosted project's.
+          CREATE TABLE public.profiles(id uuid primary key references auth.users(id) on delete cascade);
+          CREATE TABLE public.households(id uuid primary key, created_by uuid references public.profiles(id) on delete set null);
           CREATE TABLE public.household_members(
             household_id uuid references public.households(id) on delete cascade,
-            user_id uuid references auth.users(id),
+            user_id uuid references public.profiles(id) on delete cascade,
             role text NOT NULL DEFAULT 'member'
           );
           INSERT INTO auth.users VALUES ({q(USER)}), ({q(OTHER)});
+          INSERT INTO public.profiles VALUES ({q(USER)}), ({q(OTHER)});
         """)
         for migration in migrations:
             db.run((MIGRATIONS / migration).read_text())
@@ -125,7 +129,7 @@ def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
 def household(db: DB, member: str = USER) -> str:
     household_id = str(uuid4())
     db.run(
-        f"INSERT INTO households VALUES ({q(household_id)}); INSERT INTO household_members VALUES ({q(household_id)}, {q(member)});"
+        f"INSERT INTO households VALUES ({q(household_id)}, {q(member)}); INSERT INTO household_members VALUES ({q(household_id)}, {q(member)});"
     )
     return household_id
 
