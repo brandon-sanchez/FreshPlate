@@ -7,6 +7,8 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   getItem: jest.fn(),
   setItem: jest.fn(),
   removeItem: jest.fn(),
+  getAllKeys: jest.fn(),
+  multiRemove: jest.fn(),
 }));
 jest.mock("expo-crypto", () => ({
   randomUUID: () => "11111111-1111-4111-8111-111111111111",
@@ -36,6 +38,10 @@ beforeEach(() => {
   });
   storage.removeItem.mockImplementation(async (key) => {
     disk.delete(key);
+  });
+  storage.getAllKeys.mockImplementation(async () => [...disk.keys()]);
+  storage.multiRemove.mockImplementation(async (keys) => {
+    keys.forEach((key) => disk.delete(key));
   });
 });
 
@@ -305,4 +311,41 @@ it("rejects a stale start after leaving the account", async () => {
     useActiveCookStore.getState().start("u1", "h1", recipe),
   ).rejects.toThrow("account changed");
   expect(storage.setItem).not.toHaveBeenCalled();
+});
+
+it("forgets one user's progress in every household and keeps other users'", async () => {
+  await useActiveCookStore.getState().hydrate("u1", "h1");
+  await useActiveCookStore.getState().start("u1", "h1", recipe);
+  await useActiveCookStore.getState().hydrate("u1", "h2");
+  await useActiveCookStore.getState().start("u1", "h2", recipe);
+  await useActiveCookStore.getState().hydrate("u10", "h1");
+  await useActiveCookStore.getState().start("u10", "h1", recipe);
+
+  await useActiveCookStore.getState().forgetUser("u1");
+
+  expect([...disk.keys()]).toEqual(["freshplate.active-cook.u10.h1"]);
+  expect(useActiveCookStore.getState().activeCook).toBeNull();
+});
+
+it("forgets progress that a start was still writing", async () => {
+  await useActiveCookStore.getState().hydrate("u1", "h1");
+  let finishWrite: () => void = () => undefined;
+  storage.setItem.mockImplementationOnce(
+    (key, value) =>
+      new Promise((resolve) => {
+        finishWrite = () => {
+          disk.set(key, value);
+          resolve();
+        };
+      }),
+  );
+  const started = useActiveCookStore.getState().start("u1", "h1", recipe);
+  await tick();
+
+  const forgotten = useActiveCookStore.getState().forgetUser("u1");
+  finishWrite();
+  await forgotten;
+
+  await expect(started).rejects.toThrow("Cooking account changed");
+  expect(disk.size).toBe(0);
 });
