@@ -2,7 +2,6 @@ import type {
   RecipeFeedSessionRequest,
   RecipeIngredient,
   RecipePreferences,
-  RecipeSuggestionRequest,
   RequestedDish,
 } from "@/types/recipes";
 
@@ -45,19 +44,6 @@ export function recipeContextLabel(
     return `From your ${ingredientCount} ingredient${ingredientCount === 1 ? "" : "s"}`;
   }
   return `Tuned · ${answered} preference${answered === 1 ? "" : "s"}`;
-}
-
-/** Returns the request body that asks for one batch of recipe suggestions. */
-export function buildRecipeSuggestionRequest(
-  householdId: string,
-  preferences: RecipePreferences,
-): RecipeSuggestionRequest {
-  return {
-    household_id: householdId,
-    preferences,
-    exclude_titles: [],
-    batch_ceiling: 8,
-  };
 }
 
 /** Returns the request body that starts a recipe feed for the household. */

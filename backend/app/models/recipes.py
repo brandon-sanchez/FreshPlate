@@ -1,4 +1,4 @@
-"""DTOs for the authenticated recipe suggestion endpoint."""
+"""DTOs for the recipe feed and cook endpoints."""
 
 from __future__ import annotations
 
@@ -17,34 +17,9 @@ from pydantic import (
 )
 
 from app.ai.agents.dish import RequestedDish
-from app.ai.agents.limits import DEFAULT_BATCH_CEILING, MAX_BATCH_CEILING
 from app.ai.agents.models import Recipe
 from app.inventory.cook_plan import CookLineMode
 from app.models.images import ImageResult
-
-
-class RecipeSuggestionRequest(BaseModel):
-    """Request body for one session-scoped recipe suggestion batch.
-
-    The backend reads ``household_id``'s foods itself, as the caller.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    household_id: UUID
-    preferences: dict[str, Any] = Field(default_factory=dict)
-    exclude_titles: list[str] = Field(default_factory=list)
-    batch_ceiling: StrictInt = Field(
-        default=DEFAULT_BATCH_CEILING,
-        ge=0,
-        le=MAX_BATCH_CEILING,
-    )
-
-    @field_validator("exclude_titles")
-    @classmethod
-    def normalize_excluded_titles(cls, values: list[str]) -> list[str]:
-        """Ignore blank entries while preserving the caller's title list."""
-        return [title.strip() for title in values if title.strip()]
 
 
 class RecipeSuggestion(Recipe):
@@ -53,18 +28,6 @@ class RecipeSuggestion(Recipe):
     recipe_id: UUID
     match_percent: int = Field(ge=0, le=100)
     saves_expiring: list[str] = Field(default_factory=list)
-
-
-class RecipeSuggestionsData(BaseModel):
-    """Successful recipe suggestion payload."""
-
-    recipes: list[RecipeSuggestion]
-
-
-class RecipeSuggestionsResponse(BaseModel):
-    """Envelope used by the public API response convention."""
-
-    data: RecipeSuggestionsData
 
 
 class RecipeFeedSessionRequest(BaseModel):

@@ -145,6 +145,7 @@ def database():
             "20260804220854_recipe_feed_sessions.sql",
             "20260805190000_recipe_feed_retrieval_cursor.sql",
             "20260905063603_secure_atomic_recipe_feed_refills.sql",
+            "20261203120000_document_recipe_feed_refill_functions.sql",
         ):
             db.run((MIGRATIONS / filename).read_text())
         yield db
