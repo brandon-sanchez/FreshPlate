@@ -134,7 +134,8 @@ class Settings(BaseSettings):
     # still on their deadline to start the quality check.
     recipe_feed_initial_budget_seconds: float = Field(default=48.0, gt=0, lt=56.0)
     # A refill must also finalize before its claim expires, 45 s after
-    # claim_recipe_feed_refill grants it.
+    # claim_recipe_feed_refill grants it. tests/test_request_budgets.py
+    # checks the bound against that lease.
     recipe_feed_page_budget_seconds: float = Field(default=43.0, gt=0, lt=45.0)
     recipe_feed_store_timeout_seconds: float = Field(default=2.0, gt=0, lt=5.0)
     # Reading a session back generates nothing, so the app falls back to its
