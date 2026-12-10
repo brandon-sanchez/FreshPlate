@@ -107,6 +107,7 @@ class Settings(BaseSettings):
     image_generation_timeout_seconds: float = Field(default=120.0, gt=0, le=300)
     image_signed_url_ttl_seconds: int = Field(default=86_400, ge=60)
     image_store_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    account_delete_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
 
     # LangSmith reads these environment variables directly when LangGraph
     # tracing is enabled. Declaring them here keeps the application settings

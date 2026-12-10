@@ -14,6 +14,10 @@ jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: object) => unknown) => selector(mockAuth),
   firstNameFromMetadata: () => null,
 }));
+const mockDeleteAccount = { mutate: jest.fn(), isPending: false };
+jest.mock("@/hooks/useDeleteAccount", () => ({
+  useDeleteAccount: () => mockDeleteAccount,
+}));
 const mockProfile = { data: undefined as { display_name: string } | undefined };
 jest.mock("@/hooks/useProfile", () => ({
   useProfile: () => mockProfile,
@@ -58,6 +62,8 @@ describe("ProfileScreen", () => {
   beforeEach(() => {
     mockAuth.user = null;
     mockAuth.signOut.mockReset();
+    mockDeleteAccount.mutate.mockReset();
+    mockDeleteAccount.isPending = false;
     mockProfile.data = undefined;
   });
 
@@ -99,6 +105,34 @@ describe("ProfileScreen", () => {
     void buttons.find((button) => button.text === "Sign out")?.onPress?.();
 
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
+  it("deletes the account only after the person confirms", () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const screen = renderProfile();
+
+    fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    const [title, message, buttons = []] = alert.mock.calls[0];
+    expect(title).toBe("Delete account?");
+    expect(message).toMatch(/can't be undone/);
+    buttons.find((button) => button.text === "Cancel")?.onPress?.();
+    expect(mockDeleteAccount.mutate).not.toHaveBeenCalled();
+
+    buttons.find((button) => button.text === "Delete account")?.onPress?.();
+    expect(mockDeleteAccount.mutate).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
+  it("can't start a second deletion while one runs", () => {
+    mockDeleteAccount.isPending = true;
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const screen = renderProfile();
+
+    fireEvent.press(screen.getByText("Deleting…"));
+
+    expect(screen.queryByRole("button", { name: "Delete account" })).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
 
