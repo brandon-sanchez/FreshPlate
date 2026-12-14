@@ -1,27 +1,27 @@
 # Web framework
-fastapi==0.162.2
-uvicorn[standard]==0.54.0
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
 
 # Settings management
-pydantic-settings==2.16.2
+pydantic-settings==2.16.4
 
 # HTTP client (for calling Gemini, Open Food Facts)
-httpx==0.28.1
-google-genai==3.6.1
-PyYAML==6.0.3
+httpx==0.29.0
+google-genai==3.7.0
+PyYAML==6.0.4
 pyarrow==26.0.1
-langgraph==1.2.20
-langsmith==0.16.7
-psycopg[binary]==3.3.8
+langgraph==1.2.25
+langsmith==0.16.9
+psycopg[binary]==3.3.9
 
 # Settings for the deployed API, read from AWS Parameter Store at start
-boto3==1.44.5
+boto3==1.44.20
 
 # Supabase auth token verification
 python-jose[cryptography]==3.5.0
-cachetools==8.0.4
+cachetools==8.0.5
 Pillow==13.0.0
 
 # Tests
 pytest==9.2.0
-pytest-asyncio==1.4.1.post1
+pytest-asyncio==1.5.0

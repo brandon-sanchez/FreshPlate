@@ -51,7 +51,6 @@ The backend registers these routes in `backend/app/main.py`. Every route except 
 | `GET /health` | Liveness check |
 | `GET /api/me` | Returns the signed-in user's ID |
 | `POST /api/barcode/lookup` | Looks up a product on Open Food Facts and caches the answer in memory for 7 days |
-| `POST /api/recipes/suggestions` | Runs the pipeline once and returns one batch, with no feed session or photos. No app screen calls it. |
 | `POST /api/recipes/sessions` | Starts a recipe feed session and returns its first cards |
 | `POST /api/recipes/sessions/{session_id}/pages` | Returns the next page of a feed session |
 | `GET /api/recipes/sessions/latest` | Returns the caller's newest live feed session, so the app can restore it |
@@ -185,7 +184,6 @@ The pipeline shares one `PipelineDeadline` across all nodes. Each endpoint sets 
 
 | Request | Backend budget | App timeout |
 | --- | --- | --- |
-| `POST /api/recipes/suggestions` | 25 s | No app screen calls it |
 | `POST /api/recipes/sessions` | 48 s | 56 s |
 | `POST /api/recipes/sessions/{session_id}/pages` | 43 s | 56 s |
 | `GET /api/recipes/sessions/latest` | 3 s | 10 s |

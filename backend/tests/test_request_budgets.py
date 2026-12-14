@@ -1,4 +1,4 @@
-"""Checks that each request budget fits its caller's timeout on a cold start."""
+"""Checks that each request budget fits its caller's timeout or lease."""
 
 import re
 from pathlib import Path
@@ -8,6 +8,10 @@ import pytest
 from app.core.config import Settings
 
 _FEED_API = Path(__file__).parents[2] / "mobile" / "lib" / "recipe-feed-api.ts"
+_MIGRATIONS = Path(__file__).parents[2] / "supabase" / "migrations"
+_REFILL_LEASE = re.compile(
+    r"refill_claim_expires_at = now\(\) \+ interval '(\d+) seconds'"
+)
 # Time a request spends outside its budget when it starts a Lambda instance.
 # docs/deployment.md explains each figure.
 _INSTANCE_START_SECONDS = 4.0
@@ -54,3 +58,21 @@ def test_a_cold_photo_request_ends_before_the_function_times_out():
     supabase_calls = 1.0
     outside = _COLD_START_SECONDS + supabase_calls + _MARGIN_SECONDS
     assert seconds + outside <= _LAMBDA_TIMEOUT_SECONDS
+
+
+def _refill_lease_seconds() -> int:
+    """Return the lease the newest claim_recipe_feed_refill grants."""
+    newest = [
+        path
+        for path in sorted(_MIGRATIONS.glob("*.sql"))
+        if "FUNCTION public.claim_recipe_feed_refill(" in path.read_text()
+    ][-1]
+    match = _REFILL_LEASE.search(newest.read_text())
+    assert match, f"Update _REFILL_LEASE to read the lease in {newest.name}"
+    return int(match[1])
+
+
+def test_every_allowed_refill_budget_ends_before_its_claim_expires():
+    field = Settings.model_fields["recipe_feed_page_budget_seconds"]
+    [upper_bound] = [rule.lt for rule in field.metadata if hasattr(rule, "lt")]
+    assert upper_bound <= _refill_lease_seconds()

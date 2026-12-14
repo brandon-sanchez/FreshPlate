@@ -16,17 +16,6 @@ export type RecipePreferences = Partial<
 >;
 
 /**
- * Body of `POST /api/recipes/suggestions`. The backend reads
- * `household_id`'s foods itself, so the request carries no inventory.
- */
-export type RecipeSuggestionRequest = {
-  household_id: string;
-  preferences: RecipePreferences;
-  exclude_titles: string[];
-  batch_ceiling: number;
-};
-
-/**
  * Body of `POST /api/recipes/sessions`. The backend reads `household_id`'s
  * foods itself, so the request carries no inventory.
  */
@@ -109,12 +98,6 @@ export type RecipeSuggestion = {
   steps: (RecipeStep | string)[];
   match_percent: number;
   saves_expiring: string[];
-};
-
-export type RecipeSuggestionsResponse = {
-  data: {
-    recipes: RecipeSuggestion[];
-  };
 };
 
 /**

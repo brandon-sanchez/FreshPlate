@@ -1,7 +1,6 @@
 import {
   buildRecipeFeedSessionRequest,
   recipeFeedEndingCopy,
-  buildRecipeSuggestionRequest,
   recipeContextLabel,
 } from "@/lib/recipes";
 
@@ -20,12 +19,6 @@ describe("recipe request helpers", () => {
   it("sends the household instead of an inventory snapshot", () => {
     const preferences = { meal: "Dinner" as const };
 
-    expect(buildRecipeSuggestionRequest("household-1", preferences)).toEqual({
-      household_id: "household-1",
-      preferences,
-      exclude_titles: [],
-      batch_ceiling: 8,
-    });
     expect(buildRecipeFeedSessionRequest("household-1", preferences)).toEqual({
       household_id: "household-1",
       preferences,

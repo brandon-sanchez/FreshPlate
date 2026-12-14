@@ -64,6 +64,7 @@ def _inventory() -> list[dict[str, Any]]:
     ]
 
 
+_OLIVE_OIL_ID = "5b0c4e1d-8f2a-4c3b-9d6e-7a8b9c0d1e2f"
 _SALT = {"name": "Salt", "inventory_item_id": None, "use_amount": 1, "unit": "tsp"}
 
 
@@ -476,21 +477,22 @@ def test_refill_returns_partial_results_without_a_second_quality_pass(
     assert provider.unused_generations == 1
 
 
-def test_feed_session_is_unavailable_when_the_basics_cannot_be_read(
+@pytest.mark.parametrize("failing_read", ["list_food_lines", "list_kitchen_basics"])
+def test_feed_session_is_unavailable_when_the_kitchen_cannot_be_read(
+    failing_read: str,
     signing_key: SigningKey,
     patch_jwks,
 ) -> None:
-    class UnreadableBasics(FakeFoodLineSource):
-        async def list_kitchen_basics(self, household_id: Any) -> list[str]:
-            raise FoodLinesError("Reading kitchen_basics failed")
+    async def fail(household_id: Any) -> list[Any]:
+        raise FoodLinesError(f"{failing_read} failed")
 
     patch_jwks([signing_key])
     store = InMemoryRecipeFeedStore()
     app = create_app()
     _install_dependencies(app, MealFakeProvider([]), StubRetriever(), store)
-    app.dependency_overrides[get_food_line_source] = lambda: UnreadableBasics(
-        _inventory()
-    )
+    foods = FakeFoodLineSource(_inventory())
+    setattr(foods, failing_read, fail)
+    app.dependency_overrides[get_food_line_source] = lambda: foods
 
     with TestClient(app) as client:
         response = client.post(
@@ -542,6 +544,104 @@ def test_feed_refills_season_with_the_basics_the_session_started_with(
     [recipe] = refill.json()["data"]["recipes"]
     assert recipe["title"] == "Salted spinach"
     assert recipe["match_percent"] == 100
+
+
+def test_feed_cards_from_the_requested_kitchen_carry_ids_and_expiring_foods(
+    signing_key: SigningKey,
+    patch_jwks,
+) -> None:
+    patch_jwks([signing_key])
+    provider = MealFakeProvider(
+        [*batch_responses(*(_recipe(f"Recipe {index}") for index in range(1, 6)))]
+    )
+    foods = FakeFoodLineSource(_inventory())
+    app = create_app()
+    _install_dependencies(app, provider, StubRetriever(), InMemoryRecipeFeedStore())
+    app.dependency_overrides[get_food_line_source] = lambda: foods
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/recipes/sessions",
+            headers=_auth_headers(signing_key),
+            json={"household_id": HOUSEHOLD_ID, "preferences": {}},
+        )
+
+    assert response.status_code == 200
+    assert foods.household_ids == [UUID(HOUSEHOLD_ID)]
+    assert foods.basics_household_ids == [UUID(HOUSEHOLD_ID)]
+    cards = response.json()["data"]["recipes"]
+    assert len({UUID(card["recipe_id"]) for card in cards}) == len(cards)
+    assert {card["match_percent"] for card in cards} == {100}
+    assert {tuple(card["saves_expiring"]) for card in cards} == {("Baby Spinach",)}
+
+
+def test_a_basic_the_household_tracks_keeps_its_food_link_on_the_card(
+    signing_key: SigningKey,
+    patch_jwks,
+) -> None:
+    patch_jwks([signing_key])
+    oil_line = {
+        "id": _OLIVE_OIL_ID,
+        "name": "Olive oil",
+        "available": 500,
+        "stock_base": "ml",
+    }
+    kitchen = [*_inventory(), oil_line]
+    basics = KitchenBasics(["Salt", "olive oil"])
+    oiled = model_answer(
+        {
+            "title": "Oiled spinach",
+            "cook_time_minutes": 20,
+            "servings": 2,
+            "ingredients": [
+                {
+                    "name": "Baby Spinach",
+                    "inventory_item_id": "spinach",
+                    "use_amount": 0.5,
+                    "unit": "bag",
+                },
+                {
+                    "name": "Olive oil",
+                    "inventory_item_id": _OLIVE_OIL_ID,
+                    "use_amount": 2,
+                    "unit": "tbsp",
+                },
+            ],
+            "steps": ["Cook the spinach in the oil."],
+        },
+        kitchen,
+        basics,
+    )
+    provider = MealFakeProvider(
+        [
+            *batch_responses(
+                oiled,
+                *(_recipe(f"Recipe {i}", basics=basics) for i in range(2, 6)),
+            )
+        ]
+    )
+    app = create_app()
+    _install_dependencies(
+        app,
+        provider,
+        StubRetriever(),
+        InMemoryRecipeFeedStore(),
+        inventory=kitchen,
+        basics=list(basics.names),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/recipes/sessions",
+            headers=_auth_headers(signing_key),
+            json={"household_id": HOUSEHOLD_ID, "preferences": {}},
+        )
+
+    assert response.status_code == 200
+    card = response.json()["data"]["recipes"][0]
+    assert card["title"] == "Oiled spinach"
+    [oil] = [item for item in card["ingredients"] if item["name"] == "Olive oil"]
+    assert oil["inventory_item_id"] == _OLIVE_OIL_ID
 
 
 def test_empty_refill_ends_the_feed_with_honest_exhaustion(
