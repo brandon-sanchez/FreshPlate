@@ -17,6 +17,20 @@ The jobs run in parallel, each on its own GitHub-hosted machine.
 
 The `Docker build` job exists because the production image can break while every test passes. A missing system package or a bad `COPY` path is invisible to `pytest`. The job builds the same Dockerfile that production uses, on the same arm64 architecture as the Lambda function, so the PR fails instead of the release. It caches image layers in GitHub Actions, so an unchanged dependency layer is not rebuilt.
 
+## Lint checks the documentation and private-member rules
+
+The documentation and visibility rules in the repository's agent instructions are lint rules, so a PR that breaks one fails CI.
+
+In `backend/`, Ruff runs the `D` (pydocstyle) rules with the Google convention, and `SLF001`. The settings live in `backend/pyproject.toml`.
+
+- `D100` to `D104` fail on a public module, package, class, method or function that has no docstring. A name that starts with `_` is private and needs none. `D105` (magic methods) and `D107` (`__init__`) are off, because the class docstring documents construction.
+- `D417` fails when a docstring has an `Args:` section that leaves out a parameter. Either list every parameter or drop the section.
+- The other `D` rules check the docstring format, such as the blank line after the summary line (`D205`).
+- `D` is off for `tests/`. Test functions need no docstring.
+- `SLF001` fails when code reads a `_private` attribute of another module or object, in tests too. Test through the public API. If a test needs a hook, such as clearing a cache, make it a documented public function. Add `# noqa: SLF001` with a one-line reason only when no public alternative can exist.
+
+To fix a failure, run `ruff check .` in `backend/`, then write the missing docstring or move the access to a public name. Ruff can't write docstrings, so `--fix` does not help with `D10x`.
+
 ## Each commit runs CI once
 
 The workflow listens for two events:
