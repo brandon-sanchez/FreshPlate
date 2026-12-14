@@ -105,6 +105,7 @@ export function createActiveCookStore() {
     let revision = 0;
     let pendingCount = 0;
     const queues = new Map<string, Promise<void>>();
+    const runningWrites = () => Promise.all(queues.values());
 
     function requireScope(expected: number) {
       if (revision !== expected || typeof binding !== "object")
@@ -246,10 +247,8 @@ export function createActiveCookStore() {
         set({ activeCook: null, hydrated: false, pending: false, error: null });
       },
       forgetUser: async (userId) => {
-        const inFlight = [...queues.values()];
         get().leaveScope();
-        // leaveScope stops queued writes; one already running can still land.
-        await Promise.all(inFlight);
+        await runningWrites();
         const prefix = userKeyPrefix(userId);
         const keys = await AsyncStorage.getAllKeys();
         await AsyncStorage.multiRemove(

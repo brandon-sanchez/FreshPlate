@@ -78,6 +78,17 @@ FOODS_MIGRATIONS = (
 )
 
 
+_HOSTED_TABLES_NO_MIGRATION_CREATES = """
+  CREATE TABLE public.profiles(id uuid primary key references auth.users(id) on delete cascade);
+  CREATE TABLE public.households(id uuid primary key, created_by uuid references public.profiles(id) on delete set null);
+  CREATE TABLE public.household_members(
+    household_id uuid references public.households(id) on delete cascade,
+    user_id uuid references public.profiles(id) on delete cascade,
+    role text NOT NULL DEFAULT 'member'
+  );
+"""
+
+
 def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
     """Yield a DB with Supabase stand-ins and ``migrations`` applied, then drop it."""
     parsed = urlsplit(DSN)
@@ -107,18 +118,10 @@ def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
           CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
           GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
           GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-          -- These three tables predate the repo's migrations; the foreign keys
-          -- match the hosted project's.
-          CREATE TABLE public.profiles(id uuid primary key references auth.users(id) on delete cascade);
-          CREATE TABLE public.households(id uuid primary key, created_by uuid references public.profiles(id) on delete set null);
-          CREATE TABLE public.household_members(
-            household_id uuid references public.households(id) on delete cascade,
-            user_id uuid references public.profiles(id) on delete cascade,
-            role text NOT NULL DEFAULT 'member'
-          );
           INSERT INTO auth.users VALUES ({q(USER)}), ({q(OTHER)});
-          INSERT INTO public.profiles VALUES ({q(USER)}), ({q(OTHER)});
         """)
+        db.run(_HOSTED_TABLES_NO_MIGRATION_CREATES)
+        db.run(f"INSERT INTO public.profiles VALUES ({q(USER)}), ({q(OTHER)});")
         for migration in migrations:
             db.run((MIGRATIONS / migration).read_text())
         yield db
@@ -188,7 +191,9 @@ def while_holding(db: DB, hold_sql: str, action, *, role=None, user=None):
         deadline = time.monotonic() + 5
         waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
         while db.run(waiting) == "0":
-            assert time.monotonic() < deadline and not future.done(), "action never waited on the held lock"
+            assert time.monotonic() < deadline and not future.done(), (
+                "action never waited on the held lock"
+            )
             time.sleep(0.05)
         proc.stdin.write("COMMIT;\n")
         proc.stdin.close()

@@ -15,7 +15,6 @@ async function forgetAccountOnDevice(): Promise<void> {
       );
   }
   await clearRecipeFeedMemory();
-  // The server already revoked every session, so only this device's remains.
   await signOut("local").catch((error) =>
     console.warn("Failed to sign out after deleting the account:", error),
   );

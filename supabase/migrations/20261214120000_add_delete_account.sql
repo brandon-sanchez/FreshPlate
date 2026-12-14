@@ -18,8 +18,8 @@ BEGIN
     END IF;
 
     -- A new membership row takes a key-share lock on its household, so these
-    -- row locks keep anyone from joining a household between the member
-    -- count below and the delete.
+    -- row locks keep anyone from joining a household between the membership
+    -- check below and the delete.
     SELECT array_agg(locked.id) INTO v_households
     FROM (
         SELECT h.id FROM public.households h

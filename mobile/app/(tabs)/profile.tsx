@@ -297,6 +297,10 @@ function Section({
   );
 }
 
+function FixedWidthIconSlot({ children }: { children: React.ReactNode }) {
+  return <View style={{ width: 20, alignItems: "center" }}>{children}</View>;
+}
+
 function Row({
   icon,
   label,
@@ -326,10 +330,9 @@ function Row({
         opacity: pressed && onPress ? 0.6 : 1,
       })}
     >
-      {/* Glyph widths differ, so a fixed slot keeps every label aligned. */}
-      <View style={{ width: 20, alignItems: "center" }}>
+      <FixedWidthIconSlot>
         <FontAwesome name={icon} size={16} color={labelColor} />
-      </View>
+      </FixedWidthIconSlot>
       <Text
         style={{
           flex: 1,

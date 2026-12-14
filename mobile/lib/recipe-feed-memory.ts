@@ -66,7 +66,7 @@ export async function saveRecipeFeedMemory(memory: RecipeFeedMemory): Promise<vo
   }
 }
 
-/** Removes the stored memory, as when the account is deleted. Never rejects. */
+/** Removes the stored memory. Never rejects. */
 export async function clearRecipeFeedMemory(): Promise<void> {
   try {
     await AsyncStorage.removeItem(NEWEST_SESSION_MEMORY_KEY);
