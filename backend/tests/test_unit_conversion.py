@@ -17,6 +17,7 @@ from app.inventory.units import (
     Small,
     convertible_units,
     normalize_unit,
+    stock_grams,
     table_unit,
     to_stock,
 )
@@ -430,3 +431,23 @@ def test_a_table_unit_keeps_its_factor_and_any_other_word_is_one_each(case) -> N
         read = (measured[0], None, measured[1])
 
     assert read == (case["stock_base"], case["each_label"], D(case["per_unit"]))
+
+
+MILK_103 = replace(MILK, g_per_ml=D("1.03"))
+COLA_1G = replace(COLA, g_per_ml=D(1))
+SALT_5G = replace(SALT, profile=ProfileFacts(unit_grams={"each": D(5)}))
+
+
+@pytest.mark.parametrize(
+    ("amount", "food", "grams"),
+    [
+        (D(250), BUTTER, Exact(D(250))),
+        (D(100), MILK_103, Exact(D("103.00"))),
+        (D(2), GARLIC, Approximate(D(80))),
+        (D(2), COLA_1G, Exact(D(710))),
+        (D(1), SALT_5G, AskAtCook("needs_each_size")),
+        (D(100), OIL, AskAtCook("needs_density")),
+    ],
+)
+def test_stock_grams_weighs_an_amount_in_the_stock_base(amount, food, grams):
+    assert stock_grams(amount, food) == grams
