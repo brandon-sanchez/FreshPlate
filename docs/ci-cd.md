@@ -43,6 +43,14 @@ In `mobile/`, ESLint runs `eslint-plugin-jsdoc` over every `.ts` and `.tsx` file
 
 To fix a failure, run `npm run lint` in `mobile/`, then add or correct the comment that the warning points to.
 
+In the database, `backend/tests/test_database_comments_postgres.py` applies every migration to a throwaway database. It fails when a `public` table, or a `public` function that `authenticated` can execute, has no `COMMENT ON`. Like the other `*_postgres.py` tests, it runs only when `FRESHPLATE_TEST_POSTGRES_DSN` points at a local PostgreSQL server with `pgvector`, so the `Backend` job skips it. Run it before you push a migration:
+
+```bash
+(cd backend && FRESHPLATE_TEST_POSTGRES_DSN=postgresql://localhost/postgres pytest tests/test_database_comments_postgres.py)
+```
+
+To fix a failure, add `COMMENT ON TABLE` or `COMMENT ON FUNCTION` to the migration that creates the object. If that migration has already shipped, add the comment in a new migration.
+
 ## Each commit runs CI once
 
 The workflow listens for two events:
