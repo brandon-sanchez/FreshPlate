@@ -1,11 +1,12 @@
 """Build generic food profiles from USDA FoodData Central SR Legacy portions.
 
-A food profile holds estimates shared by every household. It has a density
-and the weight of common units ("1 cup" of rice, "1 clove" of garlic, one medium
-onion). The values come from SR Legacy's ``food_portion.csv``, where each row
-names its unit in free text, such as ``cup, chopped`` or ``medium (2-1/2"
-dia)``. ``parse_modifier`` reads that text into a unit, a size and a
-qualifier, and ``build_profile`` picks one weight per unit.
+A food profile holds estimates shared by every household. It has a density,
+the weight of common units ("1 cup" of rice, "1 clove" of garlic, one medium
+onion) and calories per 100 g. The weights come from SR Legacy's
+``food_portion.csv``, where each row names its unit in free text, such as
+``cup, chopped`` or ``medium (2-1/2" dia)``. ``parse_modifier`` reads that
+text into a unit, a size and a qualifier, and ``build_profile`` picks one
+weight per unit. Calories come from ``food_nutrient.csv``.
 
 A hand-curated catalogue maps each profile to one SR Legacy food and lists the
 household food names (aliases) that share it. ``build_profiles`` checks the
@@ -20,7 +21,7 @@ import csv
 import json
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal, NamedTuple
@@ -95,6 +96,9 @@ _QUALIFIER_LEADS = frozenset(("with", "without", "raw", "yields", "inner", "oute
 _PARENTHETICAL = re.compile(r"\([^)]*\)?")
 _WORD = re.compile(r",|[^\s,]+")
 _GRAMS = Decimal("0.001")
+# FoodData Central's nutrient id for energy in kilocalories (SR nutrient 208),
+# reported per 100 g.
+_ENERGY_KCAL_NUTRIENT_ID = "1008"
 _G_PER_ML = Decimal("0.0001")
 
 _Kind = Literal["size", "product", "mass", "volume", "count", "comma"]
@@ -135,10 +139,13 @@ class UsdaData:
         descriptions: USDA description per FDC id, from ``food.csv``.
         portions: Portions per FDC id, ordered by ``seq_num``. A food with no
             portions is absent.
+        kcal_per_100g: Energy in kilocalories per 100 g per FDC id, from
+            ``food_nutrient.csv``. A food with no energy row is absent.
     """
 
     descriptions: Mapping[int, str]
     portions: Mapping[int, tuple[UsdaPortion, ...]]
+    kcal_per_100g: Mapping[int, Decimal]
 
 
 @dataclass(frozen=True)
@@ -198,6 +205,8 @@ class FoodProfile:
             ``normalize_unit`` form weighs the same.
         source_ref: ``fdc:<id>`` of the SR Legacy food.
         aliases: Other food names that use this profile, sorted.
+        kcal_per_100g: Kilocalories per 100 g, or None when USDA lists no
+            energy for the food.
     """
 
     profile_key: str
@@ -205,6 +214,7 @@ class FoodProfile:
     unit_grams: Mapping[str, Decimal]
     source_ref: str
     aliases: tuple[str, ...]
+    kcal_per_100g: Decimal | None = None
 
     @property
     def g_per_ml(self) -> Decimal | None:
@@ -221,16 +231,18 @@ class FoodProfile:
 
 
 def read_usda(directory: Path) -> UsdaData:
-    """Read descriptions and portions from an extracted SR Legacy CSV download.
+    """Read descriptions, portions and calories from extracted SR Legacy CSVs.
 
     Args:
-        directory: Directory holding ``food.csv`` and ``food_portion.csv``.
+        directory: Directory holding ``food.csv``, ``food_portion.csv`` and
+            ``food_nutrient.csv``.
 
     Returns:
-        Every food's description and its portions ordered by ``seq_num``.
+        Every food's description, its portions ordered by ``seq_num``, and
+        its energy in kilocalories per 100 g.
 
     Raises:
-        FileNotFoundError: When either CSV is missing.
+        FileNotFoundError: When a CSV is missing.
     """
     with (directory / "food.csv").open(newline="", encoding="utf-8") as file:
         descriptions = {
@@ -247,12 +259,19 @@ def read_usda(directory: Path) -> UsdaData:
                     gram_weight=Decimal(row["gram_weight"]),
                 )
             )
+    with (directory / "food_nutrient.csv").open(newline="", encoding="utf-8") as file:
+        kcal_per_100g = {
+            int(row["fdc_id"]): Decimal(row["amount"])
+            for row in csv.DictReader(file)
+            if row["nutrient_id"] == _ENERGY_KCAL_NUTRIENT_ID
+        }
     return UsdaData(
         descriptions=descriptions,
         portions={
             fdc_id: tuple(sorted(rows, key=lambda portion: portion.seq_num))
             for fdc_id, rows in portions.items()
         },
+        kcal_per_100g=kcal_per_100g,
     )
 
 
@@ -298,7 +317,8 @@ def build_profiles(
     """Build one profile per catalogue entry from SR Legacy.
 
     A food SR Legacy lists without portions gets a profile with no units and
-    no density, which the import report lists.
+    no density, and one with no energy row gets no calories. The import
+    report lists both.
 
     Args:
         catalog: The catalogue entries, as ``read_catalog`` returns them.
@@ -325,7 +345,11 @@ def build_profiles(
             "Catalogue does not match SR Legacy:\n  " + "\n  ".join(mismatches)
         )
     return [
-        build_profile(entry, usda.portions.get(entry.fdc_id, ())) for entry in entries
+        replace(
+            build_profile(entry, usda.portions.get(entry.fdc_id, ())),
+            kcal_per_100g=usda.kcal_per_100g.get(entry.fdc_id),
+        )
+        for entry in entries
     ]
 
 
@@ -469,7 +493,7 @@ def render_seed_sql(profiles: Sequence[FoodProfile]) -> str:
     profile_rows = ",\n".join(
         f"    ({_sql_text(p.profile_key)}, {_sql_number(p.g_per_ml)}, "
         f"{_sql_text(_json_object(p.unit_grams))}::jsonb, "
-        f"'usda', {_sql_text(p.source_ref)})"
+        f"{_sql_number(p.kcal_per_100g)}, 'usda', {_sql_text(p.source_ref)})"
         for p in ordered
     )
     aliases = sorted(
@@ -487,12 +511,14 @@ def render_seed_sql(profiles: Sequence[FoodProfile]) -> str:
 -- (manual or LLM-filled), and aliases that point at them, are never overwritten.
 -- Removing an alias needs a hand-written migration.
 
-INSERT INTO public.food_profiles (profile_key, g_per_ml, unit_grams, source, source_ref)
+INSERT INTO public.food_profiles
+    (profile_key, g_per_ml, unit_grams, kcal_per_100g, source, source_ref)
 VALUES
 {profile_rows}
 ON CONFLICT (profile_key) DO UPDATE
     SET g_per_ml = EXCLUDED.g_per_ml,
         unit_grams = EXCLUDED.unit_grams,
+        kcal_per_100g = EXCLUDED.kcal_per_100g,
         source_ref = EXCLUDED.source_ref
     WHERE public.food_profiles.source = 'usda';
 
