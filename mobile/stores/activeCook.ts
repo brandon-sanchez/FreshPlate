@@ -23,13 +23,13 @@ type State = {
   ) => Promise<ActiveCook>;
   clear: () => Promise<void>;
   leaveScope: () => void;
+  forgetUser: (userId: string) => Promise<void>;
 };
 
+const userKeyPrefix = (userId: string) =>
+  "freshplate.active-cook." + encodeURIComponent(userId) + ".";
 const keyFor = (scope: Scope) =>
-  "freshplate.active-cook." +
-  encodeURIComponent(scope.userId) +
-  "." +
-  encodeURIComponent(scope.householdId);
+  userKeyPrefix(scope.userId) + encodeURIComponent(scope.householdId);
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const text = (value: unknown): value is string =>
@@ -105,6 +105,7 @@ export function createActiveCookStore() {
     let revision = 0;
     let pendingCount = 0;
     const queues = new Map<string, Promise<void>>();
+    const runningWrites = () => Promise.all(queues.values());
 
     function requireScope(expected: number) {
       if (revision !== expected || typeof binding !== "object")
@@ -244,6 +245,15 @@ export function createActiveCookStore() {
         revision += 1;
         pendingCount = 0;
         set({ activeCook: null, hydrated: false, pending: false, error: null });
+      },
+      forgetUser: async (userId) => {
+        get().leaveScope();
+        await runningWrites();
+        const prefix = userKeyPrefix(userId);
+        const keys = await AsyncStorage.getAllKeys();
+        await AsyncStorage.multiRemove(
+          keys.filter((key) => key.startsWith(prefix)),
+        );
       },
     };
   });
