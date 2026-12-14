@@ -31,6 +31,18 @@ In `backend/`, Ruff runs the `D` (pydocstyle) rules with the Google convention, 
 
 To fix a failure, run `ruff check .` in `backend/`, then write the missing docstring or move the access to a public name. Ruff can't write docstrings, so `--fix` does not help with `D10x`.
 
+In `mobile/`, ESLint runs `eslint-plugin-jsdoc` over every `.ts` and `.tsx` file except tests. The settings live in `mobile/eslint.config.js`. The rules report warnings, and `npm run lint` allows none, so each one fails CI.
+
+- `jsdoc/require-jsdoc` fails on an exported function, component, hook, class, constant, type, interface or enum with no `/** */` comment. Code that is not exported needs none.
+- `jsdoc/no-types` fails on a type in braces, such as `@param {string} name`. The TypeScript signature already carries the type.
+- `jsdoc/require-hyphen-before-param-description` fails on `@param name description`. Write `@param name - description`.
+- `jsdoc/check-param-names` fails when a `@param` names a parameter the function does not have, or documents `options.enabled` without first documenting `options`. Leaving a parameter out is fine.
+- `jsdoc/informative-docs` fails on a comment that only repeats the name it describes, such as "The card." on a `card` prop.
+
+`@param` and `@returns` are optional. Add them only when they say something the signature can't.
+
+To fix a failure, run `npm run lint` in `mobile/`, then add or correct the comment that the warning points to.
+
 ## Each commit runs CI once
 
 The workflow listens for two events:

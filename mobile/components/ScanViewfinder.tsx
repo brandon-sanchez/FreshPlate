@@ -21,6 +21,10 @@ const VIEWFINDER_HEIGHT = 140;
 const CORNER_SIZE = 24;
 const CORNER_THICKNESS = 3;
 
+/**
+ * Draws the barcode aiming frame: four corner brackets and, while
+ * `scanning`, a line that sweeps up and down.
+ */
 function ScanViewfinder({
   width = VIEWFINDER_WIDTH,
   height = VIEWFINDER_HEIGHT,

@@ -9,6 +9,7 @@ type PickerModalProps = {
   onSelect: (option: string) => void;
 };
 
+/** Shows a bottom sheet of options. Picking one calls `onSelect`, then `onClose`. */
 function PickerModal({
   visible,
   onClose,

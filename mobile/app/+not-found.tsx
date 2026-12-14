@@ -2,6 +2,7 @@ import { Link, Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 
+/** Tells the person the route doesn't exist and links back to Home. */
 export default function NotFoundScreen() {
   const { colors } = useTheme();
 

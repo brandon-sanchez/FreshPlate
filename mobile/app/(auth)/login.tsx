@@ -34,6 +34,7 @@ function getSignInErrorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+/** Shows the sign-in screen, with Google sign-in everywhere and Apple sign-in on iOS. */
 export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState<"google" | "apple" | null>(null);
   const { colors, colorScheme, fonts } = useTheme();

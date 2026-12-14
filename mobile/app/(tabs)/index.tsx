@@ -35,6 +35,10 @@ const STATUS_BAR_BACKDROP_INDEX = [0];
 const NAME_LINE_HEIGHT = 36;
 const STAT_VALUE_LINE_HEIGHT = 30;
 
+/**
+ * Shows the Home tab: a greeting, a recipe request prompt, inventory stats,
+ * and the foods that are expired or need using soon.
+ */
 export default function HomeScreen() {
   const { colors, fonts, card } = useTheme();
   const router = useRouter();

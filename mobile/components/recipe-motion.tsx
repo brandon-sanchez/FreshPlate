@@ -96,6 +96,10 @@ export function RecipePressable({
   );
 }
 
+/**
+ * Shows three accent dots that pulse in turn, hidden from screen readers.
+ * With Reduce Motion on, the dots hold at a fixed opacity.
+ */
 export function RecipeActivity({ reducedMotion }: { reducedMotion: boolean }) {
   const { colors } = useTheme();
   const phase = useRef(new Animated.Value(0)).current;

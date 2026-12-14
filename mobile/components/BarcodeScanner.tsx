@@ -27,6 +27,10 @@ const BARCODE_INPUT_ACCESSORY_ID = "barcode-edit-done";
 const TILE_MAX_WIDTH = 360;
 const TILE_ASPECT = 0.62; // height / width — gentle 8:5 box, comfortable barcode aim
 
+/**
+ * Scans an EAN-13, EAN-8, UPC-A or UPC-E barcode with the camera, lets the
+ * person correct the digits, then opens the scan review screen.
+ */
 function BarcodeScanner() {
   const { colors, fonts, card } = useTheme();
   const router = useRouter();

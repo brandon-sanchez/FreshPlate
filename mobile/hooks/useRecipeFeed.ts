@@ -45,7 +45,9 @@ import type { RecipeFeedEnding } from "@/lib/recipes";
  * next batch.
  */
 export const RECIPE_FEED_READY_POOL_TARGET = 4;
+/** The most cards one prefetched page asks for: {@link RECIPE_FEED_PAGE_SIZE}. */
 export const RECIPE_FEED_PREFETCH_BATCH_CEILING = RECIPE_FEED_PAGE_SIZE;
+/** The most generation runs one feed session makes. */
 export const RECIPE_FEED_MAX_RUNS = 6;
 // A restored feed asks for one unseen card ahead instead of a full reserve,
 // so it loads a page only once every restored card has been seen. A full
@@ -53,6 +55,13 @@ export const RECIPE_FEED_MAX_RUNS = 6;
 const RESTORED_FEED_BUFFER_TARGET = 1;
 export { RECIPE_FEED_REQUEST_TIMEOUT_MS };
 
+/**
+ * Where the feed's first page stands:
+ * - `idle`: no session has started.
+ * - `loading`: a session is being created.
+ * - `ready`: a first page is showing.
+ * - `error`: creating the session failed.
+ */
 export type RecipeFeedStatus = "idle" | "loading" | "ready" | "error";
 
 /** A feed response whose photos have moved to the recipe image cache. */

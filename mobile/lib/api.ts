@@ -3,6 +3,11 @@ import { supabase } from "@/lib/supabase";
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "http://localhost:8000";
 
+/**
+ * An error status from the FreshPlate backend. `status` is the HTTP status,
+ * and `code` is the body's error code, such as `RECIPE_FEED_UNAVAILABLE`, or
+ * `null` when it has none.
+ */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -28,6 +33,15 @@ async function readAccessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+/**
+ * Calls the FreshPlate backend with the current Supabase access token and
+ * returns the parsed JSON body.
+ *
+ * @param path - An API path such as `/api/cook/plan`, or a full URL.
+ * @param init - Fetch options. A body defaults to `Content-Type: application/json`.
+ * @returns The body as `T` without checking it, or `null` when it is empty or not JSON.
+ * @throws {@link ApiError} If the response status is not 2xx.
+ */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await readAccessToken();
 
@@ -80,4 +94,8 @@ function extractErrorShape(
   return { message: fallback || "Request failed", code: null };
 }
 
+/**
+ * The backend base URL: `EXPO_PUBLIC_API_URL` without trailing slashes, or
+ * `http://localhost:8000`.
+ */
 export const API_URL_FOR_DEBUG = API_BASE_URL;

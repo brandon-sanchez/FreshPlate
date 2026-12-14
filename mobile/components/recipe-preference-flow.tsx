@@ -25,6 +25,10 @@ type PreferenceStep = {
   | { kind: "context"; placeholder: string }
 );
 
+/**
+ * The questions the preference flow asks, in order. Choice steps offer fixed
+ * answers, and the last step takes free text.
+ */
 export const RECIPE_PREFERENCE_STEPS: readonly PreferenceStep[] = [
   {
     key: "meal",
@@ -84,9 +88,16 @@ export const RECIPE_PREFERENCE_STEPS: readonly PreferenceStep[] = [
   },
 ];
 
+/** Props for {@link RecipePreferenceFlow}. */
 export type RecipePreferenceFlowProps = {
+  /** Answers to start from, such as the feed's current ones. Defaults to none. */
   initialPreferences?: RecipePreferences;
+  /**
+   * Receives the answers once the cook finishes or skips the remaining
+   * questions. Skipped questions have no key.
+   */
   onComplete: (preferences: RecipePreferences) => void;
+  /** Called when the cook leaves the flow without finishing it. */
   onCancel: () => void;
 };
 
@@ -99,6 +110,10 @@ function withoutPreference(
   return next;
 }
 
+/**
+ * Asks the recipe preference questions one at a time, and lets the cook skip
+ * a question or the rest of the flow.
+ */
 export default function RecipePreferenceFlow({
   initialPreferences = {},
   onComplete,

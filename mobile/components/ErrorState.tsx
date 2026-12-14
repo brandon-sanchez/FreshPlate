@@ -7,6 +7,7 @@ type ErrorStateProps = {
   onRetry?: () => void;
 };
 
+/** Shows a centered error message, with a "Try again" button when `onRetry` is set. */
 function ErrorState({
   title = "Something went wrong",
   message = "We couldn't load this right now. Check your connection and try again.",

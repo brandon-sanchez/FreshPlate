@@ -23,7 +23,13 @@ type RecipeActionButtonProps = Pick<
   style?: StyleProp<ViewStyle>;
 };
 
-// Native adaptation of @dillionverma's 21st Interactive Hover Button.
+/**
+ * Renders a recipe action button whose fill animates in while it is pressed,
+ * hovered or focused. With Reduce Motion on, the fill switches without
+ * animating.
+ *
+ * Adapted from the 21st.dev Interactive Hover Button by `@dillionverma`.
+ */
 export default function RecipeActionButton({
   label,
   variant = "primary",

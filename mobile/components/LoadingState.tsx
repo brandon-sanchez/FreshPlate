@@ -5,6 +5,7 @@ type LoadingStateProps = {
   label?: string;
 };
 
+/** Shows a centered spinner with an optional label. */
 function LoadingState({ label }: LoadingStateProps) {
   const { colors, fonts } = useTheme();
 

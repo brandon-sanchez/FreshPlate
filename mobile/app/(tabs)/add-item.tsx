@@ -21,6 +21,7 @@ type EntryMode = "Manual" | "Scan";
 
 const ENTRY_MODES: EntryMode[] = ["Manual", "Scan"];
 
+/** Shows the Add Item tab, where the person adds a food by typing it in or scanning its barcode. */
 export default function AddItemScreen() {
   const { colors, fonts } = useTheme();
   const tabBarHeight = useBottomTabBarHeight();

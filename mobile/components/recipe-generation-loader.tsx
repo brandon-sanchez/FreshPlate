@@ -11,7 +11,13 @@ const GENERATION_STEPS = [
 ];
 const GENERATION_STEP_INTERVAL_MS = 6500;
 
-// Native adaptation of @beratberkayg's 21st AI Loader circle and staggered letters.
+/**
+ * Shows recipe generation progress: a spinning ring, shimmering letters, and
+ * a step label that advances every 6.5 seconds and stops on the last step.
+ * With Reduce Motion on, the ring and letters hold still.
+ *
+ * Adapted from the 21st.dev AI Loader by `@beratberkayg`.
+ */
 export default function RecipeGenerationLoader() {
   const { colors, fonts } = useTheme();
   const reducedMotion = useReducedMotion();

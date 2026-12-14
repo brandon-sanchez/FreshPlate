@@ -33,19 +33,23 @@ const darkColors = {
   photoOutline: "rgba(255,255,255,0.1)",
 } as const;
 
+/** The color token names and values for one color scheme. */
 export type ColorTokens = typeof lightColors;
 
+/** Color tokens for the light and dark schemes, keyed like `useColorScheme()`. */
 export const colors = {
   light: lightColors,
   dark: darkColors,
 } as const;
 
+/** Font families for display headings, body text and emphasized body text. */
 export const fonts = {
   display: "Fraunces_500Medium",
   body: "Inter_400Regular",
   bodyStrong: "Inter_600SemiBold",
 } as const;
 
+/** Spacing scale in density-independent pixels. */
 export const spacing = {
   rowPad: 14,
   cardPad: 18,
@@ -60,6 +64,7 @@ export const spacing = {
   xxxl: 32,
 } as const;
 
+/** Corner radius and soft shadow for card surfaces. */
 export const card = {
   borderRadius: 16,
   shadowColor: "#000000",
@@ -69,14 +74,27 @@ export const card = {
   elevation: 2,
 } as const;
 
+/**
+ * How urgent a food's expiration is:
+ * - `crit`: one day or less, or expired.
+ * - `warn`: two to five days.
+ * - `ok`: more than five days.
+ */
 export type UrgencyLevel = "crit" | "warn" | "ok";
 
+/** A food's expiration urgency, as {@link getUrgency} computes it. */
 export interface UrgencyInfo {
   level: UrgencyLevel;
+  /** Time left for display, such as "Today", "1 day" or "Expired". */
   label: string;
+  /** Days left over 14, clamped to 0-1, so 1 means two weeks or more. */
   progress: number;
 }
 
+/**
+ * Returns the urgency of a food that expires in `daysUntilExpiration` days,
+ * negative once expired.
+ */
 export function getUrgency(daysUntilExpiration: number): UrgencyInfo {
 
   //assign level of urgency

@@ -7,6 +7,11 @@ type UrgencyBarProps = {
   width?: number;
 };
 
+/**
+ * Draws a thin bar whose color and fill show how soon a food expires, from
+ * {@link getUrgency}. An expired food fills the bar, and a `null`
+ * `daysUntilExpiration` draws an empty track.
+ */
 function UrgencyBar({ daysUntilExpiration, width = 60 }: UrgencyBarProps) {
   const { colors } = useTheme();
 

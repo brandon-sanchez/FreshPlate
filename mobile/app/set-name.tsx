@@ -7,6 +7,7 @@ import { firstNameFromMetadata, useAuthStore } from "@/stores/auth";
 import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
 
+/** Asks for the person's first and last name and saves them as their profile's display name. */
 export default function SetNameScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
