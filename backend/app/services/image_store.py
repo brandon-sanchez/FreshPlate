@@ -15,7 +15,7 @@ from uuid import UUID
 import httpx
 from pydantic import ValidationError
 
-from app.core.config import settings, validate_supabase_url
+from app.core.config import settings
 from app.models.recipes import RecipeSuggestion
 from app.services.image_service import (
     ClaimLimits,
@@ -23,6 +23,11 @@ from app.services.image_service import (
     ImageClaim,
     ImageKind,
     ImageStoreError,
+)
+from app.services.supabase_rest import (
+    SupabaseRequestError,
+    backend_headers,
+    request,
 )
 
 _BUCKET = "generated-images"
@@ -141,10 +146,10 @@ class SupabaseImageStore:
         return _rows(response)
 
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        key, legacy_jwt = _backend_key()
-        headers = {"apikey": key, **kwargs.pop("headers", {})}
-        if legacy_jwt:
-            headers["Authorization"] = f"Bearer {key}"
+        try:
+            headers = {**backend_headers(), **kwargs.pop("headers", {})}
+        except SupabaseRequestError as exc:
+            raise ImageStoreError(str(exc)) from exc
         return await _request(self._http, method, path, headers=headers, **kwargs)
 
 
@@ -217,47 +222,19 @@ class SupabaseImageSubjects:
         return _rows(response)
 
 
-def _backend_key() -> tuple[str, bool]:
-    """Return the backend key and whether it is a legacy JWT."""
-    secret = settings.supabase_secret_key.get_secret_value()
-    if secret:
-        return secret, False
-    legacy = settings.supabase_service_role_key.get_secret_value()
-    if not legacy:
-        raise ImageStoreError("Supabase backend key is not configured")
-    return legacy, True
-
-
 async def _request(
-    client: httpx.AsyncClient,
-    method: str,
-    path: str,
-    *,
-    headers: dict[str, str],
-    **kwargs: Any,
+    client: httpx.AsyncClient, method: str, path: str, **kwargs: Any
 ) -> httpx.Response:
     try:
-        base = validate_supabase_url(settings.supabase_url)
-    except ValueError as exc:
-        raise ImageStoreError("Supabase URL must use a secure origin") from exc
-    if not base:
-        raise ImageStoreError("Supabase URL is not configured")
-    try:
-        response = await client.request(
+        return await request(
+            client,
             method,
-            f"{base}/{path}",
-            headers={"Accept": "application/json", **headers},
+            path,
             timeout=settings.image_store_timeout_seconds,
             **kwargs,
         )
-        response.raise_for_status()
-    except httpx.HTTPStatusError as exc:
-        raise ImageStoreError(
-            f"Supabase returned HTTP {exc.response.status_code}"
-        ) from exc
-    except httpx.HTTPError as exc:
-        raise ImageStoreError("Supabase request failed") from exc
-    return response
+    except SupabaseRequestError as exc:
+        raise ImageStoreError(str(exc)) from exc
 
 
 def _json(response: httpx.Response) -> Any:
