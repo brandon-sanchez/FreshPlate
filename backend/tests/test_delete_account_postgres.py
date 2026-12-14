@@ -28,7 +28,7 @@ def database():
         FOODS_MIGRATIONS
         + (
             "20260906011345_create_saved_recipes.sql",
-            "20261203120000_add_delete_account.sql",
+            "20261214120000_add_delete_account.sql",
         )
     )
 
