@@ -44,12 +44,16 @@ type InventoryRowProps = {
 // Holds the press shrink back briefly, so a scroll that starts on a row
 // does not shrink and spring the card.
 const PRESS_FEEDBACK_DELAY_MS = 100;
-// Android draws a foreground ripple over the pressable's whole box, so the
-// box is rounded and clipped there to keep the ripple inside the card's
-// corners. iOS has no ripple and keeps the card's pulse unclipped.
-const ANDROID_RIPPLE_CLIP =
+// Android draws a foreground ripple over the whole pressable, so this box is
+// the card there: rounded and clipped for the ripple, and carrying the
+// elevation, because a clip hides any shadow its children draw.
+const ANDROID_CARD =
   Platform.OS === "android"
-    ? { borderRadius: card.borderRadius, overflow: "hidden" as const }
+    ? {
+        borderRadius: card.borderRadius,
+        overflow: "hidden" as const,
+        elevation: card.elevation,
+      }
     : undefined;
 
 /**
@@ -107,7 +111,7 @@ function InventoryRow({
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilitySummary(row, subUnit)}
       android_ripple={{ color: colors.border, foreground: true }}
-      style={ANDROID_RIPPLE_CLIP}
+      style={ANDROID_CARD && { ...ANDROID_CARD, backgroundColor: colors.surface }}
     >
       <Animated.View
         style={[
@@ -117,7 +121,6 @@ function InventoryRow({
             shadowOffset: card.shadowOffset,
             shadowOpacity: card.shadowOpacity,
             shadowRadius: card.shadowRadius,
-            elevation: card.elevation,
           },
           animatedStyle,
         ]}
