@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
 import { useActiveCookStore } from "@/stores/activeCook";
+import { fontSize, radius } from "@/constants/theme";
 
 type ActiveCookBannerProps = {
   /** Outer style, such as the margins where the banner sits on each screen. */
@@ -53,7 +54,7 @@ export default function ActiveCookBanner({ style }: ActiveCookBannerProps) {
 const styles = StyleSheet.create({
   banner: {
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     flexDirection: "row",
@@ -63,9 +64,9 @@ const styles = StyleSheet.create({
   icon: {
     width: 28,
     height: 28,
-    borderRadius: 8,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { flex: 1, fontSize: 14 },
+  label: { flex: 1, fontSize: fontSize.callout },
 });

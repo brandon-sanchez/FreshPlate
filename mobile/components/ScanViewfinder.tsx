@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
+import { radius } from "@/constants/theme";
 
 type ScanViewfinderProps = {
   width?: number;
@@ -54,7 +55,7 @@ function ScanViewfinder({
       style={{
         width,
         height,
-        borderRadius: 16,
+        borderRadius: radius.lg,
         borderWidth: 2,
         borderColor: "rgba(255,255,255,0.15)",
         position: "relative",

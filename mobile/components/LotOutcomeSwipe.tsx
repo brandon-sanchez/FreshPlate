@@ -14,6 +14,7 @@ import * as Haptics from "expo-haptics";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { type LotOutcome, useLotOutcome } from "@/hooks/useLotOutcome";
+import { fontSize } from "@/constants/theme";
 
 type LotOutcomeSwipeProps = {
   /** The batches an action records: one batch card, or every batch of a food row. */
@@ -218,7 +219,7 @@ function Pill({
           style={{
             color: ink,
             fontFamily: fonts.bodyStrong,
-            fontSize: 11.5,
+            fontSize: fontSize.caption,
             letterSpacing: -0.1,
           }}
         >
