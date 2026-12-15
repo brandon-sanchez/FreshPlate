@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
-import { getUrgency } from "@/constants/theme";
+import { getUrgency, radius } from "@/constants/theme";
 
 type UrgencyBarProps = {
   daysUntilExpiration: number | null;
@@ -21,7 +21,7 @@ function UrgencyBar({ daysUntilExpiration, width = 60 }: UrgencyBarProps) {
         style={{
           width,
           height: 4,
-          borderRadius: 2,
+          borderRadius: radius.pill,
           backgroundColor: colors.surfaceAlt,
         }}
       />
@@ -39,7 +39,7 @@ function UrgencyBar({ daysUntilExpiration, width = 60 }: UrgencyBarProps) {
       style={{
         width,
         height: 4,
-        borderRadius: 2,
+        borderRadius: radius.pill,
         backgroundColor: trackColor,
         overflow: "hidden",
       }}
@@ -49,7 +49,7 @@ function UrgencyBar({ daysUntilExpiration, width = 60 }: UrgencyBarProps) {
           width: `${Math.max(8, fillProgress * 100)}%`,
           height: "100%",
           backgroundColor: barColor,
-          borderRadius: 2,
+          borderRadius: radius.pill,
         }}
       />
     </View>

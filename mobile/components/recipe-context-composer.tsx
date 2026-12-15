@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
-import { card } from "@/constants/theme";
+import { card, fontSize, radius } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   container: {
     ...card,
     borderWidth: 1,
-    borderRadius: 24,
+    borderRadius: radius.xl,
     overflow: "hidden",
   },
   input: {
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     paddingLeft: 18,
     paddingRight: 66,
-    fontSize: 14,
+    fontSize: fontSize.callout,
     lineHeight: 22,
   },
   expandedInput: { paddingRight: 18, marginBottom: 60 },
@@ -164,14 +164,14 @@ const styles = StyleSheet.create({
     gap: 12,
     justifyContent: "space-between",
   },
-  caption: { fontSize: 12, lineHeight: 16 },
+  caption: { fontSize: fontSize.caption, lineHeight: 16 },
   sendButton: {
     position: "absolute",
     bottom: 9,
     right: 9,
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

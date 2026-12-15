@@ -9,6 +9,7 @@ import { useCutLot } from "@/hooks/useCutLot";
 import { formatAmount } from "@/lib/amount";
 import { dateInDays, daysUntilExpiration } from "@/lib/expiry";
 import { parseExactAmount } from "@/lib/fillLevel";
+import { fontSize, radius } from "@/constants/theme";
 
 type CutLotControlProps = {
   /** The batch to cut part of. */
@@ -78,13 +79,13 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
         alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: 14,
-        borderRadius: 12,
+        borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
       }}
     >
-      <Text style={{ fontFamily: fonts.body, fontSize: 15, color: colors.text }}>
+      <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.text }}>
         Cut up or open part
       </Text>
       <Feather
@@ -106,7 +107,7 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
           flexDirection: "row",
           alignItems: "center",
           paddingHorizontal: 14,
-          borderRadius: 12,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,
           backgroundColor: colors.surface,
@@ -120,13 +121,13 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
           keyboardType={lot.whole_units_only ? "number-pad" : "decimal-pad"}
           returnKeyType="done"
           accessibilityLabel={`Amount to cut up, in ${lot.unit}`}
-          style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 15 }}
+          style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
         />
-        <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.textMuted }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: colors.textMuted }}>
           {lot.unit}
         </Text>
       </View>
-      <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+      <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted }}>
         Use within
       </Text>
       <View style={{ marginTop: -8 }}>
@@ -139,7 +140,7 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
         accessibilityLabel="Cut up"
         style={{
           height: 48,
-          borderRadius: 12,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.accent,
           alignItems: "center",
@@ -147,7 +148,7 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
           opacity: amount === null || busy ? 0.5 : 1,
         }}
       >
-        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.accent }}>
+        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accent }}>
           {busy ? "Cutting…" : "Cut up"}
         </Text>
       </Pressable>

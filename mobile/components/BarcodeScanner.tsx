@@ -21,6 +21,7 @@ import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { isValidBarcode } from "@/hooks/useBarcodeLookup";
 import ScanViewfinder from "@/components/ScanViewfinder";
+import { fontSize, radius } from "@/constants/theme";
 
 const SUPPORTED_BARCODES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
 const BARCODE_INPUT_ACCESSORY_ID = "barcode-edit-done";
@@ -98,7 +99,7 @@ function BarcodeScanner() {
             backgroundColor: colors.surface,
             borderColor: colors.border,
             borderWidth: 1,
-            borderRadius: 16,
+            borderRadius: radius.lg,
             padding: 24,
             alignItems: "center",
             gap: 12,
@@ -113,7 +114,7 @@ function BarcodeScanner() {
             style={{
               width: 56,
               height: 56,
-              borderRadius: 28,
+              borderRadius: radius.pill,
               backgroundColor: colors.accentSoft,
               alignItems: "center",
               justifyContent: "center",
@@ -124,7 +125,7 @@ function BarcodeScanner() {
           <Text
             style={{
               fontFamily: fonts.display,
-              fontSize: 17,
+              fontSize: fontSize.heading,
               color: colors.text,
               textAlign: "center",
               letterSpacing: -0.3,
@@ -135,7 +136,7 @@ function BarcodeScanner() {
           <Text
             style={{
               fontFamily: fonts.body,
-              fontSize: 13,
+              fontSize: fontSize.label,
               color: colors.textMuted,
               textAlign: "center",
               lineHeight: 18,
@@ -156,7 +157,7 @@ function BarcodeScanner() {
               backgroundColor: colors.accent,
               paddingHorizontal: 20,
               paddingVertical: 12,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               marginTop: 4,
             }}
           >
@@ -164,7 +165,7 @@ function BarcodeScanner() {
               style={{
                 color: colors.accentInk,
                 fontFamily: fonts.bodyStrong,
-                fontSize: 14,
+                fontSize: fontSize.callout,
                 letterSpacing: -0.1,
               }}
             >
@@ -209,7 +210,7 @@ function BarcodeScanner() {
             left: 0,
             right: 0,
             bottom: 0,
-            borderRadius: 18,
+            borderRadius: radius.lg,
             overflow: "hidden",
             backgroundColor: "#0A0A0A",
           }}
@@ -276,14 +277,14 @@ function BarcodeScanner() {
               backgroundColor: "rgba(0,0,0,0.55)",
               paddingHorizontal: 10,
               paddingVertical: 5,
-              borderRadius: 100,
+              borderRadius: radius.pill,
             }}
           >
             <Text
               style={{
                 color: "#FFFFFF",
                 fontFamily: fonts.bodyStrong,
-                fontSize: 11.5,
+                fontSize: fontSize.caption,
                 letterSpacing: -0.1,
               }}
             >
@@ -297,7 +298,7 @@ function BarcodeScanner() {
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: 16,
+                borderRadius: radius.pill,
                 backgroundColor: torchOn
                   ? "rgba(255,255,255,0.85)"
                   : "rgba(255,255,255,0.18)",
@@ -322,7 +323,7 @@ function BarcodeScanner() {
             textAlign: "center",
             color: colors.textMuted,
             fontFamily: fonts.body,
-            fontSize: 13,
+            fontSize: fontSize.label,
           }}
         >
           Hold steady. We&apos;ll auto-fill the details.
@@ -332,7 +333,7 @@ function BarcodeScanner() {
           <View
             style={{
               backgroundColor: colors.surface,
-              borderRadius: 16,
+              borderRadius: radius.lg,
               padding: 16,
               shadowColor: card.shadowColor,
               shadowOffset: card.shadowOffset,
@@ -346,7 +347,7 @@ function BarcodeScanner() {
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 11,
+                fontSize: fontSize.caption,
                 color: colors.textMuted,
                 textTransform: "uppercase",
                 letterSpacing: 0.7,
@@ -369,7 +370,7 @@ function BarcodeScanner() {
               }
               style={{
                 fontFamily: fonts.display,
-                fontSize: 22,
+                fontSize: fontSize.title,
                 color: colors.text,
                 letterSpacing: -0.4,
                 paddingVertical: 4,
@@ -381,7 +382,7 @@ function BarcodeScanner() {
             <Text
               style={{
                 fontFamily: fonts.body,
-                fontSize: 13,
+                fontSize: fontSize.label,
                 color: isCodeValid ? colors.textMuted : colors.crit,
                 marginTop: 8,
                 lineHeight: 18,
@@ -397,7 +398,7 @@ function BarcodeScanner() {
                 style={{
                   flex: 1,
                   height: 48,
-                  borderRadius: 12,
+                  borderRadius: radius.md,
                   borderWidth: 1,
                   borderColor: colors.border,
                   backgroundColor: colors.surface,
@@ -409,7 +410,7 @@ function BarcodeScanner() {
                   style={{
                     color: colors.text,
                     fontFamily: fonts.bodyStrong,
-                    fontSize: 14,
+                    fontSize: fontSize.callout,
                   }}
                 >
                   Re-scan
@@ -421,7 +422,7 @@ function BarcodeScanner() {
                 style={{
                   flex: 1,
                   height: 48,
-                  borderRadius: 12,
+                  borderRadius: radius.md,
                   backgroundColor: colors.accent,
                   alignItems: "center",
                   justifyContent: "center",
@@ -432,7 +433,7 @@ function BarcodeScanner() {
                   style={{
                     color: colors.accentInk,
                     fontFamily: fonts.bodyStrong,
-                    fontSize: 14,
+                    fontSize: fontSize.callout,
                   }}
                 >
                   Continue
@@ -466,7 +467,7 @@ function BarcodeScanner() {
                 style={{
                   color: colors.accent,
                   fontFamily: fonts.bodyStrong,
-                  fontSize: 16,
+                  fontSize: fontSize.body,
                   letterSpacing: -0.1,
                 }}
               >

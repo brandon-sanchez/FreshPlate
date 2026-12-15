@@ -13,6 +13,7 @@ import {
 import Feather from "@expo/vector-icons/Feather";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type RecipeActionButtonProps = Pick<
   ComponentProps<typeof Pressable>,
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: 15,
     paddingHorizontal: 44,
-    borderRadius: 100,
+    borderRadius: radius.pill,
     borderWidth: 1,
     overflow: "hidden",
     alignItems: "center",
@@ -202,9 +203,9 @@ const styles = StyleSheet.create({
     marginTop: -4,
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
   },
-  label: { fontSize: 14, lineHeight: 22, textAlign: "center", flexShrink: 1 },
+  label: { fontSize: fontSize.callout, lineHeight: 22, textAlign: "center", flexShrink: 1 },
   activeLabel: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: "row",

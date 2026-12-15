@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
 import type { RecipePreferences } from "@/types/recipes";
+import { fontSize, radius } from "@/constants/theme";
 
 const HEADER_TOP_GAP = 16;
 
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   screenTitle: {
-    fontSize: 32,
+    fontSize: fontSize.display,
     lineHeight: 39,
     letterSpacing: -0.8,
   },
@@ -130,7 +131,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   contextText: {
-    fontSize: 12,
+    fontSize: fontSize.caption,
     lineHeight: 18,
     flexShrink: 1,
   },
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 11,
     paddingVertical: 10,
-    borderRadius: 100,
+    borderRadius: radius.pill,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -156,7 +157,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   askButtonText: {
-    fontSize: 12,
+    fontSize: fontSize.caption,
     lineHeight: 18,
     flexShrink: 1,
   },

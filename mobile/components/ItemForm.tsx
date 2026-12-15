@@ -34,6 +34,7 @@ import {
   fitDraftToFood,
   resolveAmount,
 } from "@/lib/lotAmount";
+import { fontSize, radius } from "@/constants/theme";
 
 const STORAGE_OPTIONS = ["Fridge", "Freezer", "Pantry"] as const;
 const MIN_DAYS = 1;
@@ -417,7 +418,7 @@ function ItemForm({
               style={{
                 flex: 1,
                 fontFamily: fonts.body,
-                fontSize: 12.5,
+                fontSize: fontSize.caption,
                 color: colors.text,
                 lineHeight: 17,
               }}
@@ -491,10 +492,10 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontSize: fontSize.body,
     justifyContent: "center",
   },
   chipRow: {
@@ -507,13 +508,13 @@ const styles = StyleSheet.create({
   },
   submit: {
     height: 52,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 16,
   },
   submitLabel: {
-    fontSize: 16,
+    fontSize: fontSize.body,
     fontWeight: "600",
   },
   sliderRow: {
@@ -522,14 +523,14 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   slider: {
     flex: 1,
   },
   dayCount: {
-    fontSize: 14,
+    fontSize: fontSize.callout,
     fontWeight: "600",
     minWidth: 46,
     textAlign: "right",
@@ -539,7 +540,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 10,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
   },
 });

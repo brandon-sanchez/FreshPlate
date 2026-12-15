@@ -16,6 +16,7 @@ import {
   addItemSuccessToast,
   useAddItem,
 } from "@/hooks/useAddItem";
+import { fontSize } from "@/constants/theme";
 
 type EntryMode = "Manual" | "Scan";
 
@@ -112,7 +113,7 @@ function ManualForm({ tabBarHeight }: ManualFormProps) {
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: 22,
+    fontSize: fontSize.title,
     fontWeight: "600",
     letterSpacing: -0.4,
   },

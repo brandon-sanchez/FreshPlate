@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { ReactNode } from "react";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type EmptyStateProps = {
   icon?: ReactNode;
@@ -34,7 +35,7 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
         style={{
           color: colors.text,
           fontFamily: fonts.display,
-          fontSize: 18,
+          fontSize: fontSize.heading,
           textAlign: "center",
           letterSpacing: -0.3,
         }}
@@ -46,7 +47,7 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
           style={{
             color: colors.textMuted,
             fontFamily: fonts.body,
-            fontSize: 13.5,
+            fontSize: fontSize.label,
             textAlign: "center",
             lineHeight: 19,
           }}
@@ -62,14 +63,14 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
             backgroundColor: colors.accent,
             paddingHorizontal: 18,
             paddingVertical: 10,
-            borderRadius: 100,
+            borderRadius: radius.pill,
           }}
         >
           <Text
             style={{
               color: colors.accentInk,
               fontFamily: fonts.bodyStrong,
-              fontSize: 13,
+              fontSize: fontSize.label,
               letterSpacing: -0.1,
             }}
           >
