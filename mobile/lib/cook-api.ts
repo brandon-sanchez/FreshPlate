@@ -63,17 +63,33 @@ export async function findCookEventId(
 }
 
 /**
+ * Thrown when a request got no response, so it may or may not have been
+ * applied. Retry it only when repeating the call is harmless.
+ */
+export class NoConnectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NoConnectionError";
+  }
+}
+
+/**
  * Replaces who ate a cook through the `set_cook_eaters` RPC. Repeating a
- * call stores the same list.
+ * call stores the same list, so a failed call is safe to retry.
  *
- * @throws The Supabase error when the database refuses the list or can't be
- * reached. The cook keeps its earlier answer then.
+ * @throws {@link NoConnectionError} when no response came back. The list may
+ * have been saved anyway.
+ * @throws The Supabase error when the database refuses the list, for example
+ * `42501` once the user has left the cook's household. The cook keeps its
+ * earlier answer then.
  */
 export async function setCookEaters(cookEventId: string, eaters: CookEaters): Promise<void> {
-  const { error } = await supabase.rpc("set_cook_eaters", {
+  const { error, status } = await supabase.rpc("set_cook_eaters", {
     p_cook_event_id: cookEventId,
     p_members: eaters.members,
     p_guest_servings: eaters.guest_servings,
   });
-  if (error) throw error;
+  if (!error) return;
+  // supabase-js reports a fetch that never got a response as status 0.
+  throw status === 0 ? new NoConnectionError(error.message) : error;
 }

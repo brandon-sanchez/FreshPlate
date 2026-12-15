@@ -257,8 +257,26 @@ it("opens a typed amount empty, so typing replaces it and leaving it keeps it", 
   expect(screen.getByRole("button", { name: "Myself, 1 serving" })).toBeTruthy();
 });
 
-it("keeps the sheet open with an error when saving who ate fails", async () => {
-  mockRpc.mockResolvedValue({ data: null, error: new Error("offline") });
+it("sends one save when Save is tapped twice in one frame", async () => {
+  let finish: (value: unknown) => void = () => {};
+  mockRpc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  renderCookScreen();
+  await confirmCook();
+
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.press(save);
+  fireEvent.press(save);
+  await act(async () => finish({ data: {}, error: null, status: 200 }));
+
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+});
+
+it("blames the connection when a save never reaches the server", async () => {
+  mockRpc.mockResolvedValue({
+    data: null,
+    error: { message: "TypeError: Network request failed", code: "" },
+    status: 0,
+  });
   renderCookScreen();
   await confirmCook();
 
@@ -267,6 +285,24 @@ it("keeps the sheet open with an error when saving who ate fails", async () => {
   });
 
   expect(await screen.findByText("Couldn't save. Check your connection and try again.")).toBeTruthy();
+  expect(screen.getByText("Who ate?")).toBeTruthy();
+});
+
+it("doesn't blame the connection when the database refuses a save", async () => {
+  mockRpc.mockResolvedValue({
+    data: null,
+    error: { message: "permission denied", code: "42501" },
+    status: 403,
+  });
+  renderCookScreen();
+  await confirmCook();
+
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  });
+
+  expect(await screen.findByText("Couldn't save who ate.")).toBeTruthy();
+  expect(screen.queryByText(/Check your connection/)).toBeNull();
   expect(screen.getByText("Who ate?")).toBeTruthy();
 });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -15,6 +15,7 @@ import BlockButton from "@/components/block-button";
 import StepButton from "@/components/step-button";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSetCookEaters } from "@/hooks/useSetCookEaters";
+import { NoConnectionError } from "@/lib/cook-api";
 import { useTheme } from "@/hooks/useTheme";
 import { MAX_SERVINGS, eatersFor, formatServings, parseServings, stepServings } from "@/lib/who-ate";
 import { useAuthStore } from "@/stores/auth";
@@ -43,22 +44,36 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
   const setEaters = useSetCookEaters();
   const [myself, setMyself] = useState(1);
   const [guests, setGuests] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // isPending turns true a render after mutate, so two taps in one frame would both send.
+  const saveInFlight = useRef(false);
 
   const eaters = userId ? eatersFor(userId, myself, guests) : null;
   const saving = setEaters.isPending;
 
   const save = () => {
-    if (!cookEventId || !eaters) return;
+    if (!cookEventId || !eaters || saveInFlight.current) return;
+    saveInFlight.current = true;
     Keyboard.dismiss();
-    setFailed(false);
+    setFailure(null);
     setEaters.mutate(
       { cookEventId, eaters },
-      { onSuccess: onClose, onError: () => setFailed(true) },
+      {
+        onSuccess: onClose,
+        onError: (error) =>
+          setFailure(
+            error instanceof NoConnectionError
+              ? "Couldn't save. Check your connection and try again."
+              : "Couldn't save who ate.",
+          ),
+        onSettled: () => {
+          saveInFlight.current = false;
+        },
+      },
     );
   };
   const skip = () => {
-    if (!saving) onClose();
+    if (!saveInFlight.current) onClose();
   };
 
   return (
@@ -112,12 +127,12 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
               onChange={setGuests}
             />
           </View>
-          {failed ? (
+          {failure ? (
             <Text
               accessibilityLiveRegion="polite"
               style={[styles.error, { color: colors.crit, fontFamily: fonts.bodyStrong }]}
             >
-              {"Couldn't save. Check your connection and try again."}
+              {failure}
             </Text>
           ) : null}
           <View style={styles.actions}>
