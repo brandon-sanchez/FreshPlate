@@ -40,28 +40,62 @@ pid_cwd() {
 # fixed ports, so only one verification run may drive the app at a time. The
 # lock lives in the git common directory, which all worktrees of the repo see.
 LOCK_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)/verify.lock"
-STALE_LOCK_SECONDS=300
+LAUNCH_GRACE_SECONDS=300
+
+write_lock_owner() {
+  printf '%s\n%s\n%s %s\n' "$REPO_ROOT" "$(date '+%F %T')" "$API_PORT" "$METRO_PORT" > "$LOCK_DIR/owner"
+}
 
 lock_holder() {
   sed -n 1p "$LOCK_DIR/owner" 2>/dev/null
 }
 
+lock_since() {
+  sed -n 2p "$LOCK_DIR/owner" 2>/dev/null
+}
+
+lock_ports() {
+  sed -n 3p "$LOCK_DIR/owner" 2>/dev/null
+}
+
+lock_age_seconds() {
+  echo $(( $(date +%s) - $(stat -f %m "$LOCK_DIR/owner" 2>/dev/null || date +%s) ))
+}
+
+checkout_has_listener() {
+  local pid
+  for pid in $({ lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null || true; } | sort -u); do
+    [[ "$(pid_cwd "$pid")" == "$1"/* ]] && return 0
+  done
+  return 1
+}
+
+holder_is_serving() {
+  local ports port
+  ports=$(lock_ports)
+  [ -z "$ports" ] && { checkout_has_listener "$(lock_holder)"; return; }
+  for port in $ports; do
+    [ -n "$(port_pid "$port")" ] && return 0
+  done
+  return 1
+}
+
+lock_is_stale() {
+  [ "$(lock_age_seconds)" -gt "$LAUNCH_GRACE_SECONDS" ] && ! holder_is_serving
+}
+
 acquire_lock() {
   if mkdir "$LOCK_DIR" 2>/dev/null; then
-    printf '%s\n%s\n' "$REPO_ROOT" "$(date '+%F %T')" > "$LOCK_DIR/owner"
+    write_lock_owner
     return 0
   fi
-  local holder since age
+  local holder since
   holder=$(lock_holder)
-  since=$(sed -n 2p "$LOCK_DIR/owner" 2>/dev/null)
+  since=$(lock_since)
   [ "$holder" = "$REPO_ROOT" ] && return 0
-  # A holder that crashed before cleanup leaves the lock behind. Treat it as
-  # stale only once it is old enough that its launch must have finished and
-  # nothing is serving the app anymore.
-  age=$(( $(date +%s) - $(stat -f %m "$LOCK_DIR/owner" 2>/dev/null || date +%s) ))
-  if [ "$age" -gt "$STALE_LOCK_SECONDS" ] && [ -z "$(port_pid "$API_PORT")" ] && [ -z "$(port_pid "$METRO_PORT")" ]; then
+  if lock_is_stale; then
     echo "verify lock: taking over a stale lock from $holder (held since $since; nothing is serving the app)" >&2
-    printf '%s\n%s\n' "$REPO_ROOT" "$(date '+%F %T')" > "$LOCK_DIR/owner"
+    write_lock_owner
     return 0
   fi
   echo "verify lock: the simulator is in use by $holder (since $since)." >&2
