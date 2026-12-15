@@ -294,9 +294,7 @@ async def test_generation_schema_limits_units_to_the_kitchens_units() -> None:
 
 
 @pytest.mark.asyncio
-async def test_generation_schema_asks_for_a_cookbook_recipe_with_structured_steps() -> (
-    None
-):
+async def test_generation_schema_asks_for_a_card_and_leaves_the_steps_out() -> None:
     provider = MealFakeProvider([{"recipes": []}])
     garlic = _usable_item("garlic", name="Garlic", quantity=1, each_label="head")
 
@@ -312,35 +310,22 @@ async def test_generation_schema_asks_for_a_cookbook_recipe_with_structured_step
     schema = provider.calls[0]["response_model"].model_json_schema()
     recipe_schema = schema["properties"]["recipes"]["items"]
     assert recipe_schema["required"] == [
+        "main_component",
         "title",
         "headnote",
         "servings",
         "active_minutes",
         "total_minutes",
-        "equipment",
         "ingredients",
-        "steps",
     ]
-    assert "cook_time_minutes" not in recipe_schema["properties"]
+    assert not {"steps", "equipment", "cook_time_minutes"} & set(
+        recipe_schema["properties"]
+    )
     assert recipe_schema["properties"]["headnote"] == {"type": "string"}
     assert recipe_schema["properties"]["total_minutes"] == {
         "type": "integer",
         "minimum": 1,
     }
-    steps_schema = recipe_schema["properties"]["steps"]
-    assert steps_schema["minItems"] == 1
-    assert "maxItems" not in steps_schema
-    step_schema = steps_schema["items"]
-    assert step_schema["required"] == [
-        "phase",
-        "instruction",
-        "doneness_cue",
-        "why",
-        "uses",
-    ]
-    assert step_schema["properties"]["phase"] == {"type": "string"}
-    assert step_schema["properties"]["minutes"] == {"type": "integer"}
-    assert step_schema["properties"]["uses"]["items"] == {"type": "string"}
 
 
 @pytest.mark.asyncio
@@ -609,7 +594,11 @@ async def test_graph_retries_once_with_quality_feedback_and_shared_deadline() ->
     assert judge["deadline"] is deadline
     assert retriever.calls[0]["deadline"] is deadline
     assert result["metadata"]["prompt_name"] == "generate_recipes"
-    assert result["metadata"]["prompt_version"] == 11
+    assert result["metadata"]["prompt_version"] == 12
+    [ready] = result["valid_recipes"]
+    assert ready.steps_status == "ready"
+    assert provider.steps_titles == ["Second attempt"]
+    assert result["metadata"]["steps_prompt_name"] == "write_recipe_steps"
     assert result["metadata"]["request_id"] == "request-123"
 
 
@@ -839,7 +828,7 @@ async def test_honest_empty_batch_finishes_without_a_quality_retry() -> None:
             "kitchen_basics": NO_BASICS,
             "inventory": [
                 {"id": "salt", "name": "Salt", "available": 500, "stock_base": "g"}
-            ]
+            ],
         }
     )
     assert result["valid_recipes"] == []
@@ -957,7 +946,7 @@ def test_check_quality_rejects_overuse_after_unit_conversion() -> None:
     )
 
 
-def test_check_quality_tidies_a_generated_recipe_into_cookbook_order() -> None:
+def test_check_quality_tidies_a_generated_card() -> None:
     garlic = _usable_item("garlic", name="Garlic", quantity=1, each_label="head")
     recipe = {
         "title": "Garlic Tomatoes",
@@ -965,7 +954,6 @@ def test_check_quality_tidies_a_generated_recipe_into_cookbook_order() -> None:
         "servings": 2,
         "active_minutes": 40,
         "total_minutes": 25,
-        "equipment": ["large skillet"],
         "ingredients": [
             {
                 **_ingredient(
@@ -982,21 +970,7 @@ def test_check_quality_tidies_a_generated_recipe_into_cookbook_order() -> None:
                 "prep": "",
             },
         ],
-        "steps": [
-            {
-                "instruction": "Step 1: Blister the tomatoes\nCook them on high.",
-                "doneness_cue": "Ready when the skins split.",
-                "minutes": 5,
-                "why": "",
-                "uses": ["tomatoes", "pasta"],
-            },
-            {
-                "instruction": "2. Add the garlic\nStir it in for 30 seconds.",
-                "doneness_cue": "Ready when it smells fragrant.",
-                "why": "Garlic burns if it goes in first.",
-                "uses": ["garlic"],
-            },
-        ],
+        "steps_status": "pending",
     }
 
     result = check_quality(
@@ -1008,15 +982,8 @@ def test_check_quality_tidies_a_generated_recipe_into_cookbook_order() -> None:
     )
 
     [tidied] = result["valid_recipes"]
-    assert [step.instruction for step in tidied.steps] == [
-        "Blister the tomatoes\nCook them on high.",
-        "Add the garlic\nStir it in for 30 seconds.",
-    ]
-    assert tidied.steps[0].uses == ["tomatoes"]
-    assert [item.name for item in tidied.ingredients] == ["Tomatoes", "Garlic"]
-    assert [item.display_amount for item in tidied.ingredients] == ["2", None]
-    assert tidied.ingredients[0].prep is None
-    assert tidied.steps[0].why is None
+    assert [item.display_amount for item in tidied.ingredients] == [None, "2"]
+    assert tidied.ingredients[1].prep is None
     assert (tidied.active_minutes, tidied.total_minutes) == (25, 25)
     assert tidied.cook_time_minutes == 25
 
@@ -1062,23 +1029,3 @@ def test_check_quality_shows_a_spoken_amount_only_when_it_matches_the_deduction(
 
     [recipe] = result["valid_recipes"]
     assert recipe.ingredients[0].display_amount == shown
-
-
-def test_check_quality_keeps_a_step_that_starts_with_a_measurement() -> None:
-    recipe = _recipe(
-        _ingredient("Tomatoes", inventory_item_id="tomatoes", use_amount=2, unit="each")
-    )
-    recipe["steps"] = ["2-inch pieces\nCut the tomatoes.", "Step 2 - Serve"]
-
-    result = check_quality(
-        {
-            "kitchen_basics": NO_BASICS,
-            "usable_items": [_usable_item()],
-            "generated_recipes": [recipe],
-        }
-    )
-
-    assert [step.instruction for step in result["valid_recipes"][0].steps] == [
-        "2-inch pieces\nCut the tomatoes.",
-        "Serve",
-    ]

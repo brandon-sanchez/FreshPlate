@@ -125,19 +125,17 @@ class Settings(BaseSettings):
     # The deadline for AI calls started without one of their own, such as the
     # corpus and food-facts scripts. Feed requests set their own budgets below.
     ai_pipeline_budget_seconds: float = Field(default=25.0, gt=0, lt=30.0)
-    # Feed budgets include the batch's photos: the recipe steps stop
-    # PHOTO_RESERVE_SECONDS early to leave them time. Each must stay under
-    # the app's 56 s request timeout (RECIPE_FEED_REQUEST_TIMEOUT_MS in
-    # mobile/lib/recipe-feed-api.ts) with room for a Lambda cold start, which
-    # runs before the budget starts, so the app sees the server's answer.
-    # tests/test_request_budgets.py checks that room. The recipe steps need
-    # about 16 s to generate, then at least 10 s (GEMINI_MIN_DEADLINE_SECONDS)
-    # still on their deadline to start the quality check.
+    # Each feed budget must stay under the app's 56 s request timeout
+    # (RECIPE_FEED_REQUEST_TIMEOUT_MS in mobile/lib/recipe-feed-api.ts) with
+    # room for a Lambda cold start, which runs before the budget starts, so
+    # the app sees the server's answer. tests/test_request_budgets.py checks
+    # that room.
     recipe_feed_initial_budget_seconds: float = Field(default=48.0, gt=0, lt=56.0)
     # A refill must also finalize before its claim expires, 45 s after
     # claim_recipe_feed_refill grants it. tests/test_request_budgets.py
     # checks the bound against that lease.
     recipe_feed_page_budget_seconds: float = Field(default=43.0, gt=0, lt=45.0)
+    recipe_steps_budget_seconds: float = Field(default=40.0, gt=0, lt=48.0)
     recipe_feed_store_timeout_seconds: float = Field(default=2.0, gt=0, lt=5.0)
     # Reading a session back generates nothing, so the app falls back to its
     # empty feed quickly instead of waiting out a generation budget.

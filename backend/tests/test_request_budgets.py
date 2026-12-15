@@ -39,6 +39,7 @@ def _app_timeout_seconds(name: str) -> float:
     [
         ("recipe_feed_initial_budget_seconds", "RECIPE_FEED_REQUEST_TIMEOUT_MS"),
         ("recipe_feed_page_budget_seconds", "RECIPE_FEED_REQUEST_TIMEOUT_MS"),
+        ("recipe_steps_budget_seconds", "RECIPE_FEED_REQUEST_TIMEOUT_MS"),
     ],
 )
 def test_a_cold_feed_request_answers_before_the_app_gives_up(budget, timeout):

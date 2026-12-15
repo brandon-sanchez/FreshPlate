@@ -22,7 +22,12 @@ from app.ai.agents.nodes import (
     GENERATION_DOCS_CEILING,
     RecipeRetrieverPort,
 )
-from app.ai.agents.photos import RecipePhotoSource, photograph
+from app.ai.agents.photos import (
+    STORE_RESERVE_SECONDS,
+    RecipePhotoSource,
+    photograph,
+)
+from app.ai.agents.recipe_steps import write_recipe_steps
 from app.ai.agents.state import RecipeState, RecipeSteering
 from app.ai.eval.scorers import ingredient_coverage_percent
 from app.ai.llm.errors import AI_UNAVAILABLE, ProviderError
@@ -47,6 +52,7 @@ from app.models.recipes import (
     RecipeFeedRestoreData,
     RecipeFeedRestoreResponse,
     RecipeFeedSessionRequest,
+    RecipeStepsResponse,
     RecipeSuggestion,
 )
 from app.services.food_lines import (
@@ -135,8 +141,11 @@ async def post_recipe_feed_session(
     the basics on the session for later refills. The response holds only
     the batch's first ``BATCH_PHOTO_LIMIT`` recipes, each with its photo,
     which the pipeline generates and charges to the caller as soon as the
-    recipe passes its review. The rest of the batch is stored without photos
-    for the next page request. A missing photo never fails the request; its
+    recipe passes its review. The request waits for those recipes' steps, so
+    each has a ``steps_status`` of ``ready``, or ``failed`` when its steps
+    could not be written. The rest of the batch is stored without photos,
+    and with steps only if they were already written, for the next page
+    request. A missing photo never fails the request; its
     card carries a placeholder result. Responds 503
     ``RECIPE_FEED_UNAVAILABLE`` when they can't be read or the session can't
     be stored, and 503 ``AI_UNAVAILABLE`` when generation fails or the
@@ -237,7 +246,8 @@ async def get_latest_recipe_feed_session(
     """Return the caller's newest unexpired feed session with its stored cards.
 
     Lets an app that restarted show the feed it already paid for. Only reads:
-    it never generates recipes or photos and never refills the pool. The page
+    it never generates recipes, steps or photos and never refills the pool.
+    Each card reports its ``steps_status`` as stored. The page
     ends before the first stored card with no photo yet, so the next page
     request makes that card's photo the way a fresh feed would. Responds with
     ``data`` set to None when the caller has no live session, and 503
@@ -293,7 +303,10 @@ async def post_recipe_feed_page(
 
     A page returns the stored candidates from the cursor and generates the
     photo of any that has none, charged to the caller, before returning it,
-    so every card arrives with its photo. Only a cursor at the end of the
+    so every card arrives with its photo. Beside the photos it writes and
+    stores the steps of any stored card whose ``steps_status`` is
+    ``pending``; a card whose steps did not finish in time stays
+    ``pending``. Only a cursor at the end of the
     stored pool refills it: the request generates a batch, as the first
     session does, and returns the leading cards that have photos. When
     another request generated that batch, those are the cards whose photos
@@ -360,14 +373,17 @@ async def post_recipe_feed_page(
         if refilled:
             recipes = _photographed(recipes, photos, images)
         else:
-            photos = {
-                **photos,
-                **await photograph(
+            made, recipes = await asyncio.gather(
+                photograph(
                     photo_source,
                     _without_photos(recipes, photos, images),
                     deadline=deadline,
                 ),
-            }
+                _with_pending_steps_written(
+                    recipes, session, store, provider, deadline
+                ),
+            )
+            photos = {**photos, **made}
         cards = await _feed_cards(recipes, photos, images, _user_id, deadline)
     except asyncio.CancelledError:
         raise
@@ -381,6 +397,127 @@ async def post_recipe_feed_page(
         raise _feed_unavailable() from exc
 
     return _feed_response(session, cards, cursor=cursor)
+
+
+@router.post(
+    "/sessions/{session_id}/recipes/{recipe_id}/steps",
+    response_model=RecipeStepsResponse,
+)
+async def post_recipe_steps(
+    session_id: UUID,
+    recipe_id: UUID,
+    _user_id: CurrentUserId,
+    store: RecipeFeedStore = Depends(get_recipe_feed_store),
+    provider: LLMProvider = Depends(get_recipe_provider),
+) -> RecipeStepsResponse:
+    """Write the steps of one stored feed recipe and return the recipe.
+
+    A recipe whose steps are ready comes back as stored, with no model
+    call, so the request is safe to repeat. Otherwise the steps are written
+    and checked (see ``write_recipe_steps``) and the outcome is stored; when
+    two requests race, both return the first ready recipe stored.
+
+    - 200: the recipe, with ``steps_status`` ``ready``, ``failed`` when the
+      steps could not be written, or ``pending`` when time ran out before
+      the attempt started. Ask again for a failed or pending recipe.
+    - 404 ``RECIPE_FEED_NOT_FOUND``: the session is another user's, expired
+      or unknown.
+    - 404 ``RECIPE_NOT_FOUND``: the session holds no such recipe.
+    - 503 ``RECIPE_FEED_UNAVAILABLE``: the store can't be reached.
+    """
+    deadline = PipelineDeadline.from_now(settings.recipe_steps_budget_seconds)
+    try:
+        session = await _within_recipe_deadline(
+            deadline, lambda: store.get_session(_user_id, session_id)
+        )
+        if session is None:
+            raise _feed_not_found()
+        stored = await _within_recipe_deadline(
+            deadline,
+            lambda: store.list_candidates(
+                _user_id,
+                session_id,
+                start_position=0,
+                limit=session.candidate_count,
+            ),
+        )
+        recipe = next((r for r in stored if r.recipe_id == recipe_id), None)
+        if recipe is None:
+            raise _recipe_not_found()
+        written = await _write_and_store_steps(
+            recipe, session, store, provider, deadline
+        )
+        if written is None:
+            raise _recipe_not_found()
+    except (RecipeFeedStoreError, TimeoutError) as exc:
+        logger.warning("Recipe steps store failure: %s", exc)
+        raise _feed_unavailable() from exc
+    return RecipeStepsResponse(data=written)
+
+
+async def _write_and_store_steps(
+    recipe: RecipeSuggestion,
+    session: RecipeFeedSession,
+    store: RecipeFeedStore,
+    provider: LLMProvider,
+    deadline: PipelineDeadline,
+) -> RecipeSuggestion | None:
+    """Return ``recipe`` as stored after one attempt to write its steps.
+
+    The attempt ends ``STORE_RESERVE_SECONDS`` before ``deadline``, which
+    leaves the request time to store the outcome. When no attempt ran,
+    because the recipe is ready or no time was left, the recipe is returned
+    without a store call.
+
+    Returns:
+        The stored recipe, or None when the session no longer holds it.
+
+    Raises:
+        RecipeFeedStoreError: When the outcome can't be stored.
+        TimeoutError: When ``deadline`` passes before it is stored.
+    """
+    written = await write_recipe_steps(
+        recipe,
+        provider,
+        basics=session.kitchen_basics,
+        preferences=session.preferences,
+        deadline=deadline.ending_before(STORE_RESERVE_SECONDS),
+    )
+    if written is recipe:
+        return recipe
+    return await _within_recipe_deadline(
+        deadline,
+        lambda: store.set_recipe_steps(session.user_id, session.id, written),
+    )
+
+
+async def _with_pending_steps_written(
+    recipes: Sequence[RecipeSuggestion],
+    session: RecipeFeedSession,
+    store: RecipeFeedStore,
+    provider: LLMProvider,
+    deadline: PipelineDeadline,
+) -> list[RecipeSuggestion]:
+    """Return ``recipes`` with the steps of each pending one written and stored.
+
+    A recipe whose steps failed earlier is left failed: only a request for
+    that recipe's steps tries again. A recipe whose outcome can't be stored
+    comes back as it was, so the stored pool and the page never disagree.
+    """
+
+    async def with_steps(recipe: RecipeSuggestion) -> RecipeSuggestion:
+        if recipe.steps_status != "pending":
+            return recipe
+        try:
+            stored = await _write_and_store_steps(
+                recipe, session, store, provider, deadline
+            )
+        except (RecipeFeedStoreError, TimeoutError) as exc:
+            logger.warning("Recipe steps could not be stored: %s", exc)
+            return recipe
+        return stored or recipe
+
+    return list(await asyncio.gather(*(with_steps(recipe) for recipe in recipes)))
 
 
 class _RefillOutcome(NamedTuple):
@@ -831,6 +968,16 @@ def _feed_unavailable() -> HTTPException:
         detail={
             "error": "Recipe feed unavailable",
             "code": "RECIPE_FEED_UNAVAILABLE",
+        },
+    )
+
+
+def _recipe_not_found() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail={
+            "error": "Recipe not found in this feed session",
+            "code": "RECIPE_NOT_FOUND",
         },
     )
 

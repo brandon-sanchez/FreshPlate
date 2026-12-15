@@ -102,9 +102,8 @@ class SlowZeroValidProvider:
         await asyncio.sleep(self._delay_seconds)
         rejected = {
             "title": "Untracked chicken",
-            "cook_time_minutes": 30,
+            "total_minutes": 30,
             "servings": 2,
-            "steps": ["Cook."],
             "ingredients": [
                 {
                     "name": "Chicken breast",

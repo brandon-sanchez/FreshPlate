@@ -10,8 +10,7 @@ from typing import Any
 import pytest
 
 from app.ai.agents.graph import build_recipe_generation_graph, build_recipe_graph
-from app.ai.agents.meal_quality import MealCheck
-from app.ai.agents.models import Recipe
+from app.ai.agents.models import Recipe, RecipeCardResponse
 from app.ai.agents.nodes import MEAL_REVIEW_RESERVE_SECONDS, analyze_inventory
 from app.ai.agents.photos import PHOTO_RESERVE_SECONDS, photograph
 from app.ai.llm.providers import GEMINI_MIN_DEADLINE_SECONDS
@@ -52,8 +51,6 @@ def _recipe(title: str, *, grounded: bool = True) -> dict[str, Any]:
         ],
         "steps": ["Cook the tomatoes."],
     }
-
-
 
 
 class Clock:
@@ -291,7 +288,7 @@ class _Retriever:
 
 
 class SlowCallsProvider:
-    """Answers from a queue, holding each generation call for its delay."""
+    """Answers from a queue, holding each card call for its delay."""
 
     def __init__(self, responses: list[Any], delays: list[float]) -> None:
         self._inner = MealFakeProvider(responses)
@@ -299,7 +296,7 @@ class SlowCallsProvider:
         self.generation_calls = 0
 
     async def generate(self, prompt: str, **kwargs: Any) -> Any:
-        if kwargs["response_model"] is MealCheck:
+        if not issubclass(kwargs["response_model"], RecipeCardResponse):
             return await self._inner.generate(prompt, **kwargs)
         delay = self._delays[self.generation_calls]
         self.generation_calls += 1

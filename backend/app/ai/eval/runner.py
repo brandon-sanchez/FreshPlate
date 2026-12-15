@@ -164,10 +164,6 @@ async def run_pipeline(case: EvalCase, setup: EvalSetup) -> PipelineOutput:
         retry_only_when_no_valid=RECIPE_FEED_INITIAL_RETRY_ONLY_WHEN_EMPTY,
         retrieval_limit=RECIPE_FEED_RETRIEVAL_POOL_LIMIT,
     )
-    # Mirrors post_recipe_feed_session: the request deadline bounds the whole
-    # run, and the recipe steps stop PHOTO_RESERVE_SECONDS earlier, as the
-    # feed's graph does to leave its photo step time. A step that is still
-    # running then drops only its own recipe.
     request_deadline = PipelineDeadline.from_now(
         settings.recipe_feed_initial_budget_seconds
     )

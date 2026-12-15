@@ -107,7 +107,13 @@ def _metadata(mode: EvalMode, cases: Sequence[EvalCase]) -> dict[str, str | int]
         "dataset": dataset_name(cases),
         **{
             f"{name}_prompt_version": load_prompt(name).version
-            for name in ("generate_recipes", "assess_meals", "judge_recipe")
+            for name in (
+                "generate_recipes",
+                "assess_meals",
+                "write_recipe_steps",
+                "assess_recipe_steps",
+                "judge_recipe",
+            )
         },
     }
 

@@ -74,6 +74,9 @@ export type RecipeStep = {
   uses?: string[];
 };
 
+/** Whether a recipe's method is written; see `RecipeSuggestion.steps_status`. */
+export type RecipeStepsStatus = "pending" | "ready" | "failed";
+
 /** A generated recipe as the feed, saved recipes and the cook flow carry it. */
 export type RecipeSuggestion = {
   recipe_id: string;
@@ -96,6 +99,16 @@ export type RecipeSuggestion = {
    * strings. Read it through `readRecipeSteps` in `lib/recipe-format`.
    */
   steps: (RecipeStep | string)[];
+  /**
+   * Whether the method is written. Missing means `ready`.
+   * - `ready`: `steps` holds the method.
+   * - `pending`: the backend has not written the steps; `steps` is empty.
+   * - `failed`: the backend could not write the steps; `steps` is empty.
+   *
+   * `requestRecipeSteps` in `lib/recipe-feed-api` asks for a pending or
+   * failed feed recipe's steps.
+   */
+  steps_status?: RecipeStepsStatus;
   match_percent: number;
   saves_expiring: string[];
 };

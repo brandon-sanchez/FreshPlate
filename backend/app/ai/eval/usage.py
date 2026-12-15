@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from statistics import median
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -25,6 +26,9 @@ class ModelUsage(BaseModel):
             zero.
         prompt_tokens, output_tokens, thinking_tokens: Token totals as
             Gemini reported them. Thinking tokens bill at the output rate.
+        median_seconds: The median time Gemini took to answer the calls
+            that succeeded, or None when none succeeded. A retried call
+            counts once per attempt, as ``GeminiProvider`` logs it.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -35,6 +39,7 @@ class ModelUsage(BaseModel):
     prompt_tokens: int
     output_tokens: int
     thinking_tokens: int
+    median_seconds: float | None
 
 
 class _CallRecorder(logging.Handler):
@@ -72,24 +77,20 @@ def recorded_gemini_calls() -> Iterator[list[Mapping[str, Any]]]:
 
 def summarize_calls(calls: Sequence[Mapping[str, Any]]) -> list[ModelUsage]:
     """Return one usage row per response model, sorted by name."""
-    rows: dict[str, ModelUsage] = {}
+    by_model: dict[str, list[Mapping[str, Any]]] = {}
     for call in calls:
-        name = str(call["response_model"])
-        row = rows.get(name) or ModelUsage(
-            response_model=name,
-            calls=0,
-            failed_calls=0,
-            prompt_tokens=0,
-            output_tokens=0,
-            thinking_tokens=0,
-        )
-        rows[name] = row.model_copy(
-            update={
-                "calls": row.calls + 1,
-                "failed_calls": row.failed_calls + (call["outcome"] != "ok"),
-                "prompt_tokens": row.prompt_tokens + call["prompt_tokens"],
-                "output_tokens": row.output_tokens + call["output_tokens"],
-                "thinking_tokens": row.thinking_tokens + call["thinking_tokens"],
-            }
-        )
-    return [rows[name] for name in sorted(rows)]
+        by_model.setdefault(str(call["response_model"]), []).append(call)
+    return [_usage(name, by_model[name]) for name in sorted(by_model)]
+
+
+def _usage(response_model: str, calls: Sequence[Mapping[str, Any]]) -> ModelUsage:
+    answered = [call["latency_ms"] / 1000 for call in calls if call["outcome"] == "ok"]
+    return ModelUsage(
+        response_model=response_model,
+        calls=len(calls),
+        failed_calls=len(calls) - len(answered),
+        prompt_tokens=sum(call["prompt_tokens"] for call in calls),
+        output_tokens=sum(call["output_tokens"] for call in calls),
+        thinking_tokens=sum(call["thinking_tokens"] for call in calls),
+        median_seconds=round(median(answered), 1) if answered else None,
+    )

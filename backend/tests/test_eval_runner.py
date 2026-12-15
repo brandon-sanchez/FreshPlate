@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from app.ai.agents.meal_quality import MealCheck
-from app.ai.agents.models import RecipeGenerationResponse
+from app.ai.agents.models import RecipeCardResponse
 from app.ai.agents.photos import PHOTO_RESERVE_SECONDS
 from app.ai.eval.cases import load_cases
 from app.ai.eval.judge import JudgeResult
@@ -29,7 +29,7 @@ class ScriptedModel:
         self.calls.append(response_model)
         if response_model is JudgeResult:
             override = self._judge
-        elif issubclass(response_model, RecipeGenerationResponse):
+        elif issubclass(response_model, RecipeCardResponse):
             override = self._generation
         else:
             override = None
@@ -86,9 +86,7 @@ async def test_each_case_runs_the_first_feed_page_batch_of_five():
 
     await evaluate_one(model)
 
-    generation_calls = [
-        c for c in model.calls if issubclass(c, RecipeGenerationResponse)
-    ]
+    generation_calls = [c for c in model.calls if issubclass(c, RecipeCardResponse)]
     assert len(generation_calls) == 5
 
 
@@ -166,7 +164,7 @@ class SlowReviewModel:
         answer = await self._offline.generate(
             prompt, response_model=response_model, deadline=deadline, **kwargs
         )
-        if issubclass(response_model, RecipeGenerationResponse):
+        if issubclass(response_model, RecipeCardResponse):
             self._dishes += 1
             [recipe] = answer.recipes
             title = f"Dish number {self._dishes}"

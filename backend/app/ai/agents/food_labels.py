@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import TypeVar
 
 from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.models import Recipe
+
+_R = TypeVar("_R", bound=Recipe)
 
 
 class FoodLabels:
@@ -44,7 +47,7 @@ class FoodLabels:
         """Return the label of ``name``, one of the request's kitchen basics."""
         return self._label_by_basic[name]
 
-    def resolve(self, recipe: Recipe) -> Recipe:
+    def resolve(self, recipe: _R) -> _R:
         """Return ``recipe`` with each of the request's labels resolved.
 
         A food label becomes the food's id. A basic's label becomes a null

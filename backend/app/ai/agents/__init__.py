@@ -4,7 +4,7 @@ from app.ai.agents.graph import build_recipe_graph
 from app.ai.agents.limits import DEFAULT_BATCH_CEILING, MAX_BATCH_CEILING
 from app.ai.agents.models import (
     Recipe,
-    RecipeGenerationResponse,
+    RecipeCardResponse,
     RecipeIngredient,
 )
 from app.ai.agents.nodes import (
@@ -34,7 +34,7 @@ __all__ = [
     "MAX_BATCH_CEILING",
     "QualityResult",
     "Recipe",
-    "RecipeGenerationResponse",
+    "RecipeCardResponse",
     "RecipeIngredient",
     "RecipeState",
     "RecipeRetrieverPort",

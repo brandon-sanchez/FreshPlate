@@ -94,7 +94,6 @@ def _recipe(title: str) -> dict[str, Any]:
                 "unit": "g",
             }
         ],
-        "steps": ["Cook the rice."],
     }
 
 
@@ -249,13 +248,13 @@ async def test_a_refill_batch_gets_different_directions() -> None:
 
 
 def _valid(title: str) -> Recipe:
-    return Recipe.model_validate(_recipe(title))
+    return Recipe.model_validate({**_recipe(title), "steps_status": "pending"})
 
 
 def _ungrounded(title: str) -> Recipe:
     recipe = _recipe(title)
     recipe["ingredients"][0]["inventory_item_id"] = "not-in-the-kitchen"
-    return Recipe.model_validate(recipe)
+    return Recipe.model_validate({**recipe, "steps_status": "pending"})
 
 
 def test_the_quality_check_keeps_one_recipe_per_dish() -> None:

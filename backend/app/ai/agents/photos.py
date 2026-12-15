@@ -21,10 +21,10 @@ PHOTO_RESERVE_SECONDS = 15.0
 # returns them makes their photos, because work left running after a
 # response stops when AWS Lambda freezes the instance.
 BATCH_PHOTO_LIMIT = 3
-# Time a batch's photos leave before the request deadline, so a refill can
-# still finalize its batch and read the page back: two feed store calls and
-# a second of margin.
-_STORE_RESERVE_SECONDS = 2 * settings.recipe_feed_store_timeout_seconds + 1.0
+# Time a batch's photos and steps leave before the request deadline, so a
+# refill can still finalize its batch and read the page back: two feed store
+# calls and a second of margin.
+STORE_RESERVE_SECONDS = 2 * settings.recipe_feed_store_timeout_seconds + 1.0
 # A photo given less time than this would likely time out after it was
 # billed, and a billed timeout uses up one of the dish's few attempts. Below
 # it no photo starts, and the recipe ships with its placeholder.
@@ -59,7 +59,7 @@ class BatchPhotos:
     A recipe gets no photo when its title is in `exclude_titles`, since the
     feed drops it, or when it repeats the dish of a recipe kept before it,
     since `drop_near_duplicate_titles` drops it. Photos must be stored
-    `_STORE_RESERVE_SECONDS` before the request deadline.
+    `STORE_RESERVE_SECONDS` before the request deadline.
 
     Attributes:
         done: Set once `BATCH_PHOTO_LIMIT` photos have finished. Never set
@@ -82,7 +82,7 @@ class BatchPhotos:
         """
         self._source = source
         self._excluded = {title_key(title) for title in exclude_titles}
-        self._deadline = deadline.ending_before(_STORE_RESERVE_SECONDS)
+        self._deadline = deadline.ending_before(STORE_RESERVE_SECONDS)
         self._kept: list[Recipe] = []
         self._photos: dict[str, asyncio.Task[ImageResult]] = {}
         self.done = asyncio.Event()

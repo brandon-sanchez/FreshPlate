@@ -101,7 +101,7 @@ The live evals call Gemini for every recipe, meal review, and judge call. Gemini
 	venv/bin/python -m scripts.run_evals --live --experiment judge-prompt-v1
 	```
 
-Each case makes five generation calls and one meal review for each recipe that passes the code checks. When no recipe passes, the case makes one more round of rewrites and reviews. The case then makes one judge call per returned recipe. The scorecard's Gemini usage block shows the calls and tokens the run used.
+Each case makes five card calls and one meal review for each card that passes the code checks. When no card passes, the case makes one more round of rewrites and reviews. Each kept card then gets a steps call and a steps review, and rejected steps are rewritten once. The case then makes one judge call per returned recipe. The scorecard's Gemini usage block shows the calls and tokens the run used.
 
 ### Runner options
 
@@ -159,7 +159,7 @@ The recipe metrics average every recipe the pipeline returned, across all cases,
 
 Each case row gives the recipes returned, the case's mean preference alignment (`Pref`), its total quantity violations (`Qty`), and its pipeline seconds (`Sec`). The notes name the preferences that any recipe missed and the case's repeated pairings, or the error when the pipeline failed.
 
-The Gemini usage block has one line per response model. `RecipeBatchOf1` lines are generation calls, `MealCheck` lines are in-flow meal reviews, and `JudgeResult` lines are judge calls. Each line gives the call count, the failed calls, and the input, output, and thinking tokens. Gemini bills thinking tokens at the output rate. Retrieval also embeds one query per case, and the usage block doesn't count those calls.
+The Gemini usage block has one line per response model. `RecipeCardBatchOf1` lines are card calls, `MealCheck` lines are in-flow meal reviews, `RecipeSteps` lines are steps calls, `StepsCheck` lines are in-flow steps reviews, and `JudgeResult` lines are judge calls. Each line gives the call count, the failed calls, the input, output, and thinking tokens, and the median time of the calls that answered. Gemini bills thinking tokens at the output rate. Retrieval also embeds one query per case, and the usage block doesn't count those calls.
 
 ### Read the experiment in LangSmith
 
@@ -176,4 +176,4 @@ Each case is one trace. Its root run, `recipe_pipeline`, holds the graph's `anal
 | `quantity_violations` | The number of violations across the case's recipes. The comment lists them. |
 | `judge_failures` | The number of recipes the judge couldn't grade, present only when there are any. |
 
-The experiment's metadata records the mode, the model, the batch size, the LangSmith dataset name, and the versions of the `generate_recipes`, `assess_meals`, and `judge_recipe` prompts.
+The experiment's metadata records the mode, the model, the batch size, the LangSmith dataset name, and the versions of the `generate_recipes`, `assess_meals`, `write_recipe_steps`, `assess_recipe_steps`, and `judge_recipe` prompts.

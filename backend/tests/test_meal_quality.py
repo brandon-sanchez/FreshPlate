@@ -35,7 +35,6 @@ CHECKLIST_ANSWERS = {
     "eligible": {},
     "wrong_dish": {"is_requested_dish": False},
     "thin_portions": {"realistic_portions": False},
-    "incoherent": {"coherent_method": False},
     "unsupported_ingredient": {"unlisted_foods": ["cod"]},
 }
 RETRY_MARKER = "\n\nQuality feedback from the previous attempt:\n"
@@ -209,7 +208,7 @@ async def test_a_rejected_recipe_is_rewritten_alone_under_one_deadline(refill):
         for call in generations
     )
     assert result["metadata"]["trace_key"] == "keep"
-    assert result["metadata"]["assessment_prompt_version"] == 6
+    assert result["metadata"]["assessment_prompt_version"] == 7
 
 
 @pytest.mark.asyncio
@@ -429,7 +428,6 @@ async def test_a_full_portion_goes_on_to_the_judge():
     [
         ("wrong_dish", "wrong_dish"),
         ("thin_portions", "insufficient"),
-        ("incoherent", "incoherent"),
         ("unsupported_ingredient", "unsupported_ingredient"),
     ],
 )

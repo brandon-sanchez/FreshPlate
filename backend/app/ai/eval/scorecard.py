@@ -177,10 +177,15 @@ class Scorecard(BaseModel):
         lines += [
             f"  {row.response_model}: {row.calls} calls ({row.failed_calls} failed), "
             f"{row.prompt_tokens} input, {row.output_tokens} output, "
-            f"{row.thinking_tokens} thinking tokens"
+            f"{row.thinking_tokens} thinking tokens, "
+            f"median {_seconds(row.median_seconds)}"
             for row in self.usage
         ]
         return "\n".join(lines)
+
+
+def _seconds(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1f} s"
 
 
 def case_row(result: CaseResult) -> CaseRow:

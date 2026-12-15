@@ -22,7 +22,7 @@ const FRACTIONS: [number, string][] = [
   [3 / 4, "¾"],
   [1, ""],
 ];
-// Mirrors _COPIED_STEP_PREFIX in backend/app/ai/agents/nodes.py, which
+// Mirrors _COPIED_STEP_PREFIX in backend/app/ai/agents/recipe_steps.py, which
 // tidies generated recipes. This copy tidies string-step recipes.
 const COPIED_STEP_PREFIX = /^\s*(?:step\s*\d+\s*[:.)\-–—]?|\d+\s*[:.)])\s*/i;
 

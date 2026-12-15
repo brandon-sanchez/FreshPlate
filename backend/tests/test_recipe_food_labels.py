@@ -83,10 +83,6 @@ def _recipe(rice: str, spinach: str) -> dict[str, Any]:
                 "unit": "g",
             },
         ],
-        "steps": [
-            {"instruction": "Cook the rice.", "uses": [rice]},
-            {"instruction": "Wilt in the spinach.", "uses": [spinach, rice]},
-        ],
     }
 
 
@@ -113,10 +109,7 @@ async def test_generated_recipes_name_foods_by_their_real_ids() -> None:
         RICE_ID,
         SPINACH_ID,
     ]
-    assert [step.uses for step in recipe.steps] == [
-        [RICE_ID],
-        [SPINACH_ID, RICE_ID],
-    ]
+    assert recipe.steps_status == "pending"
     assert check_quality({**_state(), **result})["quality_feedback"] is None
 
 
@@ -157,8 +150,7 @@ async def test_valid_recipes_hold_only_real_food_ids() -> None:
     valid = check_quality({**_state(), **result})["valid_recipes"]
     assert len(valid) == 1  # The three calls wrote the same dish.
     named = {item.inventory_item_id for recipe in valid for item in recipe.ingredients}
-    used = {food for recipe in valid for step in recipe.steps for food in step.uses}
-    assert named | used == {RICE_ID, SPINACH_ID}
+    assert named == {RICE_ID, SPINACH_ID}
 
 
 class SaltingProvider:
@@ -176,7 +168,6 @@ class SaltingProvider:
                 "unit": "tsp",
             }
         )
-        recipe["steps"][1]["uses"].append(salt)
         return kwargs["response_model"].model_validate({"recipes": [recipe]})
 
 
@@ -189,5 +180,4 @@ async def test_a_basic_label_keeps_the_models_name_with_no_food_id() -> None:
     [recipe] = result["generated_recipes"]
     salt = recipe.ingredients[-1]
     assert (salt.name, salt.inventory_item_id) == ("Flaky sea salt", None)
-    assert recipe.steps[1].uses == [SPINACH_ID, RICE_ID]
     assert check_quality({**state, **result})["quality_feedback"] is None
