@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { radius } from "@/constants/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const REDUCED_PRESSED_OPACITY = 0.6;
@@ -145,5 +146,5 @@ export function RecipeActivity({ reducedMotion }: { reducedMotion: boolean }) {
 
 const styles = StyleSheet.create({
   dots: { flexDirection: "row", alignItems: "center", gap: 5, height: 20 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  dot: { width: 5, height: 5, borderRadius: radius.pill },
 });

@@ -41,6 +41,7 @@ import {
   toggleSwitch,
 } from "@/lib/inventoryFilters";
 import { MENU_CLOSE_MS, MENU_SPRING } from "@/lib/motion";
+import { fontSize, radius } from "@/constants/theme";
 
 const MENU_WIDTH = 284;
 const OPEN_FADE_MS = 120;
@@ -132,7 +133,7 @@ export default function SortFilterMenu({
               left: frame.left,
               width: frame.width,
               maxHeight: frame.maxHeight,
-              borderRadius: 14,
+              borderRadius: radius.md,
               backgroundColor: colors.surface,
               boxShadow: palette.menuShadow,
               transformOrigin: [frame.originX, 0, 0],
@@ -279,7 +280,7 @@ function MenuFooter({
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 13,
+            fontSize: fontSize.label,
             color: colors.accent,
           }}
         >
@@ -292,7 +293,7 @@ function MenuFooter({
         style={{
           height: 34,
           paddingHorizontal: 16,
-          borderRadius: 10,
+          borderRadius: radius.sm,
           justifyContent: "center",
           backgroundColor: colors.accent,
         }}
@@ -300,7 +301,7 @@ function MenuFooter({
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 13,
+            fontSize: fontSize.label,
             color: colors.accentInk,
           }}
         >

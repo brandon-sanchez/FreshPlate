@@ -44,6 +44,7 @@ import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import { RecipeScreenHeader } from "@/components/recipe-screen-header";
 import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
@@ -261,7 +262,7 @@ export default function RecipesScreen() {
               style={{
                 width: 56,
                 height: 56,
-                borderRadius: 28,
+                borderRadius: radius.pill,
                 backgroundColor: colors.accentSoft,
                 alignItems: "center",
                 justifyContent: "center",
@@ -441,14 +442,14 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 20,
   },
-  kitchenLabelText: { fontSize: 12, lineHeight: 18 },
+  kitchenLabelText: { fontSize: fontSize.caption, lineHeight: 18 },
   promptTitle: {
-    fontSize: 40,
-    lineHeight: 46,
+    fontSize: fontSize.display,
+    lineHeight: lineHeight.display,
     letterSpacing: -1.2,
   },
   promptText: {
-    fontSize: 15,
+    fontSize: fontSize.body,
     lineHeight: 23,
     marginTop: 14,
     maxWidth: 290,
@@ -458,34 +459,34 @@ const styles = StyleSheet.create({
     marginTop: 4,
     gap: 12,
   },
-  composerLabel: { fontSize: 13, lineHeight: 20, marginLeft: 2 },
+  composerLabel: { fontSize: fontSize.label, lineHeight: 20, marginLeft: 2 },
   primaryAction: {
     marginTop: 8,
   },
   secondaryAction: {
     minHeight: 50,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   secondaryActionText: {
-    fontSize: 14,
+    fontSize: fontSize.callout,
   },
-  tabs: { flexDirection: "row", marginHorizontal: 24, padding: 4, borderRadius: 14, marginBottom: 18 },
-  tab: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  tabText: { fontSize: 13 },
+  tabs: { flexDirection: "row", marginHorizontal: 24, padding: 4, borderRadius: radius.md, marginBottom: 18 },
+  tab: { flex: 1, minHeight: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  tabText: { fontSize: fontSize.label },
 });
 
 function SavedRecipeRow({ recipe, cookedCount, photoEnabled, onRemove, disabled, onOpen }: { recipe: RecipeSuggestion; cookedCount: number; photoEnabled: boolean; onRemove: () => void; disabled: boolean; onOpen: () => void }) {
   const { colors, fonts } = useTheme();
-  return <RecipePressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border, flexDirection: "row" }}>
-    <RecipePhoto recipeId={recipe.recipe_id} title={recipe.title} variant="thumbnail" enabled={photoEnabled} style={{ width: 110, height: 110, borderRadius: 12 }} />
+  return <RecipePressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border, flexDirection: "row" }}>
+    <RecipePhoto recipeId={recipe.recipe_id} title={recipe.title} variant="thumbnail" enabled={photoEnabled} style={{ width: 110, height: 110, borderRadius: radius.md }} />
     <View style={{ flex: 1, gap: 8 }}>
-    <View style={{ flexDirection: "row", alignItems: "center" }}><Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 20 }}>{recipe.title}</Text><RecipePressable onPress={onRemove} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Remove ${recipe.title} from saved recipes`} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><FontAwesome name="bookmark" size={20} color={colors.accent} /></RecipePressable></View>
-    <Text style={{ color: colors.textMuted, fontFamily: fonts.body, fontSize: 13 }}>{recipe.servings} servings · {recipe.cook_time_minutes} min</Text>
-    <Text style={{ color: colors.accent, fontFamily: fonts.bodyStrong, fontSize: 12 }}>{cookedLabel(cookedCount) ?? "Household cookbook"}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center" }}><Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: fontSize.title }}>{recipe.title}</Text><RecipePressable onPress={onRemove} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Remove ${recipe.title} from saved recipes`} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><FontAwesome name="bookmark" size={20} color={colors.accent} /></RecipePressable></View>
+    <Text style={{ color: colors.textMuted, fontFamily: fonts.body, fontSize: fontSize.label }}>{recipe.servings} servings · {recipe.cook_time_minutes} min</Text>
+    <Text style={{ color: colors.accent, fontFamily: fonts.bodyStrong, fontSize: fontSize.caption }}>{cookedLabel(cookedCount) ?? "Household cookbook"}</Text>
     </View>
   </RecipePressable>;
 }
@@ -504,6 +505,6 @@ function SavedRecipesContent({ saved, cookCounts, onOpen }: { saved: ReturnType<
   const seenRows = useSeenKeys<SavedRecipe>((entry) => entry.recipe_id);
   if (saved.isPending) return <LoadingState label="Loading your cookbook..." />;
   if (saved.isError) return <ErrorState onRetry={() => saved.refetch()} />;
-  if (!saved.data?.length) return <EmptyState icon={<View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}><Feather name="bookmark" size={24} color={colors.accent} /></View>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
+  if (!saved.data?.length) return <EmptyState icon={<View style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}><Feather name="bookmark" size={24} color={colors.accent} /></View>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
   return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} cookedCount={cookCounts?.get(entry.recipe_id) ?? 0} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
 }

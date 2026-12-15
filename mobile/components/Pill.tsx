@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 
 type PillProps = {
@@ -25,13 +26,13 @@ export default function Pill({
       style={{
         paddingHorizontal: 10,
         paddingVertical: 4,
-        borderRadius: 100,
+        borderRadius: radius.pill,
         borderWidth: 1,
         borderColor: border,
         backgroundColor: background,
       }}
     >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 11.5, color, letterSpacing: -0.1 }}>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption, color, letterSpacing: -0.1 }}>
         {label}
       </Text>
     </View>

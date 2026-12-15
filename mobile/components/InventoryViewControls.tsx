@@ -37,6 +37,7 @@ import {
   type InventoryFilters,
 } from "@/lib/inventoryFilters";
 import { MENU_SPRING, REDUCED_FADE_MS } from "@/lib/motion";
+import { fontSize, radius } from "@/constants/theme";
 
 const BUTTON_SIZE = 45;
 const BADGE_IN = ZoomIn.springify()
@@ -162,7 +163,7 @@ export default function InventoryViewControls({
               numberOfLines={1}
               style={{
                 fontFamily: fonts.body,
-                fontSize: 12.5,
+                fontSize: fontSize.caption,
                 color: colors.textMuted,
               }}
             >
@@ -182,7 +183,7 @@ export default function InventoryViewControls({
               <Text
                 style={{
                   fontFamily: fonts.bodyStrong,
-                  fontSize: 13,
+                  fontSize: fontSize.label,
                   color: colors.accent,
                 }}
               >
@@ -247,7 +248,7 @@ function FilterButton({
           {
             width: BUTTON_SIZE,
             height: BUTTON_SIZE,
-            borderRadius: 12,
+            borderRadius: radius.md,
             alignItems: "center",
             justifyContent: "center",
           },
@@ -272,7 +273,7 @@ function FilterButton({
             minWidth: 18,
             height: 18,
             paddingHorizontal: 5,
-            borderRadius: 9,
+            borderRadius: radius.pill,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: colors.crit,
@@ -282,7 +283,7 @@ function FilterButton({
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 11,
+              fontSize: fontSize.caption,
               color: "#FFFFFF",
               fontVariant: ["tabular-nums"],
             }}

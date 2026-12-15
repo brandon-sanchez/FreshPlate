@@ -11,6 +11,7 @@ import {
   useKitchenBasics,
   useRemoveKitchenBasic,
 } from "@/hooks/useKitchenBasics";
+import { fontSize, radius } from "@/constants/theme";
 
 type KitchenBasicsEditorProps = {
   /** Called when the add field gains focus. */
@@ -54,7 +55,7 @@ export default function KitchenBasicsEditor({
       style={{
         marginTop: 10,
         fontFamily: fonts.body,
-        fontSize: 11.5,
+        fontSize: fontSize.caption,
         color: colors.textSubtle,
       }}
     >
@@ -77,14 +78,14 @@ export default function KitchenBasicsEditor({
               paddingLeft: 12,
               paddingRight: 6,
               paddingVertical: 6,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               backgroundColor: colors.accentSoft,
             }}
           >
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 12,
+                fontSize: fontSize.caption,
                 color: colors.accent,
                 letterSpacing: -0.1,
               }}
@@ -130,12 +131,12 @@ export default function KitchenBasicsEditor({
               flex: 1,
               paddingHorizontal: 14,
               paddingVertical: 8,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               borderWidth: 1,
               borderColor: colors.border,
               backgroundColor: colors.surfaceAlt,
               fontFamily: fonts.body,
-              fontSize: 13,
+              fontSize: fontSize.label,
               color: colors.text,
             }}
           />
@@ -147,7 +148,7 @@ export default function KitchenBasicsEditor({
             style={({ pressed }) => ({
               paddingHorizontal: 14,
               paddingVertical: 8,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               backgroundColor: colors.accent,
               opacity: !draft.trim() ? 0.4 : pressed ? 0.7 : 1,
             })}
@@ -155,7 +156,7 @@ export default function KitchenBasicsEditor({
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 12.5,
+                fontSize: fontSize.caption,
                 color: colors.accentInk,
               }}
             >
