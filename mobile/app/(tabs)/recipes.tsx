@@ -40,7 +40,7 @@ import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import { RecipeScreenHeader } from "@/components/recipe-screen-header";
 import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   promptCard: {
-    marginHorizontal: 24,
+    marginHorizontal: spacing.lg,
     marginTop: 16,
     paddingTop: 24,
     paddingBottom: 32,
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     maxWidth: 290,
   },
   buttonStack: {
-    marginHorizontal: 24,
+    marginHorizontal: spacing.lg,
     marginTop: 4,
     gap: 12,
   },
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
   secondaryActionText: {
     fontSize: fontSize.callout,
   },
-  tabs: { flexDirection: "row", marginHorizontal: 24, padding: 4, borderRadius: radius.md, marginBottom: 18 },
+  tabs: { flexDirection: "row", marginHorizontal: spacing.lg, padding: 4, borderRadius: radius.md, marginBottom: 18 },
   tab: { flex: 1, minHeight: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   tabText: { fontSize: fontSize.label },
 });
@@ -482,5 +482,5 @@ function SavedRecipesContent({ saved, onOpen }: { saved: ReturnType<typeof useSa
   if (saved.isPending) return <LoadingState label="Loading your cookbook..." />;
   if (saved.isError) return <ErrorState onRetry={() => saved.refetch()} />;
   if (!saved.data?.length) return <EmptyState icon={<EmptyStateIcon><Bookmark size={24} color={colors.accent} /></EmptyStateIcon>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
-  return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
+  return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: spacing.lg, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
 }

@@ -7,7 +7,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
 import type { RecipePreferences } from "@/types/recipes";
 import { ScreenHeader } from "@/components/ui/screen-header";
-import { fontSize, radius } from "@/constants/theme";
+import { fontSize, radius, spacing } from "@/constants/theme";
 
 const HEADER_TOP_GAP = 16;
 
@@ -91,12 +91,12 @@ export function RecipeContextBar({
 
 const styles = StyleSheet.create({
   topBar: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.lg,
     marginBottom: 18,
   },
   cookBanner: { marginTop: 14 },
   contextBar: {
-    marginHorizontal: 24,
+    marginHorizontal: spacing.lg,
     minHeight: 54,
     paddingBottom: 16,
     borderBottomWidth: 1,
