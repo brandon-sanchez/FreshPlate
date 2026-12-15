@@ -11,7 +11,7 @@ ALTER TABLE public.cook_events
             guest_servings BETWEEN 0 AND 99 AND guest_servings = round(guest_servings, 2));
 
 COMMENT ON COLUMN public.cook_events.guest_servings IS
-$$Servings eaten by people outside the household ("Other(s)"), 0 to 99 with
+$$Servings eaten by guests, people outside the household, 0 to 99 with
 at most two decimals. They count toward the cook's total servings and never toward any
 person's or the household's numbers.$$;
 
