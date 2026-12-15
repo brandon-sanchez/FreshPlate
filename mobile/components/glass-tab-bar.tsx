@@ -11,6 +11,7 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { TAB_SPRING } from "@/lib/motion";
+import { fontSize, radius } from "@/constants/theme";
 
 const ICONS = {
   index: "home",
@@ -170,7 +171,7 @@ export default function GlassTabBar({
               {isAdd ? (
                 <View
                   style={{
-                    borderRadius: 27,
+                    borderRadius: radius.pill,
                     transform: [{ translateY: -12 }],
                     boxShadow: "0 4px 16px rgba(27,31,28,0.14)",
                   }}
@@ -199,7 +200,7 @@ export default function GlassTabBar({
                   <Text
                     style={{
                       fontFamily: selected ? fonts.bodyStrong : fonts.body,
-                      fontSize: 12,
+                      fontSize: fontSize.caption,
                       color: selected ? colors.accent : colors.textMuted,
                     }}
                   >

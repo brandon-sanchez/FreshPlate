@@ -15,6 +15,7 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipePreferenceKey, RecipePreferences } from "@/types/recipes";
+import { fontSize, radius } from "@/constants/theme";
 
 type PreferenceStep = {
   key: RecipePreferenceKey;
@@ -502,16 +503,16 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   guideLabel: { flexDirection: "row", alignItems: "center", gap: 8 },
-  caption: { fontSize: 12, lineHeight: 18 },
+  caption: { fontSize: fontSize.caption, lineHeight: 18 },
   closeButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   progressRow: { flexDirection: "row", gap: 6 },
-  progressSegment: { flex: 1, height: 3, borderRadius: 2 },
+  progressSegment: { flex: 1, height: 3, borderRadius: radius.pill },
   stepRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -519,32 +520,32 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   questionHeader: { marginTop: 24, marginBottom: 24 },
-  title: { fontSize: 32, lineHeight: 39, letterSpacing: -0.8 },
-  subtitle: { fontSize: 14, lineHeight: 21, marginTop: 8 },
+  title: { fontSize: fontSize.display, lineHeight: 39, letterSpacing: -0.8 },
+  subtitle: { fontSize: fontSize.body, lineHeight: 21, marginTop: 8 },
   options: { gap: 8 },
   option: {
     minHeight: 60,
     paddingHorizontal: 18,
     paddingVertical: 16,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 16,
   },
-  optionLabel: { flex: 1, fontSize: 15, lineHeight: 22 },
+  optionLabel: { flex: 1, fontSize: fontSize.body, lineHeight: 22 },
   radio: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
-  radioDot: { width: 6, height: 6, borderRadius: 3 },
+  radioDot: { width: 6, height: 6, borderRadius: radius.pill },
   composerSection: { gap: 20 },
-  answerSummary: { fontSize: 13, lineHeight: 21 },
+  answerSummary: { fontSize: fontSize.label, lineHeight: 21 },
   actions: {
     flexDirection: "row",
     alignItems: "center",
@@ -559,7 +560,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
   },
-  actionText: { fontSize: 13, lineHeight: 20, textAlign: "center" },
+  actionText: { fontSize: fontSize.label, lineHeight: 20, textAlign: "center" },
   skipFlowButton: {
     minHeight: 56,
     alignItems: "center",

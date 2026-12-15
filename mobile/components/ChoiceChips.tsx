@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 /** One chip: `key` must be unique within the row, `label` is shown and read aloud. */
 export type Choice<T> = { key: string; label: string; value: T };
@@ -30,14 +31,14 @@ function ChoiceChips<T>({ choices, selected, onSelect }: ChoiceChipsProps<T>) {
             style={{
               paddingHorizontal: 14,
               paddingVertical: 8,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               backgroundColor: isSelected ? colors.accent : colors.surfaceAlt,
             }}
           >
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 12.5,
+                fontSize: fontSize.caption,
                 letterSpacing: -0.1,
                 color: isSelected ? colors.accentInk : colors.textMuted,
               }}
