@@ -65,7 +65,7 @@ function usedIngredients(
  *
  * A step's `uses` ids resolve to every ingredient drawing on that food, each
  * listed once; ids no ingredient carries are dropped. String-step recipes
- * have no headings and no ingredients per step.
+ * list no ingredients per step.
  */
 export function readCookSteps(recipe: RecipeSuggestion): CookStep[] {
   return readRecipeSteps(recipe.steps).map((step) => ({
