@@ -59,23 +59,28 @@ lock_ports() {
 }
 
 lock_age_seconds() {
-  echo $(( $(date +%s) - $(stat -f %m "$LOCK_DIR/owner" 2>/dev/null || date +%s) ))
+  local stamp
+  stamp=$(stat -f %m "$LOCK_DIR/owner" 2>/dev/null || stat -f %m "$LOCK_DIR" 2>/dev/null || date +%s)
+  echo $(( $(date +%s) - stamp ))
 }
 
-checkout_has_listener() {
-  local pid
-  for pid in $({ lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null || true; } | sort -u); do
-    [[ "$(pid_cwd "$pid")" == "$1"/* ]] && return 0
-  done
-  return 1
+runs_from() { # runs_from <pid> <checkout>
+  local cwd
+  cwd=$(pid_cwd "$1")
+  [ -n "$2" ] && { [ "$cwd" = "$2" ] || [[ "$cwd" == "$2"/* ]]; }
 }
 
 holder_is_serving() {
-  local ports port
+  local holder ports port pids pid
+  holder=$(lock_holder)
   ports=$(lock_ports)
-  [ -z "$ports" ] && { checkout_has_listener "$(lock_holder)"; return; }
-  for port in $ports; do
-    [ -n "$(port_pid "$port")" ] && return 0
+  if [ -n "$ports" ]; then
+    pids=$(for port in $ports; do port_pid "$port"; done)
+  else
+    pids=$({ lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null || true; } | sort -u)
+  fi
+  for pid in $pids; do
+    runs_from "$pid" "$holder" && return 0
   done
   return 1
 }
@@ -92,7 +97,10 @@ acquire_lock() {
   local holder since
   holder=$(lock_holder)
   since=$(lock_since)
-  [ "$holder" = "$REPO_ROOT" ] && return 0
+  if [ "$holder" = "$REPO_ROOT" ]; then
+    write_lock_owner
+    return 0
+  fi
   if lock_is_stale; then
     echo "verify lock: taking over a stale lock from $holder (held since $since; nothing is serving the app)" >&2
     write_lock_owner

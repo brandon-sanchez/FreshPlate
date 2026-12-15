@@ -8,6 +8,11 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
 acquire_lock || exit 3
+release_on_failure() {
+  local status=$?
+  [ "$status" -eq 0 ] || release_lock >&2
+}
+trap release_on_failure EXIT
 
 name="${1:-run}"
 run="$RUNS_DIR/$(date +%Y%m%d-%H%M%S)-$name"
