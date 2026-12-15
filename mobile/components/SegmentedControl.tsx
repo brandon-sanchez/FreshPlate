@@ -10,6 +10,7 @@ import Animated, {
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
 import { TAB_SPRING } from "@/lib/motion";
+import { fontSize, radius } from "@/constants/theme";
 
 const PADDING = 4;
 const GAP = 6;
@@ -84,7 +85,7 @@ function SegmentedControl<T extends string>({
         flexDirection: "row",
         backgroundColor: colors.surfaceAlt,
         padding: PADDING,
-        borderRadius: 12,
+        borderRadius: radius.md,
         gap: GAP,
       }}
     >
@@ -96,7 +97,7 @@ function SegmentedControl<T extends string>({
             top: PADDING,
             bottom: PADDING,
             left: PADDING,
-            borderRadius: 9,
+            borderRadius: radius.sm,
             backgroundColor: colors.accent,
             boxShadow: "0 1px 3px rgba(0, 0, 0, 0.08)",
           },
@@ -115,7 +116,7 @@ function SegmentedControl<T extends string>({
             style={{
               flex: 1,
               paddingVertical: 10,
-              borderRadius: 9,
+              borderRadius: radius.sm,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -166,7 +167,7 @@ function SegmentLabel({
   }));
   return (
     <Animated.Text
-      style={[{ fontWeight: "600", fontSize: 13, letterSpacing: -0.1 }, colorStyle]}
+      style={[{ fontWeight: "600", fontSize: fontSize.label, letterSpacing: -0.1 }, colorStyle]}
     >
       {label}
     </Animated.Text>

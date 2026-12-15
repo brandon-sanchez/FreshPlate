@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type InventoryListHeaderProps = {
   /** How many foods the household has. */
@@ -75,7 +76,7 @@ function SearchField({
         marginTop: 12,
         height: 44,
         paddingHorizontal: 14,
-        borderRadius: 12,
+        borderRadius: radius.md,
         backgroundColor: colors.surfaceAlt,
       }}
     >
@@ -94,7 +95,7 @@ function SearchField({
           flex: 1,
           height: "100%",
           fontFamily: fonts.body,
-          fontSize: 14,
+          fontSize: fontSize.body,
           color: colors.text,
         }}
       />
@@ -122,7 +123,7 @@ export function NoMatches({
       <Text
         style={{
           fontFamily: fonts.body,
-          fontSize: 13,
+          fontSize: fontSize.label,
           color: colors.textMuted,
         }}
       >
@@ -133,7 +134,7 @@ export function NoMatches({
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 13,
+              fontSize: fontSize.label,
               color: colors.accent,
             }}
           >
@@ -177,7 +178,7 @@ export function TopBar({
     <Text
       style={{
         fontFamily: fonts.body,
-        fontSize: 13,
+        fontSize: fontSize.label,
         color: colors.textMuted,
       }}
     >
@@ -194,7 +195,7 @@ export function TopBar({
       <Text
         style={{
           fontFamily: fonts.display,
-          fontSize: 26,
+          fontSize: fontSize.largeTitle,
           letterSpacing: -0.5,
           color: colors.text,
         }}

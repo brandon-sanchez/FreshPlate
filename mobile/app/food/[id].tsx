@@ -15,6 +15,7 @@ import { useCombineLots } from "@/hooks/useCombineLots";
 import { inDrawOrder, stackLots } from "@/lib/foodRows";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { formatAmount } from "@/lib/amount";
+import { fontSize, radius } from "@/constants/theme";
 
 /**
  * Shows one food, with its generated photo, and its live batches in draw
@@ -131,7 +132,7 @@ export default function FoodDetailScreen() {
             <Text
               style={{
                 fontFamily: fonts.display,
-                fontSize: 24,
+                fontSize: fontSize.title,
                 letterSpacing: -0.5,
                 color: colors.text,
               }}
@@ -142,7 +143,7 @@ export default function FoodDetailScreen() {
             <Text
               style={{
                 fontFamily: fonts.body,
-                fontSize: 13,
+                fontSize: fontSize.label,
                 color: colors.textMuted,
                 marginTop: 2,
               }}
@@ -164,18 +165,18 @@ export default function FoodDetailScreen() {
               style={{
                 paddingHorizontal: 12,
                 paddingVertical: 6,
-                borderRadius: 100,
+                borderRadius: radius.pill,
                 backgroundColor: colors.surfaceAlt,
               }}
             >
-              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 12.5, color: colors.textMuted }}>
+              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption, color: colors.textMuted }}>
                 Combine
               </Text>
             </Pressable>
           ) : null}
         </View>
         {selection !== null ? (
-          <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted }}>
             Pick the batches you mixed into one container. The mix counts as opened and takes the
             earliest date.
           </Text>
@@ -270,7 +271,7 @@ function CombineBar({
     >
       <Text
         numberOfLines={1}
-        style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: "center" }}
+        style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted, textAlign: "center" }}
       >
         {into === null ? "Pick 2 or more batches" : intoText(into)}
       </Text>
@@ -282,7 +283,7 @@ function CombineBar({
           style={{
             flex: 1,
             height: 50,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
@@ -290,7 +291,7 @@ function CombineBar({
             justifyContent: "center",
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.text }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
             Cancel
           </Text>
         </Pressable>
@@ -302,14 +303,14 @@ function CombineBar({
           style={{
             flex: 1,
             height: 50,
-            borderRadius: 12,
+            borderRadius: radius.md,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
             opacity: disabled ? 0.5 : 1,
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.accentInk }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
             {busy ? "Combining…" : label}
           </Text>
         </Pressable>

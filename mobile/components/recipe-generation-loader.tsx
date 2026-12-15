@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 const GENERATION_STEPS = [
   "Starting with what's in your kitchen",
@@ -216,13 +217,13 @@ const styles = StyleSheet.create({
   },
   ringBase: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 90,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   ringLayer: { ...StyleSheet.absoluteFillObject },
   ringGlow: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 90,
+    borderRadius: radius.pill,
     borderWidth: 12,
     borderColor: "transparent",
     opacity: 0.3,
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
   },
   ringEdge: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 90,
+    borderRadius: radius.pill,
     borderWidth: 3,
     borderColor: "transparent",
     shadowOpacity: 0.3,
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
   ringInner: {
     position: "absolute",
     inset: 8,
-    borderRadius: 82,
+    borderRadius: radius.pill,
     borderWidth: 9,
     borderColor: "transparent",
     opacity: 0.6,
@@ -252,19 +253,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  letter: { fontSize: 14, lineHeight: 22, letterSpacing: 0.4 },
+  letter: { fontSize: fontSize.body, lineHeight: 22, letterSpacing: 0.4 },
   title: {
-    fontSize: 26,
-    lineHeight: 33,
+    fontSize: fontSize.largeTitle,
+    lineHeight: lineHeight.largeTitle,
     letterSpacing: -0.6,
     textAlign: "center",
   },
   step: {
-    fontSize: 14,
+    fontSize: fontSize.body,
     lineHeight: 21,
     textAlign: "center",
     marginTop: 12,
     minHeight: 42,
   },
-  caption: { fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 24 },
+  caption: { fontSize: fontSize.caption, lineHeight: 18, textAlign: "center", marginTop: 24 },
 });

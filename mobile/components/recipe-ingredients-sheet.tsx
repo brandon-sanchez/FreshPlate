@@ -14,6 +14,7 @@ import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
 import { formatIngredientAmount } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 type RecipeIngredientsSheetProps = {
   /** The recipe to preview; `null` hides the sheet. */
@@ -71,7 +72,7 @@ export default function RecipeIngredientsSheet({
   const sectionHeading = {
     color: colors.textMuted,
     fontFamily: fonts.bodyStrong,
-    fontSize: 13,
+    fontSize: fontSize.label,
     textTransform: "uppercase",
     letterSpacing: 0.8,
   } as const;
@@ -130,7 +131,7 @@ export default function RecipeIngredientsSheet({
               style={{
                 width: 44,
                 height: 6,
-                borderRadius: 3,
+                borderRadius: radius.pill,
                 backgroundColor: colors.border,
               }}
             />
@@ -162,7 +163,7 @@ export default function RecipeIngredientsSheet({
                   recipeId={recipe.recipe_id}
                   title={recipe.title}
                   variant="sheet"
-                  style={{ height: 180, borderRadius: 18 }}
+                  style={{ height: 180, borderRadius: radius.lg }}
                 />
               )}
               <Text
@@ -170,8 +171,8 @@ export default function RecipeIngredientsSheet({
                 style={{
                   fontFamily: fonts.display,
                   color: colors.text,
-                  fontSize: 26,
-                  lineHeight: 32,
+                  fontSize: fontSize.largeTitle,
+                  lineHeight: lineHeight.largeTitle,
                 }}
               >
                 {recipe?.title}
@@ -202,7 +203,7 @@ export default function RecipeIngredientsSheet({
                     style={{
                       fontFamily: fonts.bodyStrong,
                       color: colors.text,
-                      fontSize: 15,
+                      fontSize: fontSize.body,
                     }}
                   >
                     {ingredient.name}
@@ -212,7 +213,7 @@ export default function RecipeIngredientsSheet({
                       style={{
                         fontFamily: fonts.body,
                         color: colors.textSubtle,
-                        fontSize: 12,
+                        fontSize: fontSize.caption,
                       }}
                     >
                       Kitchen basic
@@ -224,7 +225,7 @@ export default function RecipeIngredientsSheet({
                   style={{
                     fontFamily: fonts.body,
                     color: colors.text,
-                    fontSize: 14,
+                    fontSize: fontSize.body,
                   }}
                 >
                   {formatIngredientAmount(ingredient)}
@@ -250,7 +251,7 @@ export default function RecipeIngredientsSheet({
               style={{
                 margin: 20,
                 minHeight: 52,
-                borderRadius: 16,
+                borderRadius: radius.lg,
                 backgroundColor: colors.accent,
                 flexDirection: "row",
                 gap: 10,
@@ -263,7 +264,7 @@ export default function RecipeIngredientsSheet({
                 style={{
                   color: colors.accentInk,
                   fontFamily: fonts.bodyStrong,
-                  fontSize: 16,
+                  fontSize: fontSize.body,
                 }}
               >
                 {cooking ? "Continue cooking" : "Cook this"}

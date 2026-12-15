@@ -8,7 +8,7 @@ import ErrorState from "@/components/ErrorState";
 import FoodPhoto from "@/components/food-photo";
 import LoadingState from "@/components/LoadingState";
 import { RecipePressable } from "@/components/recipe-motion";
-import { card } from "@/constants/theme";
+import { card, fontSize, radius } from "@/constants/theme";
 import { useCookChecklist } from "@/hooks/useCookChecklist";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
 import { useTheme } from "@/hooks/useTheme";
@@ -228,22 +228,22 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     paddingRight: 12,
     marginBottom: 8,
-    borderRadius: 100,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
-  backLabel: { fontSize: 12.5 },
-  title: { fontSize: 28, lineHeight: 31, letterSpacing: -0.56 },
-  subtitle: { fontSize: 13, lineHeight: 18, marginTop: 4 },
-  helper: { fontSize: 13, lineHeight: 18, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 },
+  backLabel: { fontSize: fontSize.caption },
+  title: { fontSize: fontSize.largeTitle, lineHeight: 31, letterSpacing: -0.56 },
+  subtitle: { fontSize: fontSize.label, lineHeight: 18, marginTop: 4 },
+  helper: { fontSize: fontSize.label, lineHeight: 18, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 },
   list: { paddingHorizontal: 16, gap: 8 },
   changed: {
     flexDirection: "row",
     gap: 10,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
   },
-  changedText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  changedText: { flex: 1, fontSize: fontSize.label, lineHeight: 18 },
   untracked: {
     flexDirection: "row",
     alignItems: "center",
@@ -252,8 +252,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   untrackedCopy: { flex: 1, gap: 2 },
-  untrackedName: { fontSize: 14, lineHeight: 19 },
-  untrackedNote: { fontSize: 12, lineHeight: 16 },
+  untrackedName: { fontSize: fontSize.body, lineHeight: 19 },
+  untrackedNote: { fontSize: fontSize.caption, lineHeight: 16 },
   footer: {
     position: "absolute",
     left: 0,
@@ -265,11 +265,11 @@ const styles = StyleSheet.create({
   },
   confirm: {
     minHeight: CONFIRM_BUTTON_HEIGHT,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
   },
-  confirmLabel: { fontSize: 16 },
+  confirmLabel: { fontSize: fontSize.body },
 });

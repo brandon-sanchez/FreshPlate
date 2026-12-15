@@ -19,6 +19,7 @@ import { FoodCategory, useFoodCategories } from "@/hooks/useFoodCategories";
 import { defaultStorageForCategory, matchCategory } from "@/lib/categoryMatch";
 import { draftFromBarcode } from "@/lib/lotAmount";
 import { BarcodeProduct } from "@/types/barcode";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 function buildDefaults(
   product: BarcodeProduct,
@@ -119,7 +120,7 @@ export default function ScanReviewScreen() {
                   style={{
                     width: 56,
                     height: 56,
-                    borderRadius: 28,
+                    borderRadius: radius.pill,
                     backgroundColor: colors.accentSoft,
                     alignItems: "center",
                     justifyContent: "center",
@@ -176,7 +177,7 @@ export default function ScanReviewScreen() {
                   style={{
                     width: 56,
                     height: 56,
-                    borderRadius: 28,
+                    borderRadius: radius.pill,
                     backgroundColor: colors.accentSoft,
                     alignItems: "center",
                     justifyContent: "center",
@@ -265,7 +266,7 @@ function ReviewHeader({
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: 16,
+        borderRadius: radius.lg,
         padding: 16,
         marginBottom: 16,
         shadowColor: card.shadowColor,
@@ -281,7 +282,7 @@ function ReviewHeader({
       <Text
         style={{
           fontFamily: fonts.bodyStrong,
-          fontSize: 11,
+          fontSize: fontSize.caption,
           color: colors.textMuted,
           textTransform: "uppercase",
           letterSpacing: 0.7,
@@ -293,10 +294,10 @@ function ReviewHeader({
       <Text
         style={{
           fontFamily: fonts.display,
-          fontSize: 20,
+          fontSize: fontSize.title,
           color: colors.text,
           letterSpacing: -0.4,
-          lineHeight: 26,
+          lineHeight: lineHeight.title,
         }}
       >
         {displayName}
@@ -304,7 +305,7 @@ function ReviewHeader({
       <Text
         style={{
           fontFamily: fonts.body,
-          fontSize: 13,
+          fontSize: fontSize.label,
           color: colors.textMuted,
           marginTop: 2,
         }}
@@ -314,7 +315,7 @@ function ReviewHeader({
       <Text
         style={{
           fontFamily: fonts.body,
-          fontSize: 11.5,
+          fontSize: fontSize.caption,
           color: colors.textSubtle,
           marginTop: 8,
         }}

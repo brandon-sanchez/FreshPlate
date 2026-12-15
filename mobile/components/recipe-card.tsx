@@ -18,6 +18,7 @@ import RecipeStats, { recipeStatsLabel } from "@/components/recipe-stats";
 import { RecipeActivity, RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipeSuggestion } from "@/types/recipes";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 type RecipeCardProps = {
   /** The recipe the card shows. */
@@ -330,7 +331,7 @@ function RecipeCardTeaser({ recipe }: { recipe: RecipeSuggestion }) {
           style={{
             color: colors.text,
             fontFamily: fonts.body,
-            fontSize: 14,
+            fontSize: fontSize.body,
             lineHeight: TEASER_LINE_HEIGHT,
           }}
         >
@@ -348,7 +349,7 @@ function RecipeCardTeaser({ recipe }: { recipe: RecipeSuggestion }) {
           style={{
             color: colors.warn,
             fontFamily: fonts.body,
-            fontSize: 12,
+            fontSize: fontSize.caption,
             lineHeight: USES_UP_LINE_HEIGHT,
           }}
         >
@@ -397,7 +398,7 @@ function RecipeFeedbackButton({
         size={15}
         color={ink}
       />
-      <Text style={{ color: ink, fontFamily: fonts.bodyStrong, fontSize: 14 }}>
+      <Text style={{ color: ink, fontFamily: fonts.bodyStrong, fontSize: fontSize.body }}>
         {label}
       </Text>
     </RecipePressable>
@@ -474,7 +475,7 @@ export function RecipeSkeletonCard({
               style={{
                 color: colors.textMuted,
                 fontFamily: fonts.body,
-                fontSize: 13,
+                fontSize: fontSize.label,
               }}
             >
               Finding a few more ideas
@@ -498,7 +499,7 @@ export function RecipeSkeletonCard({
                 style={{
                   backgroundColor: colors.surfaceAlt,
                   height: index < 2 ? 23 : 12,
-                  borderRadius: 6,
+                  borderRadius: radius.sm,
                   width: lineWidth,
                   marginBottom: 5,
                 }}
@@ -510,7 +511,7 @@ export function RecipeSkeletonCard({
               marginTop: "auto",
               height: 48,
               width: "48%",
-              borderRadius: 24,
+              borderRadius: radius.pill,
               backgroundColor: colors.surfaceAlt,
             }}
           />
@@ -524,7 +525,7 @@ export default RecipeCard;
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
+    borderRadius: radius.xl,
     borderCurve: "continuous",
     overflow: "hidden",
     boxShadow: "0 4px 24px rgba(27,31,28,0.07)",
@@ -534,8 +535,8 @@ const styles = StyleSheet.create({
   compactArtwork: { height: 136 },
   summaryText: { flex: 1, paddingHorizontal: 18, paddingTop: 16, gap: 12 },
   compactSummaryText: { paddingHorizontal: 16, paddingTop: 14, gap: 10 },
-  title: { fontSize: 24, lineHeight: 28, letterSpacing: -0.5 },
-  compactTitle: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
+  title: { fontSize: fontSize.title, lineHeight: lineHeight.title, letterSpacing: -0.5 },
+  compactTitle: { fontSize: fontSize.title, lineHeight: 26, letterSpacing: -0.4 },
   teaser: { flex: 1, gap: TEASER_GAP, overflow: "hidden" },
   skeletonContent: { flex: 1, padding: 18, gap: 12 },
   compactSkeletonContent: { padding: 16, gap: 10 },
@@ -552,7 +553,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     paddingHorizontal: 10,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",

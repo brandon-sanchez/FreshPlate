@@ -12,6 +12,7 @@ import ErrorState from "@/components/ErrorState";
 import ExpiredLotRow from "@/components/ExpiredLotRow";
 import EmptyState from "@/components/EmptyState";
 import { expiredLots } from "@/lib/foodRows";
+import { fontSize, radius } from "@/constants/theme";
 
 /**
  * Lists the household's expired batches, most overdue first, so they can be
@@ -80,7 +81,7 @@ export default function ReviewExpiredScreen() {
               style={{
                 width: 56,
                 height: 56,
-                borderRadius: 28,
+                borderRadius: radius.pill,
                 backgroundColor: colors.accentSoft,
                 alignItems: "center",
                 justifyContent: "center",
@@ -117,18 +118,18 @@ export default function ReviewExpiredScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
         <View style={{ marginBottom: 14 }}>
           <Text
-            style={{ fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.4, color: colors.text }}
+            style={{ fontFamily: fonts.display, fontSize: fontSize.title, letterSpacing: -0.4, color: colors.text }}
           >
             {`${expired.length} expired ${expired.length === 1 ? "batch" : "batches"}`}
           </Text>
-          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted, marginTop: 2 }}>
             Recipes and cooking skip these until you keep or toss them.
           </Text>
         </View>
 
         <View
           style={{
-            borderRadius: 14,
+            borderRadius: radius.md,
             backgroundColor: colors.surface,
             shadowColor: card.shadowColor,
             shadowOffset: card.shadowOffset,
@@ -174,7 +175,7 @@ function TossAllButton({
       style={({ pressed }) => ({
         marginTop: 20,
         height: 48,
-        borderRadius: 12,
+        borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.crit,
         alignItems: "center",
@@ -182,7 +183,7 @@ function TossAllButton({
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.crit }}>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.crit }}>
         Toss all {count}
       </Text>
     </Pressable>

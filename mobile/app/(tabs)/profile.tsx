@@ -11,6 +11,7 @@ import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
 import { useDeleteAccount } from "@/hooks/useDeleteAccount";
 import KitchenBasicsEditor from "@/components/kitchen-basics-editor";
+import { fontSize, radius } from "@/constants/theme";
 
 /**
  * Returns the email with its local part reduced to the first character, such
@@ -110,7 +111,7 @@ export default function ProfileScreen() {
       <Text
         style={{
           fontFamily: fonts.display,
-          fontSize: 28,
+          fontSize: fontSize.largeTitle,
           letterSpacing: -0.6,
           color: colors.text,
           paddingHorizontal: 20,
@@ -124,7 +125,7 @@ export default function ProfileScreen() {
         style={{
           marginHorizontal: 16,
           backgroundColor: colors.surface,
-          borderRadius: 18,
+          borderRadius: radius.lg,
           borderWidth: 1,
           borderColor: colors.border,
           padding: 18,
@@ -137,7 +138,7 @@ export default function ProfileScreen() {
           style={{
             width: 64,
             height: 64,
-            borderRadius: 32,
+            borderRadius: radius.pill,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
@@ -146,7 +147,7 @@ export default function ProfileScreen() {
           <Text
             style={{
               fontFamily: fonts.display,
-              fontSize: 26,
+              fontSize: fontSize.largeTitle,
               color: colors.accentInk,
               letterSpacing: -0.5,
             }}
@@ -159,7 +160,7 @@ export default function ProfileScreen() {
             numberOfLines={1}
             style={{
               fontFamily: fonts.display,
-              fontSize: 20,
+              fontSize: fontSize.title,
               letterSpacing: -0.4,
               color: colors.text,
             }}
@@ -170,7 +171,7 @@ export default function ProfileScreen() {
             numberOfLines={1}
             style={{
               fontFamily: fonts.body,
-              fontSize: 13,
+              fontSize: fontSize.label,
               color: colors.textMuted,
               marginTop: 2,
             }}
@@ -183,7 +184,7 @@ export default function ProfileScreen() {
           style={{
             paddingHorizontal: 12,
             paddingVertical: 8,
-            borderRadius: 100,
+            borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surfaceAlt,
@@ -192,7 +193,7 @@ export default function ProfileScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 12,
+              fontSize: fontSize.caption,
               color: colors.textMuted,
             }}
           >
@@ -228,7 +229,7 @@ export default function ProfileScreen() {
         style={{
           textAlign: "center",
           fontFamily: fonts.body,
-          fontSize: 11,
+          fontSize: fontSize.caption,
           color: colors.textSubtle,
           marginTop: 18,
         }}
@@ -259,7 +260,7 @@ function Section({
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 11,
+            fontSize: fontSize.caption,
             color: colors.textMuted,
             textTransform: "uppercase",
             letterSpacing: 1,
@@ -271,7 +272,7 @@ function Section({
           <Text
             style={{
               fontFamily: fonts.body,
-              fontSize: 12,
+              fontSize: fontSize.caption,
               color: colors.textSubtle,
               marginTop: 3,
             }}
@@ -285,7 +286,7 @@ function Section({
         testID={cardTestID}
         style={{
           backgroundColor: colors.surface,
-          borderRadius: 14,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,
           padding: 14,
@@ -337,7 +338,7 @@ function Row({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: 14.5,
+          fontSize: fontSize.body,
           color: labelColor,
         }}
       >
@@ -347,7 +348,7 @@ function Row({
         <Text
           style={{
             fontFamily: fonts.body,
-            fontSize: 13,
+            fontSize: fontSize.label,
             color: colors.textMuted,
           }}
         >

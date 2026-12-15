@@ -9,7 +9,7 @@ import {
   stepAmount,
   type ChecklistLine,
 } from "@/lib/cook-checklist";
-import { card } from "@/constants/theme";
+import { card, fontSize, radius } from "@/constants/theme";
 
 type CookChecklistCardProps = {
   /** The food, its stock and the amount the person says they used. */
@@ -172,22 +172,22 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 14, lineHeight: 19 },
-  stock: { fontSize: 12, lineHeight: 16 },
+  name: { fontSize: fontSize.body, lineHeight: 19 },
+  stock: { fontSize: fontSize.caption, lineHeight: 16 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
   stepButton: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   amount: {
     minWidth: 56,
     textAlign: "center",
-    fontSize: 13,
+    fontSize: fontSize.label,
     fontVariant: ["tabular-nums"],
   },
   remove: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
-  note: { fontSize: 12, lineHeight: 16 },
+  note: { fontSize: fontSize.caption, lineHeight: 16 },
 });

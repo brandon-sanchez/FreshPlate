@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type ErrorStateProps = {
   title?: string;
@@ -29,7 +30,7 @@ function ErrorState({
         style={{
           color: colors.crit,
           fontFamily: fonts.bodyStrong,
-          fontSize: 12,
+          fontSize: fontSize.caption,
           letterSpacing: 0.7,
           textTransform: "uppercase",
           marginBottom: 4,
@@ -41,7 +42,7 @@ function ErrorState({
         style={{
           color: colors.text,
           fontFamily: fonts.display,
-          fontSize: 18,
+          fontSize: fontSize.heading,
           textAlign: "center",
           letterSpacing: -0.3,
         }}
@@ -52,7 +53,7 @@ function ErrorState({
         style={{
           color: colors.textMuted,
           fontFamily: fonts.body,
-          fontSize: 13.5,
+          fontSize: fontSize.label,
           textAlign: "center",
           lineHeight: 19,
         }}
@@ -66,7 +67,7 @@ function ErrorState({
             marginTop: 14,
             paddingHorizontal: 18,
             paddingVertical: 10,
-            borderRadius: 100,
+            borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
@@ -76,7 +77,7 @@ function ErrorState({
             style={{
               color: colors.text,
               fontFamily: fonts.bodyStrong,
-              fontSize: 13,
+              fontSize: fontSize.label,
               letterSpacing: -0.1,
             }}
           >

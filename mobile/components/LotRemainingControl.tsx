@@ -12,6 +12,7 @@ import {
   remainingMode,
 } from "@/lib/fillLevel";
 import { ChangedElsewhereError } from "@/lib/lotRpc";
+import { fontSize, radius } from "@/constants/theme";
 
 type LotRemainingControlProps = {
   /** The batch whose remaining amount the control sets. */
@@ -63,7 +64,7 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
       <Text
         style={{
           fontFamily: fonts.bodyStrong,
-          fontSize: 11,
+          fontSize: fontSize.caption,
           color: colors.textMuted,
           textTransform: "uppercase",
           letterSpacing: 0.8,
@@ -81,7 +82,7 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: 14,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
@@ -96,9 +97,9 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
             keyboardType={mode === "count" ? "number-pad" : "decimal-pad"}
             returnKeyType="done"
             accessibilityLabel={`Exact amount left, in ${lot.unit}`}
-            style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 15 }}
+            style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
           />
-          <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted }}>
             {lot.unit}
           </Text>
         </View>
@@ -109,14 +110,14 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
           style={{
             height: 48,
             paddingHorizontal: 18,
-            borderRadius: 12,
+            borderRadius: radius.md,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
             opacity: amount === null || busy ? 0.5 : 1,
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.accentInk }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
             Set
           </Text>
         </Pressable>

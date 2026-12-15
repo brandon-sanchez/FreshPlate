@@ -2,6 +2,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { readRecipeSteps } from "@/lib/recipe-format";
 import type { RecipeStep, RecipeSuggestion } from "@/types/recipes";
+import { fontSize } from "@/constants/theme";
 
 function asSentence(text: string | null | undefined): string {
   const trimmed = text?.trim() ?? "";
@@ -67,7 +68,7 @@ export default function RecipeSteps({
                 style={{
                   color: colors.accent,
                   fontFamily: fonts.bodyStrong,
-                  fontSize: 14,
+                  fontSize: fontSize.body,
                 }}
               >
                 {index + 1}
@@ -81,7 +82,7 @@ export default function RecipeSteps({
                   style={{
                     color: colors.text,
                     fontFamily: fonts.bodyStrong,
-                    fontSize: 15,
+                    fontSize: fontSize.body,
                     lineHeight: 20,
                   }}
                 >
@@ -94,7 +95,7 @@ export default function RecipeSteps({
                 style={{
                   color: colors.text,
                   fontFamily: fonts.body,
-                  fontSize: 14,
+                  fontSize: fontSize.body,
                   lineHeight: 22,
                 }}
               >

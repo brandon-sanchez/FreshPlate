@@ -6,6 +6,7 @@ import Toast from "@/lib/toast";
 import { firstNameFromMetadata, useAuthStore } from "@/stores/auth";
 import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 export default function SetNameScreen() {
   const { colors, fonts } = useTheme();
@@ -74,7 +75,7 @@ export default function SetNameScreen() {
         <Text
           style={{
             fontFamily: fonts.display,
-            fontSize: 28,
+            fontSize: fontSize.largeTitle,
             letterSpacing: -0.6,
             color: colors.text,
           }}
@@ -84,7 +85,7 @@ export default function SetNameScreen() {
         <Text
           style={{
             fontFamily: fonts.body,
-            fontSize: 14,
+            fontSize: fontSize.body,
             color: colors.textMuted,
             marginTop: 6,
             lineHeight: 20,
@@ -126,7 +127,7 @@ export default function SetNameScreen() {
           disabled={!canSave}
           style={{
             height: 52,
-            borderRadius: 14,
+            borderRadius: radius.md,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
@@ -136,7 +137,7 @@ export default function SetNameScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 15,
+              fontSize: fontSize.body,
               color: colors.accentInk,
               letterSpacing: -0.2,
             }}
@@ -155,7 +156,7 @@ export default function SetNameScreen() {
           <Text
             style={{
               fontFamily: fonts.body,
-              fontSize: 13,
+              fontSize: fontSize.label,
               color: colors.textMuted,
             }}
           >
@@ -186,7 +187,7 @@ function FieldRow({
       <Text
         style={{
           fontFamily: fonts.bodyStrong,
-          fontSize: 11,
+          fontSize: fontSize.caption,
           color: colors.textMuted,
           textTransform: "uppercase",
           letterSpacing: 0.8,
@@ -204,13 +205,13 @@ function FieldRow({
         style={{
           height: 52,
           paddingHorizontal: 14,
-          borderRadius: 12,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,
           backgroundColor: colors.surface,
           color: colors.text,
           fontFamily: fonts.body,
-          fontSize: 16,
+          fontSize: fontSize.body,
         }}
       />
     </View>

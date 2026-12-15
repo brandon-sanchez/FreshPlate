@@ -26,7 +26,7 @@ import { FoodNameTakenError, useUpdateItem } from "@/hooks/useUpdateItem";
 import { useDeleteItem } from "@/hooks/useDeleteItem";
 import { ChangedElsewhereError } from "@/lib/lotRpc";
 import { useAuthStore } from "@/stores/auth";
-import { getUrgency } from "@/constants/theme";
+import { fontSize, getUrgency, radius } from "@/constants/theme";
 
 const STORAGE_OPTIONS = ["Fridge", "Freezer", "Pantry"] as const;
 type StorageLocation = "fridge" | "freezer" | "pantry";
@@ -205,7 +205,7 @@ export default function ItemDetailScreen() {
             <Text
               style={{
                 fontFamily: fonts.display,
-                fontSize: 24,
+                fontSize: fontSize.title,
                 letterSpacing: -0.5,
                 color: colors.text,
               }}
@@ -216,7 +216,7 @@ export default function ItemDetailScreen() {
             <Text
               style={{
                 fontFamily: fonts.body,
-                fontSize: 13,
+                fontSize: fontSize.label,
                 color: colors.textMuted,
                 marginTop: 2,
               }}
@@ -240,13 +240,13 @@ export default function ItemDetailScreen() {
           style={{
             height: 48,
             paddingHorizontal: 14,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: trimmedName.length === 0 ? colors.crit : colors.border,
             backgroundColor: colors.surface,
             color: colors.text,
             fontFamily: fonts.body,
-            fontSize: 15,
+            fontSize: fontSize.body,
           }}
         />
 
@@ -262,7 +262,7 @@ export default function ItemDetailScreen() {
           <Text
             style={{
               fontFamily: fonts.body,
-              fontSize: 12,
+              fontSize: fontSize.caption,
               color: urgencyColor ?? colors.textSubtle,
             }}
           >
@@ -273,7 +273,7 @@ export default function ItemDetailScreen() {
           style={{
             paddingHorizontal: 14,
             paddingVertical: 10,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
@@ -308,13 +308,13 @@ export default function ItemDetailScreen() {
           style={{
             minHeight: 72,
             padding: 14,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
             color: colors.text,
             fontFamily: fonts.body,
-            fontSize: 14.5,
+            fontSize: fontSize.body,
             textAlignVertical: "top",
           }}
         />
@@ -341,7 +341,7 @@ export default function ItemDetailScreen() {
           style={{
             flex: 1,
             height: 50,
-            borderRadius: 12,
+            borderRadius: radius.md,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
@@ -353,7 +353,7 @@ export default function ItemDetailScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 14.5,
+              fontSize: fontSize.body,
               color: colors.crit,
             }}
           >
@@ -366,7 +366,7 @@ export default function ItemDetailScreen() {
           style={{
             flex: 1,
             height: 50,
-            borderRadius: 12,
+            borderRadius: radius.md,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
@@ -376,7 +376,7 @@ export default function ItemDetailScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 14.5,
+              fontSize: fontSize.body,
               color: colors.accentInk,
             }}
           >

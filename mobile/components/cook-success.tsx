@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BlockButton from "@/components/block-button";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type CookSuccessProps = {
   /** Whether the cooked recipe is in the household's saved recipes. */
@@ -104,13 +105,13 @@ const styles = StyleSheet.create({
   badge: {
     width: 80,
     height: 80,
-    borderRadius: 40,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 22, letterSpacing: -0.44, marginTop: 20, textAlign: "center" },
-  subtitle: { fontSize: 14, marginTop: 6, textAlign: "center" },
+  title: { fontSize: fontSize.title, letterSpacing: -0.44, marginTop: 20, textAlign: "center" },
+  subtitle: { fontSize: fontSize.body, marginTop: 6, textAlign: "center" },
   savedNote: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 16 },
-  savedText: { fontSize: 13 },
+  savedText: { fontSize: fontSize.label },
   actions: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
 });

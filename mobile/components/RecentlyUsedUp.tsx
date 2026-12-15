@@ -9,6 +9,7 @@ import {
   useRestoreUsedUp,
 } from "@/hooks/useRecentlyUsedUp";
 import { parseExactAmount } from "@/lib/fillLevel";
+import { fontSize, radius } from "@/constants/theme";
 
 type RecentlyUsedUpProps = {
   /** The inventory search text. Only foods whose name contains it are listed. */
@@ -67,7 +68,7 @@ export default function RecentlyUsedUp({ search, onRestored, onExpand }: Recentl
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 12,
+            fontSize: fontSize.caption,
             color: colors.textMuted,
             textTransform: "uppercase",
             letterSpacing: 1,
@@ -75,7 +76,7 @@ export default function RecentlyUsedUp({ search, onRestored, onExpand }: Recentl
         >
           Recently used up
         </Text>
-        <Text style={{ fontFamily: fonts.body, fontSize: 11, color: colors.textSubtle }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textSubtle }}>
           {foods.length}
         </Text>
       </Pressable>
@@ -126,7 +127,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
   return (
     <View
       style={{
-        borderRadius: 14,
+        borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
@@ -144,11 +145,11 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text
             numberOfLines={1}
-            style={{ fontFamily: fonts.bodyStrong, fontSize: 15, color: colors.text, letterSpacing: -0.2 }}
+            style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text, letterSpacing: -0.2 }}
           >
             {food.name}
           </Text>
-          <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted }}>
             {usedUpLabel(food.depletedAt)}
           </Text>
         </View>
@@ -167,7 +168,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
             style={({ pressed }) => ({
               height: 32,
               paddingHorizontal: 12,
-              borderRadius: 100,
+              borderRadius: radius.pill,
               borderWidth: 1,
               borderColor: editing ? colors.border : colors.accent,
               alignItems: "center",
@@ -178,7 +179,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 13,
+                fontSize: fontSize.label,
                 color: editing ? colors.textMuted : colors.accent,
                 letterSpacing: -0.1,
               }}
@@ -204,7 +205,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
                 flexDirection: "row",
                 alignItems: "center",
                 paddingHorizontal: 14,
-                borderRadius: 12,
+                borderRadius: radius.md,
                 backgroundColor: colors.surfaceAlt,
               }}
             >
@@ -219,9 +220,9 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
                 keyboardType={food.wholeUnitsOnly ? "number-pad" : "decimal-pad"}
                 returnKeyType="done"
                 accessibilityLabel={`Amount of ${food.name} left, in ${food.unit}`}
-                style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 15 }}
+                style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
               />
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.textMuted }}>
+              <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted }}>
                 {food.unit}
               </Text>
             </View>
@@ -234,14 +235,14 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
               style={{
                 height: 44,
                 paddingHorizontal: 18,
-                borderRadius: 12,
+                borderRadius: radius.md,
                 backgroundColor: colors.accent,
                 alignItems: "center",
                 justifyContent: "center",
                 opacity: amount === null || busy ? 0.5 : 1,
               }}
             >
-              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 14.5, color: colors.accentInk }}>
+              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
                 Restore
               </Text>
             </Pressable>

@@ -1,6 +1,7 @@
 import { Link, Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize } from "@/constants/theme";
 
 export default function NotFoundScreen() {
   const { colors } = useTheme();
@@ -14,7 +15,7 @@ export default function NotFoundScreen() {
         </Text>
 
         <Link href="/" style={styles.link}>
-          <Text style={{ fontSize: 14, color: colors.accent }}>
+          <Text style={{ fontSize: fontSize.body, color: colors.accent }}>
             Go to home screen!
           </Text>
         </Link>
@@ -31,7 +32,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   title: {
-    fontSize: 20,
+    fontSize: fontSize.title,
     fontWeight: "bold",
   },
   link: {
