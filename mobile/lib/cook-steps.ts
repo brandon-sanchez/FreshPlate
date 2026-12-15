@@ -68,20 +68,14 @@ function usedIngredients(
  * have no headings and no ingredients per step.
  */
 export function readCookSteps(recipe: RecipeSuggestion): CookStep[] {
-  return readRecipeSteps(recipe.steps).map((step) => {
-    const minutes = step.minutes;
-    return {
-      ...splitStepInstruction(step.instruction),
-      phase: text(step.phase),
-      why: text(step.why),
-      donenessCue: text(step.doneness_cue),
-      minutes:
-        typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0
-          ? minutes
-          : null,
-      uses: usedIngredients(recipe.ingredients, step.uses ?? []),
-    };
-  });
+  return readRecipeSteps(recipe.steps).map((step) => ({
+    ...splitStepInstruction(step.instruction),
+    phase: text(step.phase),
+    why: text(step.why),
+    donenessCue: text(step.doneness_cue),
+    minutes: step.minutes && step.minutes > 0 ? step.minutes : null,
+    uses: usedIngredients(recipe.ingredients, step.uses ?? []),
+  }));
 }
 
 /**
