@@ -187,6 +187,7 @@ export default function GlassTabBar({
                   <RouteIcon
                     size={21}
                     color={selected ? colors.accent : colors.textMuted}
+                    fill={selected ? colors.accent : "none"}
                   />
                   <Text
                     style={{
