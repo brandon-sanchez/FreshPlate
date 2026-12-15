@@ -7,26 +7,26 @@
 
 ALTER TABLE public.cook_events
     ADD COLUMN guest_servings NUMERIC NOT NULL DEFAULT 0
-        CONSTRAINT cook_events_guest_servings_halves CHECK (
-            guest_servings BETWEEN 0 AND 99 AND guest_servings * 2 = trunc(guest_servings * 2));
+        CONSTRAINT cook_events_guest_servings_range CHECK (
+            guest_servings BETWEEN 0 AND 99 AND guest_servings = round(guest_servings, 2));
 
 COMMENT ON COLUMN public.cook_events.guest_servings IS
-$$Servings eaten by people outside the household ("Other(s)"), 0 to 99 in
-halves. They count toward the cook's total servings and never toward any
+$$Servings eaten by people outside the household ("Other(s)"), 0 to 99 with
+at most two decimals. They count toward the cook's total servings and never toward any
 person's or the household's numbers.$$;
 
 CREATE TABLE public.cook_event_eaters (
     cook_event_id UUID NOT NULL REFERENCES public.cook_events(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    servings NUMERIC NOT NULL CONSTRAINT cook_event_eaters_servings_halves CHECK (
-        servings BETWEEN 0.5 AND 99 AND servings * 2 = trunc(servings * 2)),
+    servings NUMERIC NOT NULL CONSTRAINT cook_event_eaters_servings_range CHECK (
+        servings BETWEEN 0.01 AND 99 AND servings = round(servings, 2)),
     PRIMARY KEY (cook_event_id, user_id)
 );
 
 CREATE INDEX idx_cook_event_eaters_user ON public.cook_event_eaters(user_id);
 
 COMMENT ON TABLE public.cook_event_eaters IS
-$$One household member who ate a cook, and how many servings, 0.5 to 99 in halves.
+$$One household member who ate a cook, and how many servings, 0.01 to 99 with at most two decimals.
 
 A new cook event starts with its cook eating one serving. Members change the
 list only through set_cook_eaters.$$;
@@ -102,7 +102,7 @@ BEGIN
     IF jsonb_typeof(p_members) IS DISTINCT FROM 'array'
         OR p_guest_servings IS NULL
         OR NOT (p_guest_servings BETWEEN 0 AND 99)
-        OR p_guest_servings * 2 <> trunc(p_guest_servings * 2) THEN
+        OR p_guest_servings <> round(p_guest_servings, 2) THEN
         RAISE EXCEPTION 'Invalid eaters' USING ERRCODE = '22023';
     END IF;
 
@@ -113,9 +113,9 @@ BEGIN
         IF jsonb_typeof(v_member) IS DISTINCT FROM 'object'
             OR jsonb_typeof(v_member->'user_id') IS DISTINCT FROM 'string'
             OR jsonb_typeof(v_member->'servings') IS DISTINCT FROM 'number'
-            OR NOT ((v_member->>'servings')::NUMERIC BETWEEN 0.5 AND 99)
-            OR (v_member->>'servings')::NUMERIC * 2
-                <> trunc((v_member->>'servings')::NUMERIC * 2) THEN
+            OR NOT ((v_member->>'servings')::NUMERIC BETWEEN 0.01 AND 99)
+            OR (v_member->>'servings')::NUMERIC
+                <> round((v_member->>'servings')::NUMERIC, 2) THEN
             RAISE EXCEPTION 'Invalid eaters' USING ERRCODE = '22023',
                 DETAIL = format('Member %s', v_position);
         END IF;
@@ -158,15 +158,15 @@ COMMENT ON FUNCTION public.set_cook_eaters(UUID, JSONB, NUMERIC) IS
 $$Replaces who ate a cook: household members with their servings, and the guests' servings.
 
 p_cook_event_id: the cook. p_members: an array of {user_id, servings}, each a
-member of the cook's household listed once, servings 0.5 to 99 in halves; it
+member of the cook's household listed once, servings 0.01 to 99 with at most two decimals; it
 may be empty when only guests ate. p_guest_servings: servings eaten by people
-outside the household, 0 to 99 in halves. Repeating a call stores the same
+outside the household, 0 to 99 with at most two decimals. Repeating a call stores the same
 list. Returns {cook_event_id, members, guest_servings}.
 
 Errors: 28000 when signed out; 42501 when the caller is not a member of the
 cook's household; 22P02 for an id that is not a UUID; 22023 for
 COOK_EVENT_NOT_FOUND, EATER_NOT_MEMBER, a member listed twice, servings out of
-range or not in halves, or no member and no guest servings.
+range or with more than two decimals, or no member and no guest servings.
 
 SECURITY DEFINER, because members have no direct writes to cook_event_eaters
 or cook_events. Callable by authenticated household members.$$;

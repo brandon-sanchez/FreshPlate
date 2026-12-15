@@ -121,15 +121,27 @@ def test_cooks_recorded_before_eaters_existed_get_the_cook_eating_one_serving(da
 def test_set_cook_eaters_replaces_members_and_guests_and_repeats_the_same(database):
     home = shared_household(database)
     event = cook(database, home)
-    members = [{"user_id": OTHER, "servings": 1.5}, {"user_id": USER, "servings": 2}]
+    members = [{"user_id": OTHER, "servings": 0.75}, {"user_id": USER, "servings": 2}]
 
     first = set_eaters(database, event, members, 3)
     second = set_eaters(database, event, members, 3, user=OTHER)
 
     assert first == second == {"cook_event_id": event, "members": members, "guest_servings": 3}
     assert eaters(database, event) == {
-        "members": [{"user_id": USER, "servings": 2}, {"user_id": OTHER, "servings": 1.5}],
+        "members": [{"user_id": USER, "servings": 2}, {"user_id": OTHER, "servings": 0.75}],
         "guests": 3,
+    }
+
+
+def test_servings_take_two_decimals_from_a_hundredth_to_99(database):
+    home = shared_household(database)
+    event = cook(database, home)
+
+    set_eaters(database, event, [{"user_id": USER, "servings": 0.01}, {"user_id": OTHER, "servings": 99}], 0.33)
+
+    assert eaters(database, event) == {
+        "members": [{"user_id": USER, "servings": 0.01}, {"user_id": OTHER, "servings": 99}],
+        "guests": 0.33,
     }
 
 
@@ -174,12 +186,12 @@ def test_the_default_cook_gives_its_cook_the_whole_share(database):
         ([{"user_id": USER, "servings": 1}, {"user_id": USER, "servings": 1}], 0, "listed twice"),
         ([], 0, "Someone must have eaten"),
         ([{"user_id": USER, "servings": 0}], 0, "Invalid eaters"),
-        ([{"user_id": USER, "servings": 0.3}], 0, "Invalid eaters"),
-        ([{"user_id": USER, "servings": 99.5}], 0, "Invalid eaters"),
+        ([{"user_id": USER, "servings": 0.755}], 0, "Invalid eaters"),
+        ([{"user_id": USER, "servings": 99.01}], 0, "Invalid eaters"),
         ([{"user_id": USER, "servings": "1"}], 0, "Invalid eaters"),
         ([{"user_id": USER}], 0, "Invalid eaters"),
         ([{"user_id": USER, "servings": 1}], -1, "Invalid eaters"),
-        ([{"user_id": USER, "servings": 1}], 0.25, "Invalid eaters"),
+        ([{"user_id": USER, "servings": 1}], 0.125, "Invalid eaters"),
         ([{"user_id": USER, "servings": 1}], "NULL", "Invalid eaters"),
         ({"user_id": USER, "servings": 1}, 0, "Invalid eaters"),
     ],
