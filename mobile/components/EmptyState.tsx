@@ -7,10 +7,13 @@ const ICON_CIRCLE = 56;
 type EmptyStateProps = {
   /** Drawn above the title as given; wrap a glyph in {@link EmptyStateIcon} for the standard circle. */
   icon?: ReactNode;
+  /** Bold line saying what's missing. */
   title: string;
+  /** Muted line under the title, such as how to add the first item. */
   message?: string;
   /** Label of the optional call to action; shown only with `onCtaPress`. */
   ctaLabel?: string;
+  /** Called when the call to action is tapped; shown only with `ctaLabel`. */
   onCtaPress?: () => void;
 };
 

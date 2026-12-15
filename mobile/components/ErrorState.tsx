@@ -2,7 +2,9 @@ import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 
 type ErrorStateProps = {
+  /** Bold line naming the failure. Defaults to "Something went wrong". */
   title?: string;
+  /** Muted line under the title. Defaults to a check-your-connection hint. */
   message?: string;
   /** Shows a Try again button that calls this. */
   onRetry?: () => void;
@@ -73,7 +75,7 @@ function ErrorState({
           accessibilityRole="button"
           hitSlop={4}
           style={({ pressed }) => ({
-            marginTop: 14,
+            marginTop: spacing.md,
             paddingVertical: 10,
             paddingHorizontal: spacing.cardPad,
             borderRadius: radius.pill,
