@@ -224,7 +224,7 @@ function SortRow({
         style={{
           flex: 1,
           fontFamily: selected ? fonts.bodyStrong : fonts.body,
-          fontSize: fontSize.body,
+          fontSize: fontSize.callout,
           letterSpacing: -0.15,
           color: selected ? colors.accent : colors.text,
         }}
@@ -296,7 +296,7 @@ export function Disclosure({
           style={{
             flex: 1,
             fontFamily: fonts.body,
-            fontSize: fontSize.body,
+            fontSize: fontSize.callout,
             color: colors.text,
           }}
         >
@@ -367,7 +367,7 @@ export function CheckRow({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: fontSize.body,
+          fontSize: fontSize.callout,
           color: colors.text,
         }}
       >
@@ -434,7 +434,7 @@ export function SwitchRow({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: fontSize.body,
+          fontSize: fontSize.callout,
           color: colors.text,
         }}
       >

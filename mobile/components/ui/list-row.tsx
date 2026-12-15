@@ -60,7 +60,7 @@ export function ListRow({
     >
       {leading ? <View style={{ width: 20, alignItems: "center" }}>{leading}</View> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: labelColor }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: labelColor }}>
           {label}
         </Text>
         {detail ? (

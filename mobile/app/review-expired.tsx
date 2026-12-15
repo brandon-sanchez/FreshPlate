@@ -168,7 +168,7 @@ function TossAllButton({
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.crit }}>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.crit }}>
         Toss all {count}
       </Text>
     </Pressable>

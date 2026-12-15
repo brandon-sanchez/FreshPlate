@@ -8,7 +8,7 @@ import { colors, fontSize } from "@/constants/theme";
 it("shows the label, detail and value", () => {
   render(<ListRow label="Appearance" detail="Light or dark" value="Matches your device" />);
 
-  expect(screen.getByText("Appearance")).toHaveStyle({ fontSize: fontSize.body, color: colors.light.text });
+  expect(screen.getByText("Appearance")).toHaveStyle({ fontSize: fontSize.callout, color: colors.light.text });
   expect(screen.getByText("Light or dark")).toBeOnTheScreen();
   expect(screen.getByText("Matches your device")).toHaveStyle({ color: colors.light.textMuted });
 });

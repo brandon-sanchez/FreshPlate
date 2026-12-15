@@ -225,7 +225,7 @@ export default function RecipeIngredientsSheet({
                   style={{
                     fontFamily: fonts.body,
                     color: colors.text,
-                    fontSize: fontSize.body,
+                    fontSize: fontSize.callout,
                   }}
                 >
                   {formatIngredientAmount(ingredient)}

@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     textAlign: "center",
   },
-  message: { fontSize: fontSize.body, lineHeight: 21, textAlign: "center" },
+  message: { fontSize: fontSize.callout, lineHeight: 21, textAlign: "center" },
   actions: { alignSelf: "stretch", gap: 12 },
 });
