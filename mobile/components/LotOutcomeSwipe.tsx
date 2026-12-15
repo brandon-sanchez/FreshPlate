@@ -124,7 +124,7 @@ export default function LotOutcomeSwipe({ lotIds, name, children }: LotOutcomeSw
 
   return (
     <GestureDetector gesture={pan} touchAction="pan-y">
-      <View testID="swipe-row" style={styles.container}>
+      <View testID="swipe-row">
         {actionsMounted ? <Actions offset={offset} onPress={act} /> : null}
         <GestureDetector gesture={tap} touchAction="pan-y">
           <Animated.View style={rowStyle}>{children}</Animated.View>
@@ -235,7 +235,6 @@ function fireHaptic(style: Haptics.ImpactFeedbackStyle) {
 }
 
 const styles = StyleSheet.create({
-  container: { overflow: "hidden" },
   actions: {
     position: "absolute",
     top: 0,
