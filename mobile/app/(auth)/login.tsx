@@ -1,5 +1,3 @@
-import { Camera, Leaf, type LucideIcon, ScanBarcode, Utensils } from "lucide-react-native";
-import { GoogleMark } from "@/components/google-mark";
 import { useState, useEffect } from "react";
 import {
   View,
@@ -11,6 +9,7 @@ import {
   ActivityIndicator,
   AccessibilityInfo,
 } from "react-native";
+import { Camera, Leaf, type LucideIcon, ScanBarcode, Utensils } from "lucide-react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -21,6 +20,7 @@ import Animated, {
 import * as AppleAuthentication from "expo-apple-authentication";
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from "@/stores/auth";
+import { GoogleMark } from "@/components/google-mark";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
 
