@@ -11,7 +11,23 @@ module.exports = defineConfig([
   {
     plugins: { local: { rules: { "no-literal-style-values": noLiteralStyleValues } } },
     rules: {
-      "local/no-literal-style-values": ["error", { properties: ["fontSize", "borderRadius"] }],
+      "local/no-literal-style-values": [
+        "error",
+        {
+          properties: [
+            "fontSize",
+            "borderRadius",
+            "borderTopLeftRadius",
+            "borderTopRightRadius",
+            "borderBottomLeftRadius",
+            "borderBottomRightRadius",
+            "borderTopStartRadius",
+            "borderTopEndRadius",
+            "borderBottomStartRadius",
+            "borderBottomEndRadius",
+          ],
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
