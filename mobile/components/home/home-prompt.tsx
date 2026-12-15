@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { RECIPE_REQUEST_MAX_LENGTH } from "@/lib/recipes";
 import { useRecipeRequestStore } from "@/stores/recipeRequest";
@@ -29,7 +30,7 @@ export default function HomePrompt() {
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: 22,
+        borderRadius: radius.xl,
         padding: 18,
         borderWidth: 1,
         borderColor: colors.border,
@@ -40,7 +41,7 @@ export default function HomePrompt() {
           style={{
             width: 28,
             height: 28,
-            borderRadius: 8,
+            borderRadius: radius.sm,
             backgroundColor: colors.accent,
             alignItems: "center",
             justifyContent: "center",
@@ -48,7 +49,7 @@ export default function HomePrompt() {
         >
           <FontAwesome name="magic" size={14} color={colors.accentInk} />
         </View>
-        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 15, color: colors.text }}>
+        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
           What do you want to cook?
         </Text>
       </View>
@@ -63,7 +64,7 @@ export default function HomePrompt() {
         maxLength={RECIPE_REQUEST_MAX_LENGTH}
         style={{
           fontFamily: fonts.body,
-          fontSize: 17,
+          fontSize: fontSize.heading,
           color: colors.text,
           marginTop: 12,
           minHeight: 66,
@@ -88,12 +89,12 @@ export default function HomePrompt() {
             gap: 7,
             height: 30,
             paddingHorizontal: 12,
-            borderRadius: 15,
+            borderRadius: radius.pill,
             backgroundColor: colors.surfaceAlt,
           }}
         >
           <FontAwesome name="list" size={12} color={colors.textMuted} />
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.textMuted }}>
             Ask me instead
           </Text>
         </Pressable>
@@ -106,7 +107,7 @@ export default function HomePrompt() {
           style={{
             width: 34,
             height: 34,
-            borderRadius: 17,
+            borderRadius: radius.pill,
             backgroundColor: canSend ? colors.accent : colors.surfaceAlt,
             alignItems: "center",
             justifyContent: "center",

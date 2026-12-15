@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { fontSize } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 
 const SCREEN_INSET = 16;
@@ -69,13 +70,13 @@ export default function HomeRow({ title, action, cards }: HomeRowProps) {
       >
         <Text
           accessibilityRole="header"
-          style={{ fontFamily: fonts.bodyStrong, fontSize: 17, color: colors.text }}
+          style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.heading, color: colors.text }}
         >
           {title}
         </Text>
         {action ? (
           <Pressable onPress={action.onPress} accessibilityRole="link" hitSlop={12}>
-            <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.textMuted }}>
+            <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.textMuted }}>
               {action.label}
             </Text>
           </Pressable>

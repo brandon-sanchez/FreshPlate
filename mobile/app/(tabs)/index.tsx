@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { firstNameFromMetadata, useAuthStore } from "@/stores/auth";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
@@ -60,7 +61,7 @@ export default function HomeScreen() {
           <Text
             style={{
               fontFamily: fonts.body,
-              fontSize: 14,
+              fontSize: fontSize.callout,
               letterSpacing: 0.2,
               color: colors.textMuted,
             }}
@@ -80,7 +81,7 @@ export default function HomeScreen() {
           style={{
             width: 38,
             height: 38,
-            borderRadius: 19,
+            borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surfaceAlt,
@@ -133,7 +134,7 @@ function NameLine({
   const { colors, fonts } = useTheme();
   const nameStyle = {
     fontFamily: fonts.display,
-    fontSize: 33,
+    fontSize: fontSize.display,
     lineHeight: NAME_LINE_HEIGHT,
     letterSpacing: -0.7,
     marginTop: 4,

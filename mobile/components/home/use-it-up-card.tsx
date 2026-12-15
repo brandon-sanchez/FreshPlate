@@ -7,7 +7,7 @@ import type { HomeData } from "@/components/home/home-data";
 import { foodSummary } from "@/components/home/food-summary";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { useTheme } from "@/hooks/useTheme";
-import { getUrgency } from "@/constants/theme";
+import { fontSize, getUrgency, radius } from "@/constants/theme";
 import type { FoodRow } from "@/lib/foodRows";
 
 const TILE_WIDTH = 148;
@@ -67,7 +67,7 @@ function FoodTile({
         width: TILE_WIDTH,
         padding: TILE_PADDING,
         paddingBottom: 13,
-        borderRadius: 16,
+        borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
@@ -81,22 +81,22 @@ function FoodTile({
       />
       <Text
         numberOfLines={1}
-        style={{ fontFamily: fonts.bodyStrong, fontSize: 15.5, color: colors.text, marginTop: 10 }}
+        style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text, marginTop: 10 }}
       >
         {food.name}
       </Text>
       <Text
         numberOfLines={1}
-        style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 3 }}
+        style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 3 }}
       >
         {summary}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}>
-        <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: tone }} />
+        <View style={{ flex: 1, height: 4, borderRadius: radius.pill, backgroundColor: tone }} />
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 11.5,
+            fontSize: fontSize.caption,
             letterSpacing: 0.8,
             textTransform: "uppercase",
             color: tone,

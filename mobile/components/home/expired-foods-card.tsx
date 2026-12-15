@@ -4,6 +4,7 @@ import FoodPhoto from "@/components/food-photo";
 import type { HomeData } from "@/components/home/home-data";
 import { foodSummary } from "@/components/home/food-summary";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
+import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import type { FoodRow } from "@/lib/foodRows";
 
@@ -30,7 +31,7 @@ export default function ExpiredFoodsCard({ data }: ExpiredFoodsCardProps) {
       style={{
         paddingHorizontal: 16,
         paddingVertical: 4,
-        borderRadius: 16,
+        borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
@@ -49,7 +50,7 @@ export default function ExpiredFoodsCard({ data }: ExpiredFoodsCardProps) {
         accessibilityRole="link"
         style={{ paddingTop: 13, paddingBottom: 10 }}
       >
-        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 15, color: colors.accent }}>
+        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accent }}>
           Review all {expiredBatches}
         </Text>
       </Pressable>
@@ -84,17 +85,17 @@ function ExpiredFoodLine({
     >
       <FoodPhoto foodId={food.foodId} size={40} icon={food.category?.icon} enabled />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.bodyStrong, fontSize: 15, color: colors.text }}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
           {food.name}
         </Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 }}
+          style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted, marginTop: 2 }}
         >
           {summary}
         </Text>
       </View>
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.crit }}>{status}</Text>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.crit }}>{status}</Text>
     </Pressable>
   );
 }
