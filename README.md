@@ -60,17 +60,19 @@ flowchart LR
 	A["analyze_inventory<br/>code only"] --> R["retrieve_recipes<br/>pgvector search"]
 	R --> W
 	subgraph W["write_recipes: one slot per recipe, in parallel"]
-		G["generate<br/>Gemini"] --> C["code checks<br/>stock and portions"]
+		G["write card<br/>Gemini"] --> C["code checks<br/>stock and portions"]
 		C -- "pass" --> J["meal judge<br/>Gemini"]
 		C -- "reject" --> F{"time for<br/>one retry?"}
 		J -- "reject" --> F
 		F -- "yes, with the reason" --> G
+		J -- "keep" --> S["write steps<br/>Gemini, beside the photo"]
 	end
 ```
 
 - **Grounding.** `analyze_inventory` turns the kitchen into one line per food, with its stock and the units it can be measured in. It puts food that expires within five days first. `retrieve_recipes` embeds the kitchen with `gemini-embedding-001` and searches an HNSW index over 10,000 Food.com recipes in pgvector. The prompt treats the retrieved recipes as inspiration from real dishes, not as templates.
 - **Structured output.** Gemini answers in JSON that must match a schema built for this kitchen, so an ingredient's unit must be one that the kitchen's foods use. The prompt names foods by short labels such as `f1`, which code maps back to database IDs. Short labels keep the output short, and output length sets a call's time.
 - **One call per recipe.** `write_recipes` asks for each recipe in its own call and sends the calls all at once. Separate calls finish much sooner than one call for the whole batch. Each call gets its own lead food and dish format, so the batch doesn't repeat one dish.
+- **Card first, steps second.** The first call writes only what the card shows and the judge needs: the title, the headnote, the times, and the ingredients. A card that passes gets its steps from a second call, which runs while the card's photo is made and is checked by its own judge.
 - **Per-recipe judging, cheapest check first.** Code rejects a recipe that uses food you don't have, uses more than you have, or is too small to be a meal, unless the cook named a smaller dish such as a salad. Only a recipe that passes goes to a Gemini judge, which decides what code can't, such as whether rice and ketchup is a meal. If enough time remains, a rejected recipe is written again once, with the reason attached.
 - **Retries inside a total deadline.** One deadline covers the whole request. A Gemini call that hits a rate limit, a server error, or a timeout gets up to three attempts inside that deadline. No call starts with less than 10 seconds left, the shortest deadline Gemini accepts.
 - **Graceful failure.** A failed call costs only its own recipe. When a call failed and no recipe survived, the API answers `AI_UNAVAILABLE`, and the app keeps the cook's answers and offers to try again. An empty feed therefore always means the model answered that the kitchen can't make the dish. It never hides an outage.

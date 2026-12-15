@@ -54,6 +54,7 @@ The backend registers these routes in `backend/app/main.py`. Every route except 
 | `POST /api/recipes/sessions` | Starts a recipe feed session and returns its first cards |
 | `POST /api/recipes/sessions/{session_id}/pages` | Returns the next page of a feed session |
 | `GET /api/recipes/sessions/latest` | Returns the caller's newest live feed session, so the app can restore it |
+| `POST /api/recipes/sessions/{session_id}/recipes/{recipe_id}/steps` | Writes one stored feed recipe's steps, if they aren't written yet, and returns the recipe |
 | `POST /api/cook/plan` | Plans the done-cooking checklist against current stock |
 | `POST /api/cook/confirm` | Deducts the ingredients used in a cook |
 | `POST /api/images/recipes/{recipe_id}` | Returns a recipe's photo, generating it on the first request for a feed recipe |
@@ -114,7 +115,7 @@ When the backend reads a household's foods or calls `cook_recipe_v2`, it forward
 
 ## A three-node LangGraph pipeline turns the kitchen into recipes
 
-`build_recipe_graph` in `backend/app/ai/agents/graph.py` wires three nodes in a line. The last node runs one slot per recipe, side by side, and each slot reviews its recipe as soon as its generation call returns.
+`build_recipe_graph` in `backend/app/ai/agents/graph.py` wires three nodes in a line. The last node runs one slot per recipe, side by side. Each slot writes a recipe card, reviews it as soon as the call returns, and starts a second call for the steps of a card it keeps.
 
 ```mermaid
 flowchart LR
@@ -122,11 +123,12 @@ flowchart LR
 	A --> R["retrieve_recipes<br/>embed and search pgvector"]
 	R --> W
 	subgraph W["write_recipes: one slot per recipe, all at once"]
-		G["generate<br/>Gemini, one recipe"] --> C["code checks<br/>stock, then portions"]
+		G["write card<br/>Gemini, one recipe"] --> C["code checks<br/>stock, then portions"]
 		C -- "pass" --> J["meal judge<br/>Gemini, one recipe"]
 		C -- "reject" --> F{"retry left and<br/>21 s or more?"}
 		J -- "reject" --> F
 		F -- "yes, with feedback" --> G
+		J -- "keep" --> S["write steps, then steps judge<br/>Gemini, beside the photo"]
 	end
 	W --> Done(("END"))
 ```
@@ -137,9 +139,9 @@ Feed refills run a second graph, `build_recipe_generation_graph`, with two nodes
 
 1. **`analyze_inventory`** gets one line per food, which the API reads from the `food_stock` and `food_facts` views as the caller. Each line has the food's unexpired total, its batch count, its next expiry date, and its unit facts. The node drops foods with nothing left. It lists the units the converter can turn into a number for each food, such as `head, clove, g` for garlic. Foods that expire within five days go first and carry a flag, so the prompt can favor food that is about to go bad. The node also drops any kitchen basic the household tracks as a food. It uses no model.
 2. **`retrieve_recipes`** joins up to 30 food names into one query, embeds it with `gemini-embedding-001` at 768 dimensions, and calls the `match_recipe_embeddings` function. That function searches an HNSW cosine index over the Food.com recipes in `recipe_embeddings`. A single batch retrieves 5 recipes. A feed session retrieves 30, five for each of the six batches a session may generate.
-3. **`write_recipes`** calls `generate_recipes`, which makes one `gemini-3.6-flash` call per recipe, five by default, and sends them all at once. A model writes the recipes of one call one after another, so separate calls finish much sooner than one call for the whole batch. Each recipe then goes through its review, which the next section describes.
+3. **`write_recipes`** calls `generate_recipes`, which makes one `gemini-3.6-flash` call per recipe, five by default, and sends them all at once. A model writes the recipes of one call one after another, so separate calls finish much sooner than one call for the whole batch. Each call writes only the recipe's card: its title, headnote, servings, times, and ingredients. Output length sets a call's time, and a card is much shorter than a full recipe. Each card then goes through its review, which the next section describes, and a kept card gets its steps from a second call.
 
-Every generation call uses the `generate_recipes_v11` prompt with the same system prompt, schema, and kitchen text, which lets Gemini cache that shared start. Each call ends with its own direction, a lead food and a dish format, so the calls don't all write the same dish:
+Every card call uses the `generate_recipes_v12` prompt with the same system prompt, schema, and kitchen text, which lets Gemini cache that shared start. Each call ends with its own direction, a lead food and a dish format, so the calls don't all write the same dish:
 
 - For a meal, meat and seafood lead first, then the other foods. Condiments, drinks, and snacks lead only in a kitchen with no other lead.
 - For a snack, any food except condiments and drinks can lead, with formats such as a dip or a toast.
@@ -155,28 +157,48 @@ The free-text answer may also name a dish, such as "lemon rice". `DishRequest.ru
 
 Gemini returns JSON that must match a schema built for this kitchen. An ingredient's unit must be one of the units the kitchen's foods are measured in. The prompt names foods by short labels such as `f1` and `f2`, and kitchen basics by `k1` and `k2`, not by 36-character IDs, because output length sets a call's time. `generate_recipes` maps labels back to food IDs as soon as a response parses. A basic maps to no food ID, so cooking never deducts it. A basic the kitchen also tracks as a food is offered as that food instead, so cooking deducts it like any other.
 
-Each recipe reads like a cookbook page: a short headnote, active and total time, the equipment, ingredients in order of first use with a spoken amount such as "3 cloves" and prep such as "minced", and structured steps. Each step has an optional phase label such as "Rice" or "Finish", its instruction, a doneness cue, an optional time and reason, and the foods it uses.
+A finished recipe reads like a cookbook page: a short headnote, active and total time, the equipment, ingredients in order of first use with a spoken amount such as "3 cloves" and prep such as "minced", and structured steps. Each step has an optional phase label such as "Rice" or "Finish", its instruction, a doneness cue, an optional time and reason, and the foods it uses.
 
 ### Code checks run before the meal judge
 
-`review_recipe` in `backend/app/ai/agents/meal_quality.py` reviews one recipe in three stages and stops at the first rejection:
+`review_recipe` in `backend/app/ai/agents/meal_quality.py` reviews one recipe card in three stages and stops at the first rejection:
 
-1. **Stock checks in `check_quality`.** Every ingredient must map to a listed food or carry a kitchen basic's label. The title, headnote, and steps may name only seasonings the ingredient list supplies, so a headnote never promises spices the recipe doesn't use (`unlisted_flavors` in `backend/app/ai/agents/flavor_claims.py`). The converter turns each amount into the food's stock base, and the recipe fails only when the exact amounts for a food add up to more than the household has. Estimated and unconvertible amounts pass, because the cook confirms them at the checklist. Code then tidies the recipe: it strips step numbers the model copied, orders ingredients by the step that first uses them, and drops a spoken amount written as a decimal.
+1. **Stock checks in `check_quality`.** Every ingredient must map to a listed food or carry a kitchen basic's label. The title and headnote may name only seasonings the ingredient list supplies, so a headnote never promises spices the recipe doesn't use (`unlisted_flavors` in `backend/app/ai/agents/flavor_claims.py`). The converter turns each amount into the food's stock base, and the recipe fails only when the exact amounts for a food add up to more than the household has. Estimated and unconvertible amounts pass, because the cook confirms them at the checklist. Code then tidies the card: it drops a spoken amount written as a decimal.
 2. **Portion checks in `meal_portion_issue`, for meals only.** A meal whose foods weigh under 40 g per serving, not counting condiments, drinks, and kitchen basics, has no main component and fails as `wrong_dish`. A meal with under 100 g of food per serving, basics included, fails as `insufficient`. When any ingredient's weight is unknown, these checks pass the recipe on. When the cook wrote free text, a failure here goes on to the judge, because only the judge can tell a named side dish such as "apple salad" from an occasion such as "date night". The failure stands unless the judge confirms a named dish and `NAMED_DISH_WINS` is true.
-3. **The meal judge, `assess_meals_v6`.** It makes one Gemini call per recipe. The judge answers a checklist: the main component, any foods it names that the kitchen doesn't have, whether most people would eat it on its own as the requested dish, whether the portions are realistic, and whether the steps make sense. It also says whether the cook's free text names a dish and whether the recipe is that dish. Code rejects a recipe that isn't the named dish as `wrong_dish`. Code, not the model, turns the first failed answer into `unsupported_ingredient`, `wrong_dish`, `insufficient`, or `incoherent`.
+3. **The meal judge, `assess_meals_v7`.** It makes one Gemini call per recipe. The judge answers a checklist: the main component, any foods it names that the kitchen doesn't have, whether most people would eat it on its own as the requested dish, and whether the portions are realistic. It also says whether the cook's free text names a dish and whether the recipe is that dish. Code rejects a recipe that isn't the named dish as `wrong_dish`. Code, not the model, turns the first failed answer into `unsupported_ingredient`, `wrong_dish`, or `insufficient`.
 
-The code checks are free and exact, so they go first. A recipe that asks for three eggs when the household has two is wrong, and so is 60 g of parsley served as dinner, and no model call is needed to say so. The judge handles what code can't decide, such as whether "rice and ketchup" is a meal. Both Gemini prompts run with thinking set to `minimal`.
+The code checks are free and exact, so they go first. A recipe that asks for three eggs when the household has two is wrong, and so is 60 g of parsley served as dinner, and no model call is needed to say so. The judge handles what code can't decide, such as whether "rice and ketchup" is a meal. Every Gemini prompt in the pipeline runs with thinking set to `minimal`.
 
 After the slots finish, code drops a kept recipe whose title repeats an earlier one's dish: when at least three quarters of the content words in the two titles appear in both. Each review is logged with its verdict and whether code or the judge decided, and `GeminiProvider` logs each call's tokens and latency.
+
+### A kept card gets its steps from a second call
+
+A recipe has a `steps_status`:
+
+| `steps_status` | Meaning |
+| --- | --- |
+| `pending` | The card passed its review. Its steps aren't written, and `steps` is empty. |
+| `ready` | `steps` and `equipment` hold the method. |
+| `failed` | The steps couldn't be written, and `steps` is empty. A request for the recipe's steps tries again. |
+
+`write_recipe_steps` in `backend/app/ai/agents/recipe_steps.py` turns a pending or failed recipe into a ready or failed one. It returns a ready recipe unchanged without a model call, so it is safe to repeat. An attempt starts only with at least 21 seconds left, enough for the writer and then the judge, so a card kept late in a request stays `pending`.
+
+1. **The steps writer, `write_recipe_steps_v1`,** gets the reviewed card and returns the equipment and the steps. It can't change the title or an ingredient, so the card the cook saw and its photo stay true.
+2. **Code checks the steps.** They may name only seasonings the ingredient list supplies.
+3. **The steps judge, `assess_recipe_steps_v1`,** names any food the steps use that the card doesn't list and says whether the method makes sense.
+
+Rejected steps are rewritten once with the reason, when at least 21 seconds remain. Steps rejected twice, or a failed Gemini call, leave the recipe `failed`. Code then tidies kept steps: it strips step numbers the model copied, drops a step's reference to a food the card doesn't list, and orders the ingredients by the step that first uses them.
+
+In a batch, each kept card's steps start beside its photo, and the request waits for the steps of the cards it returns. A card whose steps aren't done by then is stored `pending`. The page request that returns it writes them beside its photo, and stores them with `set_recipe_feed_item_steps`, which keeps the first ready steps stored for a recipe.
 
 ### A rejected recipe gets one retry if time allows
 
 A rejected recipe is rewritten alone, in its own slot, with the rejection reason added after its direction. The other slots keep their recipes. A slot retries only when both of these are true:
 
 - Its retry count is below the limit, which is one retry.
-- At least 21 seconds remain: 10 for the generation call and 11 for the review after it.
+- At least 21 seconds remain: 10 for the card call and 11 for the review after it.
 
-Otherwise the slot ends without a recipe. A call that returns no recipe is the model saying the kitchen can't make the dish, so it never retries. A feed session's first batch retries its rejected slots only when no slot kept a recipe. Feed refills never retry, because a retry adds a generation and a review to the wait.
+Otherwise the slot ends without a recipe. A call that returns no recipe is the model saying the kitchen can't make the dish, so it never retries. A feed session's first batch retries its rejected slots only when no slot kept a recipe. Feed refills never retry, because a retry adds a card call and a review to the wait.
 
 ### One deadline covers the whole request
 
@@ -187,10 +209,11 @@ The pipeline shares one `PipelineDeadline` across all nodes. Each endpoint sets 
 | `POST /api/recipes/sessions` | 48 s | 56 s |
 | `POST /api/recipes/sessions/{session_id}/pages` | 43 s | 56 s |
 | `GET /api/recipes/sessions/latest` | 3 s | 10 s |
+| `POST /api/recipes/sessions/{session_id}/recipes/{recipe_id}/steps` | 40 s | 56 s |
 
-Each budget leaves room inside the app's timeout for a Lambda cold start, which runs before the budget starts. On a feed request, the recipe steps stop 15 seconds before the deadline to leave the photos time, so a first page gives them 33 seconds.
+Each budget leaves room inside the app's timeout for a Lambda cold start, which runs before the budget starts. On a feed request, the card calls and their reviews stop 15 seconds before the deadline to leave the photos time, so a first page gives them 33 seconds. Steps calls may run until 5 seconds before the deadline, which leaves time to store the batch.
 
-`GeminiProvider` refuses to start a call with less than 10 seconds left, because Gemini rejects request deadlines under 10 seconds. Generation calls therefore stop 11 seconds before the recipe steps' deadline, when that still leaves them 10 seconds, so the judge can start. A call still running then loses only its own recipe. A Gemini call that fails with a rate limit, a server error, or a timeout gets up to three attempts, with 1- and 2-second backoff plus jitter, inside the same deadline.
+`GeminiProvider` refuses to start a call with less than 10 seconds left, because Gemini rejects request deadlines under 10 seconds. Card calls therefore stop 11 seconds before that earlier deadline, when that still leaves them 10 seconds, so the judge can start. A call still running then loses only its own recipe. A Gemini call that fails with a rate limit, a server error, or a timeout gets up to three attempts, with 1- and 2-second backoff plus jitter, inside the same deadline.
 
 A failed call drops only its recipe. The batch fails with `AI_UNAVAILABLE` when any call failed and no recipe was kept, because the failed call might have written a keeper. An empty batch therefore always means every call answered, so an outage never looks like a kitchen that can't make a meal.
 
@@ -208,7 +231,7 @@ sequenceDiagram
 	App->>API: POST /api/recipes/sessions (household_id, preferences)
 	API->>DB: Read food_stock, food_facts, kitchen_basics as the user
 	API->>G: Full pipeline, 5 recipes, retrieve 30 docs
-	G-->>API: Kept recipes, photos of the first 3
+	G-->>API: Kept recipes, photos and steps of the first 3
 	API->>DB: create_recipe_feed_session (every kept recipe)
 	API-->>App: session_id and the photographed cards
 
@@ -221,7 +244,8 @@ sequenceDiagram
 			API->>DB: finalize_recipe_feed_refill
 			API-->>App: The batch's leading cards that have photos
 		else Stored recipes
-			API->>API: Make the photo of each card that has none
+			API->>API: Make the photo, and write the pending steps, of each card
+			API->>DB: set_recipe_feed_item_steps
 			API-->>App: Up to 5 stored cards, with photos
 		end
 	end
@@ -230,10 +254,10 @@ sequenceDiagram
 The design has five parts:
 
 - **The first batch does the expensive work once.** `POST /api/recipes/sessions` runs the full pipeline and retrieves 30 grounding recipes, enough for all six batches a session may generate. The session stores the analysis, the kitchen basics, and the retrieved recipes. Each refill takes the next five retrieved recipes and runs only the `write_recipes` step.
-- **The first cards come back before the batch is done.** Each recipe's photo starts as soon as its review keeps it, for the first three kept recipes. The request answers once those three photos finish, and recipes still being written are dropped. The other kept recipes are stored without photos, and the page request that returns them makes their photos first. Lambda freezes an instance once it answers, so no work runs after a response.
+- **The first cards come back before the batch is done.** Each recipe's photo starts as soon as its review keeps it, for the first three kept recipes. Its steps start at the same moment. The request answers once those three photos and their recipes' steps finish, and recipes still being written are dropped. The other kept recipes are stored without photos, and without steps unless theirs had already finished, and the page request that returns them makes both first. Lambda freezes an instance once it answers, so no work runs after a response.
 - **A lease makes each refill run once.** Two page requests can reach the end of the stored recipes at the same moment. `claim_recipe_feed_refill` grants one of them a 45-second lease. The other waits for that refill and returns the same recipes, so a cursor always maps to the same recipe IDs. If the owner fails, it releases the lease. If it crashes, the lease expires. Only the backend can call these functions, with the Supabase secret key.
 - **The app pays only for cards the cook moves toward.** `mobile/hooks/useRecipeFeed.ts` asks for the next page when fewer than 4 unseen cards remain. Until the cook first scrolls, steers, or dismisses a card, the card on screen counts as unseen, so a first batch of four or five cards buys no page before anyone moves. On a five-card batch, the first swipe starts the next batch. Once the cook scrolls, the hook measures how fast they move through cards and how long a page takes, and raises the reserve to match, up to 20 cards. **More like this** asks for the next page at once. If the cook still reaches the end, a skeleton card holds the place until the page arrives.
-- **A restart restores the feed.** On mount, the hook calls `GET /api/recipes/sessions/latest`. That endpoint returns the caller's newest unexpired session with its stored cards, and it ends the page before the first card with no photo yet. It never generates recipes or photos. The app keeps dismissals and steering picks in AsyncStorage, so restored cards stay dismissed and later pages stay steered. A restored feed loads another page only after the cook has seen every restored card, or scrolls, steers, or dismisses, so reopening the app buys no generation.
+- **A restart restores the feed.** On mount, the hook calls `GET /api/recipes/sessions/latest`. That endpoint returns the caller's newest unexpired session with its stored cards, and it ends the page before the first card with no photo yet. It never generates recipes, steps, or photos. The app keeps dismissals and steering picks in AsyncStorage, so restored cards stay dismissed and later pages stay steered. A restored feed loads another page only after the cook has seen every restored card, or scrolls, steers, or dismisses, so reopening the app buys no generation.
 
 A session expires 2 hours after it starts and stops after six generation runs. The app then offers to add items or change the answers, rather than generating forever.
 

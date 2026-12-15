@@ -203,6 +203,7 @@ A request's budget starts when its endpoint runs. The app's timeout must also co
 | First feed page, `POST /api/recipes/sessions` | 48 s (`RECIPE_FEED_INITIAL_BUDGET_SECONDS`) | 6.5 s | App timeout, 56 s |
 | Next feed page, `POST /api/recipes/sessions/{id}/pages` | 43 s (`RECIPE_FEED_PAGE_BUDGET_SECONDS`) | 6.5 s | App timeout, 56 s |
 | Feed restore, `GET /api/recipes/sessions/latest` | 3 s (`RECIPE_FEED_RESTORE_BUDGET_SECONDS`) | 5.5 s | App timeout, 10 s |
+| One recipe's steps, `POST /api/recipes/sessions/{id}/recipes/{recipe_id}/steps` | 40 s (`RECIPE_STEPS_BUDGET_SECONDS`) | 6.5 s | App timeout, 56 s |
 | Photo, `POST /api/images/*` | 120 s for OpenAI (`IMAGE_GENERATION_TIMEOUT_SECONDS`), plus about 1 s of Supabase calls | 5.5 s | Function timeout, 150 s |
 
 The time outside the budget is about 4 s to start an instance, 0.5 s for the first JWKS fetch, 1 s of phone network, and, for the feed, up to 1 s to flush traces. The 4 s estimate starts from a local measurement. In a container with 1.16 vCPUs and 2 GB, which is Lambda's share at 2048 MB, the image imports the app and answers `/health` 1.0 to 1.4 s after `docker run` on an Apple M2 Pro. Lambda's Graviton CPU is slower than that, and Lambda also loads the image and reads Parameter Store. The first deploy's job summary lists the real cold `/health` time. If cold Generate requests still time out in the app, lower the feed budgets in Parameter Store.
