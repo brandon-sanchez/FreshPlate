@@ -34,6 +34,9 @@ jest.mock("@/hooks/useProfile", () => ({
   useProfile: () => ({ data: null, status: "success" }),
   firstNameFromProfile: () => null,
 }));
+jest.mock("@/hooks/useHomeLayout", () => ({
+  useHomeLayout: () => ({ data: null, isLoading: false }),
+}));
 jest.mock("@/hooks/useSavedRecipes", () => ({
   useSavedRecipes: () => ({
     data: [],
