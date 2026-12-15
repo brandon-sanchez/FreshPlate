@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 
 type ListRowProps = {
@@ -26,7 +26,7 @@ type ListRowProps = {
 /**
  * Renders one row of a settings-style list: optional leading icon, a label
  * with optional detail line, and a trailing value, custom content or chevron.
- * At least 44 pt tall so the whole row is an easy tap target.
+ * Its touch area extends 4 pt above and below so a single-line row is a 44 pt target.
  */
 export function ListRow({
   label,
@@ -49,8 +49,8 @@ export function ListRow({
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={4}
       style={({ pressed }) => ({
-        minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.md,
@@ -82,7 +82,7 @@ export function ListRow({
         </Text>
       ) : null}
       {trailing ??
-        (onPress ? <Feather name="chevron-right" size={16} color={colors.textSubtle} /> : null)}
+        (onPress ? <FontAwesome name="angle-right" size={14} color={colors.textSubtle} /> : null)}
     </Pressable>
   );
 }
