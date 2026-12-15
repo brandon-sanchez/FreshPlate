@@ -8,9 +8,9 @@ import {
   type LucideIcon,
   Pipette,
   Snowflake,
-  Square,
   Star,
   Utensils,
+  Wheat,
 } from "lucide-react-native";
 
 // Mirrors the FontAwesome names seeded into `food_categories.icon`.
@@ -19,7 +19,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   tint: Droplet,
   cutlery: Utensils,
   "snowflake-o": Snowflake,
-  square: Square,
+  square: Wheat,
   archive: Archive,
   eyedropper: Pipette,
   "star-o": Star,

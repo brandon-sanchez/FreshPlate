@@ -1,34 +1,43 @@
 import Svg, { Path } from "react-native-svg";
 
-import { useTheme } from "@/hooks/useTheme";
-
 /** Props for {@link GoogleMark}. */
 export type GoogleMarkProps = {
   /** Width and height in points. */
   size: number;
-  /** Fill color. Defaults to the theme's text color. */
-  color?: string;
 };
 
 /**
- * Renders Google's "G" in one color for the Continue with Google button.
+ * Renders Google's four-color "G" for the Continue with Google button.
  *
- * Lucide ships no brand logos, so the mark is drawn here (path from Ionicons'
- * MIT-licensed `logo-google`).
+ * The fills are Google's brand colors, taken from its sign-in branding
+ * guidelines, and are the app's one allowed set of literal colors: the logo
+ * must look the same in every theme. Lucide ships no brand logos, so the mark
+ * is drawn here.
  */
-export function GoogleMark({ size, color }: GoogleMarkProps) {
-  const { colors } = useTheme();
+export function GoogleMark({ size }: GoogleMarkProps) {
   return (
     <Svg
       width={size}
       height={size}
-      viewBox="0 0 512 512"
+      viewBox="0 0 48 48"
       accessibilityElementsHidden
       importantForAccessibility="no"
     >
       <Path
-        fill={color ?? colors.text}
-        d="M473.16 221.48l-2.26-9.59H262.46v88.22H387c-12.93 61.4-72.93 93.72-121.94 93.72-35.66 0-73.25-15-98.13-39.11a140.08 140.08 0 01-41.8-98.88c0-37.16 16.7-74.33 41-98.78s61-38.13 97.49-38.13c41.79 0 71.74 22.19 82.94 32.31l62.69-62.36C390.86 72.72 340.34 32 261.6 32c-60.75 0-119 23.27-161.58 65.71C58 139.5 36.25 199.93 36.25 256s20.58 113.48 61.3 155.6c43.51 44.92 105.13 68.4 168.58 68.4 57.73 0 112.45-22.62 151.45-63.66 38.34-40.4 58.17-96.3 58.17-154.9 0-24.67-2.48-39.32-2.59-39.96z"
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <Path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <Path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <Path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
       />
     </Svg>
   );
