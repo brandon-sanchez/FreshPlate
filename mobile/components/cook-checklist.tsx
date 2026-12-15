@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   untrackedCopy: { flex: 1, gap: 2 },
-  untrackedName: { fontSize: fontSize.body, lineHeight: 19 },
+  untrackedName: { fontSize: fontSize.callout, lineHeight: 19 },
   untrackedNote: { fontSize: fontSize.caption, lineHeight: 16 },
   footer: {
     position: "absolute",

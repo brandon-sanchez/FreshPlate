@@ -338,7 +338,7 @@ function Row({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: fontSize.body,
+          fontSize: fontSize.callout,
           color: labelColor,
         }}
       >

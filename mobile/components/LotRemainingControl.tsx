@@ -99,7 +99,7 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
             accessibilityLabel={`Exact amount left, in ${lot.unit}`}
             style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
           />
-          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: colors.textMuted }}>
             {lot.unit}
           </Text>
         </View>
@@ -117,7 +117,7 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
             opacity: amount === null || busy ? 0.5 : 1,
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accentInk }}>
             Set
           </Text>
         </Pressable>

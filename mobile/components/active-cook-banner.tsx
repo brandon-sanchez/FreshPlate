@@ -68,5 +68,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { flex: 1, fontSize: fontSize.body },
+  label: { flex: 1, fontSize: fontSize.callout },
 });

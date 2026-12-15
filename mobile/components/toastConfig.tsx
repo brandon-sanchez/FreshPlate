@@ -82,7 +82,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
             numberOfLines={1}
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.body,
+              fontSize: fontSize.callout,
               color: colors.text,
               letterSpacing: -0.2,
             }}
@@ -115,7 +115,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.body,
+              fontSize: fontSize.callout,
               color: colors.accent,
               letterSpacing: -0.2,
             }}

@@ -95,7 +95,7 @@ function SearchField({
           flex: 1,
           height: "100%",
           fontFamily: fonts.body,
-          fontSize: fontSize.body,
+          fontSize: fontSize.callout,
           color: colors.text,
         }}
       />

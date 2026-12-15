@@ -222,7 +222,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
                 accessibilityLabel={`Amount of ${food.name} left, in ${food.unit}`}
                 style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
               />
-              <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted }}>
+              <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: colors.textMuted }}>
                 {food.unit}
               </Text>
             </View>
@@ -242,7 +242,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
                 opacity: amount === null || busy ? 0.5 : 1,
               }}
             >
-              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
+              <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accentInk }}>
                 Restore
               </Text>
             </Pressable>

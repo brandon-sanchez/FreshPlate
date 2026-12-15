@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: { fontSize: fontSize.title, letterSpacing: -0.44, marginTop: 20, textAlign: "center" },
-  subtitle: { fontSize: fontSize.body, marginTop: 6, textAlign: "center" },
+  subtitle: { fontSize: fontSize.callout, marginTop: 6, textAlign: "center" },
   savedNote: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 16 },
   savedText: { fontSize: fontSize.label },
   actions: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },

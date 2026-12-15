@@ -204,7 +204,7 @@ export function RecipeView({
                         style={{
                           color: colors.text,
                           fontFamily: fonts.body,
-                          fontSize: fontSize.body,
+                          fontSize: fontSize.callout,
                           lineHeight: 20,
                           flex: 1,
                         }}
