@@ -13,6 +13,24 @@ import {
   RECIPE_FEED_REQUEST_TIMEOUT_MS,
 } from "@/lib/recipe-feed-api";
 
+const STEPS_PATH = (recipeId: string) =>
+  `/api/recipes/sessions/session-1/recipes/${recipeId}/steps`;
+
+function card(recipeId: string, stepsStatus?: "pending" | "ready" | "failed") {
+  const ready = (stepsStatus ?? "ready") === "ready";
+  return {
+    recipe_id: recipeId,
+    title: recipeId,
+    steps: ready ? ["Cook it."] : [],
+    ...(stepsStatus && { steps_status: stepsStatus }),
+    image: { status: "ready", url: `https://photos.test/${recipeId}` },
+  };
+}
+
+function feed(...cards: ReturnType<typeof card>[]) {
+  return { data: { session_id: "session-1", recipes: cards, next_cursor: "3" } };
+}
+
 const request: RecipeFeedSessionRequest = {
   household_id: "household-1",
   preferences: {},
@@ -79,5 +97,63 @@ describe("recipe feed API", () => {
     mockApiFetch.mockResolvedValue({ data: null });
 
     await expect(fetchLatestRecipeFeed()).resolves.toEqual({ data: null });
+  });
+
+  it("asks for nothing more when every card has its steps", async () => {
+    mockApiFetch.mockResolvedValue(feed(card("a"), card("b", "ready")));
+
+    const response = await createRecipeFeedSession(request);
+
+    expect(response.data.recipes.map((recipe) => recipe.recipe_id)).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(mockApiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["pending", "failed"] as const)(
+    "waits for the steps of a %s card and keeps its photo and place",
+    async (status) => {
+      const { image: _image, ...written } = card("b", "ready");
+      mockApiFetch.mockImplementation(async (path: string) =>
+        path === STEPS_PATH("b")
+          ? { data: written }
+          : feed(card("a"), card("b", status), card("c")),
+      );
+
+      const response = await fetchRecipeFeedPage({
+        sessionId: "session-1",
+        cursor: "0",
+      });
+
+      expect(response.data.recipes).toEqual([card("a"), card("b", "ready"), card("c")]);
+      expect(mockApiFetch).toHaveBeenCalledTimes(2);
+      expect(mockApiFetch.mock.calls[1][1].method).toBe("POST");
+    },
+  );
+
+  it("leaves out a card whose steps still can't be written", async () => {
+    const { image: _image, ...stillFailed } = card("a", "failed");
+    mockApiFetch.mockImplementation(async (path: string) => {
+      if (path === STEPS_PATH("a")) return { data: stillFailed };
+      if (path === STEPS_PATH("b")) throw new Error("503");
+      return feed(card("a", "pending"), card("b", "pending"), card("c"));
+    });
+
+    const response = await createRecipeFeedSession(request);
+
+    expect(response.data.recipes).toEqual([card("c")]);
+    expect(response.data.next_cursor).toBe("3");
+  });
+
+  it("restores only the cards whose steps are ready, without asking", async () => {
+    mockApiFetch.mockResolvedValue({
+      data: { ...feed(card("a"), card("b", "pending")).data, preferences: {} },
+    });
+
+    const restored = await fetchLatestRecipeFeed();
+
+    expect(restored.data?.recipes).toEqual([card("a")]);
+    expect(mockApiFetch).toHaveBeenCalledTimes(1);
   });
 });
