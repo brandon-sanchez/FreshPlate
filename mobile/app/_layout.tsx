@@ -1,9 +1,5 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
+import { ThemeProvider } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -18,6 +14,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ToastHost } from "@/components/toastConfig";
+import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
 import { tabBarTop } from "@/components/glass-tab-bar";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
 
@@ -83,7 +80,7 @@ function SafeAreaToast() {
 
 //  Navigation + Auth Guard
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const router = useRouter();
   const segments = useSegments();
 
@@ -121,10 +118,8 @@ function RootLayoutNav() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider
-            value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-          >
-            <Stack screenOptions={{ headerBackTitle: "Back" }}>
+          <ThemeProvider value={navigationTheme(scheme)}>
+            <Stack screenOptions={stackHeaderOptions(scheme)}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen
