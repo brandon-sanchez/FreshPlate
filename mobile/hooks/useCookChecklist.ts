@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFoodStock } from "@/hooks/useFoodStock";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { ApiError } from "@/lib/api";
-import { confirmCook, fetchCookPlan } from "@/lib/cook-api";
+import { confirmCook, fetchCookPlan, findCookEventId } from "@/lib/cook-api";
 import {
   addedLine,
   confirmationBody,
@@ -33,14 +33,15 @@ const COOK_ALREADY_CONFIRMED = "COOK_ALREADY_CONFIRMED";
  * locally. `confirm` sends them to `POST /api/cook/confirm`. On
  * success, or when the cook was already confirmed, it invalidates
  * `['inventory']`, passes the cooked recipe and its cook event to
- * `onConfirmed` and clears the active cook. On `STOCK_CHANGED` it refetches
+ * `onConfirmed` and clears the active cook. An already-confirmed cook's event
+ * is read from `cook_events` by its operation id. On `STOCK_CHANGED` it refetches
  * both queries, marks the lines whose stock fell, and keeps the cook. Any
  * other failure shows an error toast and keeps the cook.
  *
  * @param onConfirmed - Receives the cooked recipe before the active cook is
  *   cleared, so the caller can keep showing it, and the recorded cook event's
- *   id. The id is `null` when the server answered that the cook was already
- *   confirmed, because that answer carries no id.
+ *   id. The id is `null` when the cook was already confirmed and its event
+ *   couldn't be read.
  */
 export function useCookChecklist({
   onConfirmed,
@@ -123,7 +124,7 @@ export function useCookChecklist({
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
       if (code === COOK_ALREADY_CONFIRMED) {
-        await finish(cook.recipe, null);
+        await finish(cook.recipe, await findCookEventId(cook.householdId, cook.operationId));
       } else if (code === STOCK_CHANGED && (await reload())) {
         setStockChanged(true);
       } else {

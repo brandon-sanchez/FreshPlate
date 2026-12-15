@@ -27,7 +27,7 @@ type CookChecklistProps = {
   /**
    * Receives the cooked recipe once the kitchen is updated, just before the
    * active cook clears, and the recorded cook event's id, or `null` when the
-   * server answered that the cook was already confirmed.
+   * cook was already confirmed and its event couldn't be read.
    */
   onConfirmed: (recipe: RecipeSuggestion, cookEventId: string | null) => void;
 };

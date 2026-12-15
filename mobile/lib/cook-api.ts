@@ -30,7 +30,7 @@ export async function fetchCookPlan(body: CookPlanRequest): Promise<CookPlan> {
  * calling `POST /api/cook/confirm` with the session JWT. Repeating a call
  * with the same operation id and body deducts once.
  *
- * @returns The recorded cook event's id.
+ * @returns The confirmed cook, with the recorded cook event's id.
  *
  * @throws {@link ApiError} with status 409 and code `STOCK_CHANGED` when a
  * food has less stock than the checklist expected. Nothing was deducted then.
@@ -43,6 +43,23 @@ export async function confirmCook(body: CookConfirmationRequest): Promise<Confir
     body: JSON.stringify(body),
   });
   return response.data;
+}
+
+/**
+ * Returns the id of the household's cook recorded under `operationId`, or
+ * `null` when it can't be read.
+ */
+export async function findCookEventId(
+  householdId: string,
+  operationId: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("cook_events")
+    .select("id")
+    .eq("household_id", householdId)
+    .eq("operation_id", operationId)
+    .maybeSingle();
+  return data?.id ?? null;
 }
 
 /**
