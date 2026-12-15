@@ -21,6 +21,7 @@ import {
 } from "@/lib/foodSort";
 import type { FilterOption } from "@/lib/inventoryFilters";
 import { COLLAPSE, REDUCED_FADE_MS, TAB_SPRING } from "@/lib/motion";
+import { fontSize, radius } from "@/constants/theme";
 
 const MENU_ROW_HEIGHT = 44;
 const SPRING = TAB_SPRING;
@@ -56,7 +57,7 @@ export function MenuHeading({ text }: { text: string }) {
         paddingBottom: 4,
         paddingHorizontal: 16,
         fontFamily: fonts.bodyStrong,
-        fontSize: 11,
+        fontSize: fontSize.caption,
         letterSpacing: 0.9,
         textTransform: "uppercase",
         color: colors.textMuted,
@@ -146,7 +147,7 @@ export function SortList({
             top: 0,
             left: 6,
             right: 6,
-            borderRadius: 10,
+            borderRadius: radius.sm,
             backgroundColor: colors.accentSoft,
           },
           highlightStyle,
@@ -223,7 +224,7 @@ function SortRow({
         style={{
           flex: 1,
           fontFamily: selected ? fonts.bodyStrong : fonts.body,
-          fontSize: 14.5,
+          fontSize: fontSize.callout,
           letterSpacing: -0.15,
           color: selected ? colors.accent : colors.text,
         }}
@@ -236,7 +237,7 @@ function SortRow({
           entering={FadeIn.duration(200)}
           style={{
             fontFamily: fonts.body,
-            fontSize: 12.5,
+            fontSize: fontSize.caption,
             color: colors.accent,
           }}
         >
@@ -295,7 +296,7 @@ export function Disclosure({
           style={{
             flex: 1,
             fontFamily: fonts.body,
-            fontSize: 14.5,
+            fontSize: fontSize.callout,
             color: colors.text,
           }}
         >
@@ -308,7 +309,7 @@ export function Disclosure({
           style={{
             maxWidth: 120,
             fontFamily: active ? fonts.bodyStrong : fonts.body,
-            fontSize: 13,
+            fontSize: fontSize.label,
             color: active ? colors.accent : colors.textMuted,
           }}
         >
@@ -366,7 +367,7 @@ export function CheckRow({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: 14,
+          fontSize: fontSize.callout,
           color: colors.text,
         }}
       >
@@ -375,7 +376,7 @@ export function CheckRow({
       <Text
         style={{
           fontFamily: fonts.body,
-          fontSize: 11.5,
+          fontSize: fontSize.caption,
           color: colors.textMuted,
           fontVariant: ["tabular-nums"],
         }}
@@ -433,7 +434,7 @@ export function SwitchRow({
         style={{
           flex: 1,
           fontFamily: fonts.body,
-          fontSize: 14.5,
+          fontSize: fontSize.callout,
           color: colors.text,
         }}
       >
@@ -441,7 +442,7 @@ export function SwitchRow({
       </Text>
       <Animated.View
         style={[
-          { width: 38, height: 23, borderRadius: 12, padding: 2 },
+          { width: 38, height: 23, borderRadius: radius.md, padding: 2 },
           trackStyle,
         ]}
       >
@@ -450,7 +451,7 @@ export function SwitchRow({
             {
               width: 19,
               height: 19,
-              borderRadius: 10,
+              borderRadius: radius.sm,
               backgroundColor: "#FFFFFF",
               boxShadow: "0 1px 3px rgba(0, 0, 0, 0.25)",
             },

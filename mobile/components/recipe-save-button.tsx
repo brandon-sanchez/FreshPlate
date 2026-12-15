@@ -15,6 +15,7 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 const ON_PHOTO_FILL = "rgba(255,255,255,0.92)";
 const ON_PHOTO_INK = "#1B1F1C";
@@ -147,7 +148,7 @@ export default function RecipeSaveButton({
       </Animated.View>
       {!round && (
         <Animated.Text
-          style={[{ fontFamily: fonts.bodyStrong, fontSize: 12 }, labelStyle]}
+          style={[{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption }, labelStyle]}
         >
           {saved ? "Saved" : "Save"}
         </Animated.Text>
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pending: { opacity: 0.6 },
-  fill: { borderRadius: 22 },
+  fill: { borderRadius: radius.pill },
   icon: {
     width: ICON_SIZE,
     height: ICON_SIZE,

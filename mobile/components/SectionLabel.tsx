@@ -1,5 +1,6 @@
 import { Text } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize } from "@/constants/theme";
 
 type SectionLabelProps = {
   /** The label, shown uppercase. */
@@ -18,7 +19,7 @@ function SectionLabel({ text, inline = false }: SectionLabelProps) {
     <Text
       style={{
         fontFamily: fonts.bodyStrong,
-        fontSize: 11,
+        fontSize: fontSize.caption,
         color: colors.textMuted,
         textTransform: "uppercase",
         letterSpacing: 0.8,

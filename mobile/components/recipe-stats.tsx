@@ -8,6 +8,7 @@ import {
 import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipeSuggestion } from "@/types/recipes";
+import { fontSize, radius } from "@/constants/theme";
 
 type RecipeStatsProps = {
   /** The recipe whose cook time and servings the block shows. */
@@ -107,7 +108,7 @@ function Stat({
         style={{
           color: colors.textMuted,
           fontFamily: fonts.body,
-          fontSize: 12,
+          fontSize: fontSize.caption,
         }}
       >
         {label}
@@ -117,7 +118,7 @@ function Stat({
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: "row", padding: 16, borderRadius: 14 },
+  stats: { flexDirection: "row", padding: 16, borderRadius: radius.md },
   dense: { paddingVertical: 8 },
   stat: { flex: 1, alignItems: "center", gap: 4 },
 });

@@ -14,6 +14,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import Toast, { useToastState, type ShownToast } from "@/lib/toast";
+import { fontSize, radius } from "@/constants/theme";
 
 type Tone = "success" | "error" | "info";
 
@@ -52,7 +53,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 14,
+        borderRadius: radius.md,
         paddingVertical: 12,
         paddingHorizontal: 14,
         shadowColor: card.shadowColor,
@@ -66,7 +67,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
         style={{
           width: 28,
           height: 28,
-          borderRadius: 100,
+          borderRadius: radius.pill,
           backgroundColor:
             tone === "error" ? colors.surfaceAlt : colors.accentSoft,
           alignItems: "center",
@@ -81,7 +82,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
             numberOfLines={1}
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 14,
+              fontSize: fontSize.callout,
               color: colors.text,
               letterSpacing: -0.2,
             }}
@@ -94,7 +95,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
             numberOfLines={2}
             style={{
               fontFamily: fonts.body,
-              fontSize: 12.5,
+              fontSize: fontSize.caption,
               color: colors.textMuted,
               marginTop: 2,
               letterSpacing: -0.05,
@@ -114,7 +115,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 14,
+              fontSize: fontSize.callout,
               color: colors.accent,
               letterSpacing: -0.2,
             }}

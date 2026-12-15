@@ -17,6 +17,7 @@ import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 /** What a right swipe does, shown behind the card and spoken by screen readers. */
 export const SWIPE_COOK_LABEL = "Cook this";
@@ -174,7 +175,7 @@ export default function RecipeCardSwipe({
         "clamp",
       ),
   }));
-  const labelStyle = { fontFamily: fonts.bodyStrong, fontSize: 15 };
+  const labelStyle = { fontFamily: fonts.bodyStrong, fontSize: fontSize.body };
   return (
     <GestureDetector gesture={pan}>
       <View>
@@ -246,7 +247,7 @@ function confirmHaptic() {
 const styles = StyleSheet.create({
   reveal: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 24,
+    borderRadius: radius.xl,
     borderCurve: "continuous",
     flexDirection: "row",
     alignItems: "center",

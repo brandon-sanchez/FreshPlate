@@ -1,5 +1,6 @@
 import { View, Text, Pressable, Modal, ScrollView } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize } from "@/constants/theme";
 
 type PickerModalProps = {
   visible: boolean;
@@ -34,7 +35,7 @@ function PickerModal({
         >
           <Text
             style={{
-              fontSize: 18,
+              fontSize: fontSize.heading,
               fontWeight: "600",
               color: colors.text,
               marginBottom: spacing.lg,
@@ -56,7 +57,7 @@ function PickerModal({
                   onClose();
                 }}
               >
-                <Text style={{ fontSize: 16, color: colors.text }}>{option}</Text>
+                <Text style={{ fontSize: fontSize.body, color: colors.text }}>{option}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -65,7 +66,7 @@ function PickerModal({
             style={{ alignItems: "center", paddingVertical: spacing.lg, marginTop: spacing.sm }}
             onPress={onClose}
           >
-            <Text style={{ fontSize: 16, color: colors.textMuted }}>{`Close`}</Text>
+            <Text style={{ fontSize: fontSize.body, color: colors.textMuted }}>{`Close`}</Text>
           </Pressable>
         </View>
       </View>
