@@ -1,0 +1,88 @@
+import type { ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
+import Feather from "@expo/vector-icons/Feather";
+import { useTheme } from "@/hooks/useTheme";
+
+type ListRowProps = {
+  /** The row's main text. */
+  label: string;
+  /** Muted text under the label. */
+  detail?: string;
+  /** Muted text at the trailing edge, such as a current setting. */
+  value?: string;
+  /** An icon or thumbnail before the label, drawn in a 20 pt wide slot. */
+  leading?: ReactNode;
+  /** Content at the trailing edge in place of the chevron, such as a switch. */
+  trailing?: ReactNode;
+  /** `crit` colors the label for destructive actions such as Sign out. */
+  tone?: "default" | "crit";
+  /** Makes the row a button with a trailing chevron. */
+  onPress?: () => void;
+  /** Read by screen readers. Defaults to the label. */
+  accessibilityLabel?: string;
+  testID?: string;
+};
+
+/**
+ * Renders one row of a settings-style list: optional leading icon, a label
+ * with optional detail line, and a trailing value, custom content or chevron.
+ * At least 44 pt tall so the whole row is an easy tap target.
+ */
+export function ListRow({
+  label,
+  detail,
+  value,
+  leading,
+  trailing,
+  tone = "default",
+  onPress,
+  accessibilityLabel,
+  testID,
+}: ListRowProps) {
+  const { colors, fonts, fontSize, spacing } = useTheme();
+  const labelColor = tone === "crit" ? colors.crit : colors.text;
+
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        paddingVertical: 10,
+        opacity: pressed && onPress ? 0.6 : 1,
+      })}
+    >
+      {leading ? <View style={{ width: 20, alignItems: "center" }}>{leading}</View> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: labelColor }}>
+          {label}
+        </Text>
+        {detail ? (
+          <Text
+            style={{
+              fontFamily: fonts.body,
+              fontSize: fontSize.label,
+              color: colors.textMuted,
+              marginTop: 2,
+            }}
+          >
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {value ? (
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted }}>
+          {value}
+        </Text>
+      ) : null}
+      {trailing ??
+        (onPress ? <Feather name="chevron-right" size={16} color={colors.textSubtle} /> : null)}
+    </Pressable>
+  );
+}
