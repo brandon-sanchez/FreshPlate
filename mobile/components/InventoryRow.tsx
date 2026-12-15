@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, getUrgency } from "@/constants/theme";
+import { card, fontSize, getUrgency } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import UrgencyBar from "@/components/UrgencyBar";
 import FoodPhoto, { FOOD_PHOTO_RADIUS_RATIO } from "@/components/food-photo";
@@ -44,13 +44,12 @@ type InventoryRowProps = {
 // Holds the press shrink back briefly, so a scroll that starts on a row
 // does not shrink and spring the card.
 const PRESS_FEEDBACK_DELAY_MS = 100;
-const CARD_RADIUS = 14;
 // Android draws a foreground ripple over the pressable's whole box, so the
 // box is rounded and clipped there to keep the ripple inside the card's
 // corners. iOS has no ripple and keeps the card's pulse unclipped.
 const ANDROID_RIPPLE_CLIP =
   Platform.OS === "android"
-    ? { borderRadius: CARD_RADIUS, overflow: "hidden" as const }
+    ? { borderRadius: card.borderRadius, overflow: "hidden" as const }
     : undefined;
 
 /**
@@ -64,7 +63,7 @@ function InventoryRow({
   highlight,
   photoEnabled,
 }: InventoryRowProps) {
-  const { colors, fonts, card } = useTheme();
+  const { colors, fonts } = useTheme();
   const subUnit = useFoodSubUnits()[row.foodId] ?? null;
   const { days } = row;
   const urgencyLabel = days === null ? null : getUrgency(days).label;
@@ -89,11 +88,6 @@ function InventoryRow({
   }, [highlight, pulse]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(
-      pulse.value,
-      [0, 1],
-      [colors.border, colors.accent],
-    ),
     backgroundColor: interpolateColor(
       pulse.value,
       [0, 1],
@@ -118,9 +112,7 @@ function InventoryRow({
       <Animated.View
         style={[
           {
-            borderRadius: CARD_RADIUS,
-            borderWidth: 1,
-            overflow: "hidden",
+            borderRadius: card.borderRadius,
             shadowColor: card.shadowColor,
             shadowOffset: card.shadowOffset,
             shadowOpacity: card.shadowOpacity,
@@ -194,9 +186,7 @@ export function InventoryRowSkeleton() {
       style={[
         ROW_CONTENT_STYLE,
         {
-          borderRadius: CARD_RADIUS,
-          borderWidth: 1,
-          borderColor: colors.border,
+          borderRadius: card.borderRadius,
           backgroundColor: colors.surface,
         },
       ]}
