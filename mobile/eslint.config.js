@@ -34,6 +34,7 @@ module.exports = defineConfig([
         "warn",
         {
           publicOnly: true,
+          enableFixer: false,
           require: {
             ArrowFunctionExpression: true,
             ClassDeclaration: true,
