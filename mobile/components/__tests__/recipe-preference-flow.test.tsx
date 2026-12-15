@@ -6,11 +6,6 @@ import React from "react";
 import { Keyboard } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 
-jest.mock("@expo/vector-icons/Feather", () => {
-  const MockIcon = () => null;
-  return MockIcon;
-});
-
 import RecipePreferenceFlow from "@/components/recipe-preference-flow";
 
 describe("RecipePreferenceFlow", () => {

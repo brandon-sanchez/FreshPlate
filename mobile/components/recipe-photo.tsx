@@ -1,5 +1,5 @@
+import { Utensils } from "lucide-react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import GeneratedPhoto from "@/components/generated-photo";
 import { useRecipeImage } from "@/hooks/useRecipeImage";
 import { useTheme } from "@/hooks/useTheme";
@@ -56,8 +56,7 @@ export default function RecipePhoto({
       image={image}
       label={`Photo of ${title}`}
       placeholder={
-        <FontAwesome
-          name="cutlery"
+        <Utensils
           size={ICON_SIZES[variant]}
           color={colors.accent}
         />

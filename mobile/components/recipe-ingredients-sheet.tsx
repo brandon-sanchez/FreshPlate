@@ -1,7 +1,6 @@
+import { Flame, X } from "lucide-react-native";
 import { Modal, PanResponder, ScrollView, Text, View } from "react-native";
 import { useRef } from "react";
-import Feather from "@expo/vector-icons/Feather";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -151,7 +150,7 @@ export default function RecipeIngredientsSheet({
               justifyContent: "center",
             }}
           >
-            <Feather name="x" size={22} color={colors.text} />
+            <X size={22} color={colors.text} />
           </RecipePressable>
           <ScrollView
             testID="recipe-ingredients-list"
@@ -259,7 +258,7 @@ export default function RecipeIngredientsSheet({
                 justifyContent: "center",
               }}
             >
-              <Ionicons name="flame" size={18} color={colors.accentInk} />
+              <Flame size={18} color={colors.accentInk} />
               <Text
                 style={{
                   color: colors.accentInk,

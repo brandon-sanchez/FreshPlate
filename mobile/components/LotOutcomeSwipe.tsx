@@ -1,3 +1,4 @@
+import { Check, type LucideIcon, Trash } from "lucide-react-native";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, RectButton } from "react-native-gesture-handler";
@@ -11,7 +12,6 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { type LotOutcome, useLotOutcome } from "@/hooks/useLotOutcome";
 import { fontSize } from "@/constants/theme";
@@ -163,14 +163,14 @@ function Actions({
     <Animated.View style={[styles.actions, hiddenWhileClosedStyle]}>
       <Pill
         label="Used up"
-        icon="check"
+        icon={Check}
         background={colors.accent}
         ink={colors.accentInk}
         onPress={() => onPress("used")}
       />
       <Pill
         label="Toss"
-        icon="trash"
+        icon={Trash}
         background={colors.crit}
         ink="#FFFFFF"
         onPress={() => onPress("tossed")}
@@ -181,13 +181,13 @@ function Actions({
 
 function Pill({
   label,
-  icon,
+  icon: Icon,
   background,
   ink,
   onPress,
 }: {
   label: string;
-  icon: "check" | "trash";
+  icon: LucideIcon;
   background: string;
   ink: string;
   onPress: () => void;
@@ -214,7 +214,7 @@ function Pill({
           elevation: 3,
         }}
       >
-        <FontAwesome name={icon} size={18} color={ink} />
+        <Icon size={18} color={ink} />
         <Text
           style={{
             color: ink,

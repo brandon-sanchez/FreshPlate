@@ -1,3 +1,4 @@
+import { ArrowUp } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -7,7 +8,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { card, fontSize, radius } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -122,8 +122,7 @@ export default function RecipeContextComposer({
           { backgroundColor: hasValue ? colors.accent : colors.surfaceAlt },
         ]}
       >
-        <Feather
-          name="arrow-up"
+        <ArrowUp
           size={20}
           color={hasValue ? colors.accentInk : colors.textMuted}
         />

@@ -10,8 +10,6 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/image-api", () => ({
   fetchRecipeImage: (...args: unknown[]) => mockFetchRecipeImage(...args),
 }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 const ready: ImageResult = {

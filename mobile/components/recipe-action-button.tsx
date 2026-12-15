@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react-native";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
   Animated,
@@ -10,7 +11,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
@@ -173,7 +173,7 @@ export default function RecipeActionButton({
         >
           {label}
         </Text>
-        <Feather name="arrow-right" size={18} color={activeTextColor} />
+        <ArrowRight size={18} color={activeTextColor} />
       </Animated.View>
     </Pressable>
   );

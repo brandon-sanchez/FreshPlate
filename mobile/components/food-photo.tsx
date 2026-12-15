@@ -1,11 +1,8 @@
-import type { ComponentProps } from "react";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { categoryIcon } from "@/lib/category-icon";
 import GeneratedPhoto from "@/components/generated-photo";
 import { useFoodImage } from "@/hooks/useFoodImage";
 import { useTheme } from "@/hooks/useTheme";
-
-type IconName = ComponentProps<typeof FontAwesome>["name"];
 
 // The placeholder icon as a fraction of the tile's side, so a 48 pt
 // inventory tile gets a 22 pt icon.
@@ -27,8 +24,8 @@ type FoodPhotoProps = {
   /** Side of the square tile, in points. */
   size: number;
   /**
-   * FontAwesome icon for the placeholder, usually the food's category icon.
-   * `null` or missing shows a leaf.
+   * Stored category icon name for the placeholder (`food_categories.icon`).
+   * `null`, missing or unknown names show a leaf.
    */
   icon?: string | null;
   /**
@@ -59,13 +56,13 @@ export default function FoodPhoto({
 }: FoodPhotoProps) {
   const { colors } = useTheme();
   const image = useFoodImage(foodId, { enabled });
+  const PlaceholderIcon = categoryIcon(icon);
 
   return (
     <GeneratedPhoto
       image={image}
       placeholder={
-        <FontAwesome
-          name={(icon ?? "leaf") as IconName}
+        <PlaceholderIcon
           size={Math.round(size * ICON_RATIO)}
           color={colors.textMuted}
         />

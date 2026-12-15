@@ -6,8 +6,6 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ replace: mockReplace }),
 }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-
 it("explains the missing page and returns Home", () => {
   render(<NotFoundScreen />);
 

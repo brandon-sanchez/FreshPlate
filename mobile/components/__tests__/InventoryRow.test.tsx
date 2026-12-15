@@ -10,7 +10,6 @@ import type { InventoryItem } from "@/hooks/useInventoryItems";
 import { stackLots } from "@/lib/foodRows";
 import InventoryRow from "@/components/InventoryRow";
 
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 // On iOS, LotOutcomeSwipe's tap gesture keeps a gesture-handler RectButton
 // inside it from firing onPress. This RectButton drops onPress the same way,
 // so a row that relies on one fails to open.

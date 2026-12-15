@@ -1,3 +1,4 @@
+import { Clock, type LucideIcon, Users } from "lucide-react-native";
 import {
   StyleSheet,
   Text,
@@ -5,7 +6,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipeSuggestion } from "@/types/recipes";
 import { fontSize, radius } from "@/constants/theme";
@@ -58,7 +58,7 @@ export default function RecipeStats({
       ]}
     >
       <Stat
-        icon="clock"
+        icon={Clock}
         label="Time"
         value={`${recipe.cook_time_minutes} min`}
         spokenLabel={
@@ -66,7 +66,7 @@ export default function RecipeStats({
         }
       />
       <Stat
-        icon="users"
+        icon={Users}
         label="Serves"
         value={`${recipe.servings}`}
         spokenLabel={grouped ? null : `Serves ${recipe.servings}`}
@@ -76,12 +76,12 @@ export default function RecipeStats({
 }
 
 function Stat({
-  icon,
+  icon: Icon,
   label,
   value,
   spokenLabel,
 }: {
-  icon: "clock" | "users";
+  icon: LucideIcon;
   label: string;
   value: string;
   /** Screen reader label for the column, or `null` to leave it unannounced. */
@@ -94,7 +94,7 @@ function Stat({
       accessibilityLabel={spokenLabel ?? undefined}
       style={styles.stat}
     >
-      <Feather name={icon} size={16} color={colors.textMuted} />
+      <Icon size={16} color={colors.textMuted} />
       <Text
         style={{
           color: colors.text,

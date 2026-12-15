@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ToastHost, showUndoToast } from "@/components/toastConfig";
 import Toast from "@/lib/toast";
 
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 beforeEach(() => jest.useFakeTimers());

@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, SlidersVertical, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -8,7 +9,6 @@ import {
   Text,
   View,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import RecipeActionButton from "@/components/recipe-action-button";
 import RecipeContextComposer from "@/components/recipe-context-composer";
 import { RecipePressable } from "@/components/recipe-motion";
@@ -239,7 +239,7 @@ export default function RecipePreferenceFlow({
     >
       <View style={styles.headerRow}>
         <View style={styles.guideLabel}>
-          <Feather name="sliders" size={15} color={colors.accent} />
+          <SlidersVertical size={15} color={colors.accent} />
           <Text
             style={[
               styles.caption,
@@ -256,7 +256,7 @@ export default function RecipePreferenceFlow({
           accessibilityLabel="Close recipe questions"
           style={[styles.closeButton, { backgroundColor: colors.surfaceAlt }]}
         >
-          <Feather name="x" size={18} color={colors.textMuted} />
+          <X size={18} color={colors.textMuted} />
         </RecipePressable>
       </View>
       <View
@@ -442,7 +442,7 @@ export default function RecipePreferenceFlow({
           accessibilityRole="button"
           style={styles.quietButton}
         >
-          <Feather name="arrow-left" size={16} color={colors.textMuted} />
+          <ArrowLeft size={16} color={colors.textMuted} />
           <Text
             style={[
               styles.actionText,
@@ -467,7 +467,7 @@ export default function RecipePreferenceFlow({
           >
             Skip this
           </Text>
-          <Feather name="arrow-right" size={16} color={colors.textMuted} />
+          <ArrowRight size={16} color={colors.textMuted} />
         </RecipePressable>
       </View>
       {current.kind === "choice" ? (
