@@ -227,7 +227,7 @@ it("falls back to the default layout when the saved one fails to load", async ()
   expect(await screen.findByRole("header", { name: "Needs a look" })).toBeTruthy();
 });
 
-it("calls the backend for nothing but food photos on open", async () => {
+it("only looks up stored food photos on open and never asks to generate one", async () => {
   renderHome();
   await settleAll({
     data: [
@@ -236,10 +236,14 @@ it("calls the backend for nothing but food photos on open", async () => {
     ],
     error: null,
   });
+  await screen.findByRole("header", { name: "Use it up" });
   await screen.findByRole("header", { name: "Needs a look" });
 
-  const paths = mockApiFetch.mock.calls.map(([path]) => path);
-  expect(paths.filter((path) => !path.startsWith("/api/images/foods/"))).toEqual([]);
+  const paths = mockApiFetch.mock.calls.map(([path]) => path).sort();
+  expect(paths).toEqual([
+    "/api/images/foods/cream?generate=false",
+    "/api/images/foods/milk?generate=false",
+  ]);
 });
 
 it("offers to set a name only after the profile loads without one", async () => {

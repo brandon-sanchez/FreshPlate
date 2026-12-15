@@ -95,3 +95,17 @@ it("keeps an over-budget result instead of asking again", async () => {
   await act(async () => {});
   expect(mockFetchFoodImage).toHaveBeenCalledTimes(1);
 });
+
+it("keeps a stored-only lookup apart from a request that may generate", async () => {
+  mockFetchFoodImage.mockResolvedValue({ ...ready, status: "unavailable", url: null, reason: "disabled" });
+  const { wrapper } = setup();
+  const { result } = renderHook(
+    () => [useFoodImage("food-1", { generate: false }), useFoodImage("food-1")],
+    { wrapper },
+  );
+  await waitFor(() => expect(mockFetchFoodImage).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(result.current[0].isFetched).toBe(true));
+  expect(mockFetchFoodImage.mock.calls.map(([, , options]) => options)).toEqual(
+    expect.arrayContaining([{ generate: false }, { generate: true }]),
+  );
+});

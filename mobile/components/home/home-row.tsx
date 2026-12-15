@@ -25,8 +25,6 @@ export type HomeRowProps = {
 export type HomeRailProps = {
   /** Read to screen readers as the name of the scrolling list. */
   accessibilityLabel: string;
-  /** Called with the horizontal offset, in points, as the rail scrolls. */
-  onScrollX?: (x: number) => void;
   /** The items, each sized by its own width. */
   children: ReactNode;
 };
@@ -35,14 +33,12 @@ export type HomeRailProps = {
  * Scrolls its children sideways from screen edge to screen edge, inset at
  * rest like the rest of Home, so the next item peeks in at the edge.
  */
-export function HomeRail({ accessibilityLabel, onScrollX, children }: HomeRailProps) {
+export function HomeRail({ accessibilityLabel, children }: HomeRailProps) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={accessibilityLabel}
-      onScroll={onScrollX && ((event) => onScrollX(event.nativeEvent.contentOffset.x))}
-      scrollEventThrottle={onScrollX && 100}
       contentContainerStyle={{ paddingHorizontal: SCREEN_INSET, gap: HOME_RAIL_GAP }}
     >
       {children}

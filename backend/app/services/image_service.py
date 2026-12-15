@@ -325,12 +325,17 @@ class ImageService:
             deadline=deadline,
         )
 
-    async def food_image(self, food: FoodIdentity, requester: str) -> ImageResult:
+    async def food_image(
+        self, food: FoodIdentity, requester: str, *, generate: bool = True
+    ) -> ImageResult:
         """Return the thumbnail for an ingredient, generating it on first request.
 
         Args:
             food: A food from one of the caller's households.
             requester: The user charged for a generation.
+            generate: Whether a miss may generate. False only looks up a
+                stored thumbnail and returns `unavailable` with reason
+                `disabled` when there is none.
 
         Returns:
             The image, `pending`, or `unavailable` with a reason.
@@ -343,7 +348,7 @@ class ImageService:
             self.food_key(food),
             ingredient_image_prompt(food.profile_key or food.name),
             requester,
-            generate=True,
+            generate=generate,
         )
 
     async def _image(

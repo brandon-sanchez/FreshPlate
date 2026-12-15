@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import FoodPhoto from "@/components/food-photo";
-import { HOME_RAIL_GAP, HomeRail } from "@/components/home/home-row";
+import { HomeRail } from "@/components/home/home-row";
 import type { HomeData } from "@/components/home/home-data";
 import { foodSummary } from "@/components/home/food-summary";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
@@ -22,36 +21,25 @@ export type UseItUpCardProps = {
 
 /**
  * Scrolls the foods to use soon sideways as photo tiles, soonest first. Each
- * tile opens its food page. Photos load only for tiles scrolled into view.
+ * tile opens its food page. Tiles show only stored photos and never start
+ * a generation.
  */
 export default function UseItUpCard({ data }: UseItUpCardProps) {
-  const { width: screenWidth } = useWindowDimensions();
-  const [scrollX, setScrollX] = useState(0);
   const subUnits = useFoodSubUnits();
-  const shownTiles = Math.ceil((scrollX + screenWidth) / (TILE_WIDTH + HOME_RAIL_GAP));
   return (
-    <HomeRail accessibilityLabel="Foods to use soon" onScrollX={setScrollX}>
-      {data.kitchen.useSoon.map((food, index) => (
+    <HomeRail accessibilityLabel="Foods to use soon">
+      {data.kitchen.useSoon.map((food) => (
         <FoodTile
           key={food.key}
           food={food}
           summary={foodSummary(food, subUnits[food.foodId] ?? null)}
-          photoEnabled={index < shownTiles}
         />
       ))}
     </HomeRail>
   );
 }
 
-function FoodTile({
-  food,
-  summary,
-  photoEnabled,
-}: {
-  food: FoodRow;
-  summary: string;
-  photoEnabled: boolean;
-}) {
+function FoodTile({ food, summary }: { food: FoodRow; summary: string }) {
   const { colors, fonts } = useTheme();
   const router = useRouter();
   const days = food.days ?? 0;
@@ -77,7 +65,8 @@ function FoodTile({
         foodId={food.foodId}
         size={PHOTO_SIZE}
         icon={food.category?.icon}
-        enabled={photoEnabled}
+        enabled
+        generate={false}
       />
       <Text
         numberOfLines={1}

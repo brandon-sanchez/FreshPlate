@@ -83,7 +83,13 @@ function ExpiredFoodLine({
         borderBottomColor: colors.border,
       }}
     >
-      <FoodPhoto foodId={food.foodId} size={40} icon={food.category?.icon} enabled />
+      <FoodPhoto
+        foodId={food.foodId}
+        size={40}
+        icon={food.category?.icon}
+        enabled
+        generate={false}
+      />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
           {food.name}
