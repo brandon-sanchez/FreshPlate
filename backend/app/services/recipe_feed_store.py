@@ -133,6 +133,26 @@ class RecipeFeedStore(Protocol):
         claim_id: UUID,
     ) -> None: ...
 
+    async def set_recipe_steps(
+        self, user_id: str, session_id: UUID, recipe: RecipeSuggestion
+    ) -> RecipeSuggestion | None:
+        """Store the outcome of writing a stored recipe's steps.
+
+        ``recipe`` replaces the stored recipe with its ``recipe_id`` unless
+        that one's steps are already ready, so the first ready write wins
+        and a repeated call changes nothing.
+
+        Args:
+            user_id: The session's owner.
+            session_id: The session that holds the recipe.
+            recipe: The recipe with ``steps_status`` ``ready`` or ``failed``.
+
+        Returns:
+            The recipe as stored after the call, or None when the session
+            or recipe is missing, expired or another user's.
+        """
+        ...
+
 
 class SupabaseRecipeFeedStore:
     """Use caller JWTs for reads and backend credentials for atomic writes.
@@ -323,6 +343,34 @@ class SupabaseRecipeFeedStore:
                 "p_claim_id": str(claim_id),
             },
         )
+
+    async def set_recipe_steps(
+        self, user_id: str, session_id: UUID, recipe: RecipeSuggestion
+    ) -> RecipeSuggestion | None:
+        """Store a recipe's written steps; see ``RecipeFeedStore``.
+
+        Raises:
+            RecipeFeedStoreError: When the store can't be reached or answers
+                with something other than the stored recipe.
+        """
+        rows = await self._request(
+            "POST",
+            "rpc/set_recipe_feed_item_steps",
+            trusted=True,
+            json={
+                "p_user_id": user_id,
+                "p_session_id": str(session_id),
+                "p_recipe": recipe.model_dump(mode="json"),
+            },
+        )
+        if not rows:
+            return None
+        try:
+            return RecipeSuggestion.model_validate(rows[0]["recipe"])
+        except (KeyError, TypeError, ValidationError) as exc:
+            raise RecipeFeedStoreError(
+                "Recipe feed items returned invalid data"
+            ) from exc
 
     @staticmethod
     def _session_from_rows(rows: list[dict[str, Any]]) -> RecipeFeedSession | None:
