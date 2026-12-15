@@ -68,7 +68,7 @@ export default function RecipeSteps({
                 style={{
                   color: colors.accent,
                   fontFamily: fonts.bodyStrong,
-                  fontSize: fontSize.body,
+                  fontSize: fontSize.callout,
                 }}
               >
                 {index + 1}
@@ -95,7 +95,7 @@ export default function RecipeSteps({
                 style={{
                   color: colors.text,
                   fontFamily: fonts.body,
-                  fontSize: fontSize.body,
+                  fontSize: fontSize.callout,
                   lineHeight: 22,
                 }}
               >

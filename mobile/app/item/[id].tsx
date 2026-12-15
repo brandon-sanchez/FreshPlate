@@ -307,7 +307,7 @@ export default function ItemDetailScreen() {
             backgroundColor: colors.surface,
             color: colors.text,
             fontFamily: fonts.body,
-            fontSize: fontSize.body,
+            fontSize: fontSize.callout,
             textAlignVertical: "top",
           }}
         />
@@ -346,7 +346,7 @@ export default function ItemDetailScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.body,
+              fontSize: fontSize.callout,
               color: colors.crit,
             }}
           >
@@ -369,7 +369,7 @@ export default function ItemDetailScreen() {
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.body,
+              fontSize: fontSize.callout,
               color: colors.accentInk,
             }}
           >

@@ -284,7 +284,7 @@ function CombineBar({
             justifyContent: "center",
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.text }}>
             Cancel
           </Text>
         </Pressable>
@@ -303,7 +303,7 @@ function CombineBar({
             opacity: disabled ? 0.5 : 1,
           }}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accentInk }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accentInk }}>
             {busy ? "Combining…" : label}
           </Text>
         </Pressable>

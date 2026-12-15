@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  letter: { fontSize: fontSize.body, lineHeight: 22, letterSpacing: 0.4 },
+  letter: { fontSize: fontSize.callout, lineHeight: 22, letterSpacing: 0.4 },
   title: {
     fontSize: fontSize.largeTitle,
     lineHeight: lineHeight.largeTitle,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   step: {
-    fontSize: fontSize.body,
+    fontSize: fontSize.callout,
     lineHeight: 21,
     textAlign: "center",
     marginTop: 12,

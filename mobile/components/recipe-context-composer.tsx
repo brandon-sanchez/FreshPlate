@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     paddingLeft: 18,
     paddingRight: 66,
-    fontSize: fontSize.body,
+    fontSize: fontSize.callout,
     lineHeight: 22,
   },
   expandedInput: { paddingRight: 18, marginBottom: 60 },

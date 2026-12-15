@@ -15,7 +15,7 @@ export default function NotFoundScreen() {
         </Text>
 
         <Link href="/" style={styles.link}>
-          <Text style={{ fontSize: fontSize.body, color: colors.accent }}>
+          <Text style={{ fontSize: fontSize.callout, color: colors.accent }}>
             Go to home screen!
           </Text>
         </Link>
