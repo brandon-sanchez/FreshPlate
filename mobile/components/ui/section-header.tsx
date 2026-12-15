@@ -3,7 +3,9 @@ import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-nat
 import { useTheme } from "@/hooks/useTheme";
 
 type SectionHeaderAction = {
+  /** The link's text, such as "See all". */
   label: string;
+  /** Called when the link is tapped. */
   onPress: () => void;
   /** Read by screen readers in place of the label, such as "Review expired batches". */
   accessibilityLabel?: string;

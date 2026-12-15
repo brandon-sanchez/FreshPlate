@@ -20,11 +20,11 @@ type ScreenHeaderProps = {
  * The caller places it below the safe area.
  */
 export function ScreenHeader({ title, accessory, children, style, testID }: ScreenHeaderProps) {
-  const { colors, fonts, fontSize, lineHeight } = useTheme();
+  const { colors, fonts, fontSize, lineHeight, spacing } = useTheme();
 
   return (
     <View testID={testID} style={style}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Text
           accessibilityRole="header"
           style={{
