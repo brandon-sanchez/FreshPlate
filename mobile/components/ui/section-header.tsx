@@ -83,7 +83,7 @@ export function SectionHeader({
       ) : null}
     </>
   );
-  const headingRow = { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 } as const;
+  const headingRow = { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 6 } as const;
 
   return (
     <View testID={testID} style={style}>
