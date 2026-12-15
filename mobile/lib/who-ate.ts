@@ -4,8 +4,9 @@ export const SERVINGS_STEP = 0.5;
 /** The most servings one row can record, matching `set_cook_eaters`. */
 export const MAX_SERVINGS = 99;
 
-/** The fewest servings a typed amount can be. Only the steppers reach 0. */
-export const MIN_TYPED_SERVINGS = 0.01;
+const NOT_EATEN = 0;
+
+const SMALLEST_EATEN = 0.01;
 
 const toHundredths = (value: number) => Math.round(value * 100) / 100;
 
@@ -17,20 +18,20 @@ const clamp = (value: number, min: number) =>
  * {@link MAX_SERVINGS}.
  */
 export function stepServings(servings: number, direction: 1 | -1): number {
-  return clamp(servings + direction * SERVINGS_STEP, 0);
+  return clamp(servings + direction * SERVINGS_STEP, NOT_EATEN);
 }
 
 /**
  * Reads a typed servings amount, accepting a comma as the decimal mark.
  *
- * @returns The amount rounded to hundredths and moved into
- *   {@link MIN_TYPED_SERVINGS} to {@link MAX_SERVINGS}, so "0" reads as 0.01
- *   and "150" as 99, or `null` when the text isn't a number.
+ * @returns The amount rounded to hundredths and moved into 0.01 to
+ *   {@link MAX_SERVINGS}, so "0" reads as 0.01 and "150" as 99, or `null`
+ *   when the text isn't a number.
  */
 export function parseServings(text: string): number | null {
   const trimmed = text.trim().replace(",", ".");
   if (!/^\d*\.?\d*$/.test(trimmed) || !/\d/.test(trimmed)) return null;
-  return clamp(Number(trimmed), MIN_TYPED_SERVINGS);
+  return clamp(Number(trimmed), SMALLEST_EATEN);
 }
 
 /** Formats servings with up to two decimals and no trailing zeros, such as "1", "1.5" or "0.75". */
