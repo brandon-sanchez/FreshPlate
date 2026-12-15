@@ -84,7 +84,7 @@ export default function CookAddItem({
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 14, paddingVertical: 4 },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
-  input: { flex: 1, fontSize: fontSize.body, paddingVertical: 10 },
+  input: { flex: 1, fontSize: fontSize.callout, paddingVertical: 10 },
   match: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  matchName: { flex: 1, fontSize: fontSize.body },
+  matchName: { flex: 1, fontSize: fontSize.callout },
   matchStock: { fontSize: fontSize.caption },
 });

@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dayCount: {
-    fontSize: fontSize.body,
+    fontSize: fontSize.callout,
     fontWeight: "600",
     minWidth: 46,
     textAlign: "right",

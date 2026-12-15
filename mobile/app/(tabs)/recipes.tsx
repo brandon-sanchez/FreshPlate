@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   secondaryActionText: {
-    fontSize: fontSize.body,
+    fontSize: fontSize.callout,
   },
   tabs: { flexDirection: "row", marginHorizontal: 24, padding: 4, borderRadius: radius.md, marginBottom: 18 },
   tab: { flex: 1, minHeight: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },

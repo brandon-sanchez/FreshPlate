@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: radius.pill,
   },
-  label: { fontSize: fontSize.body, lineHeight: 22, textAlign: "center", flexShrink: 1 },
+  label: { fontSize: fontSize.callout, lineHeight: 22, textAlign: "center", flexShrink: 1 },
   activeLabel: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: "row",

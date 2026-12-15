@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: fontSize.body, lineHeight: 19 },
+  name: { fontSize: fontSize.callout, lineHeight: 19 },
   stock: { fontSize: fontSize.caption, lineHeight: 16 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
   stepButton: {

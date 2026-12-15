@@ -161,7 +161,7 @@ function BarcodeScanner() {
               style={{
                 color: colors.accentInk,
                 fontFamily: fonts.bodyStrong,
-                fontSize: fontSize.body,
+                fontSize: fontSize.callout,
                 letterSpacing: -0.1,
               }}
             >
@@ -406,7 +406,7 @@ function BarcodeScanner() {
                   style={{
                     color: colors.text,
                     fontFamily: fonts.bodyStrong,
-                    fontSize: fontSize.body,
+                    fontSize: fontSize.callout,
                   }}
                 >
                   Re-scan
@@ -429,7 +429,7 @@ function BarcodeScanner() {
                   style={{
                     color: colors.accentInk,
                     fontFamily: fonts.bodyStrong,
-                    fontSize: fontSize.body,
+                    fontSize: fontSize.callout,
                   }}
                 >
                   Continue

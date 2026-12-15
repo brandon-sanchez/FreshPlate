@@ -331,7 +331,7 @@ function RecipeCardTeaser({ recipe }: { recipe: RecipeSuggestion }) {
           style={{
             color: colors.text,
             fontFamily: fonts.body,
-            fontSize: fontSize.body,
+            fontSize: fontSize.callout,
             lineHeight: TEASER_LINE_HEIGHT,
           }}
         >
@@ -398,7 +398,7 @@ function RecipeFeedbackButton({
         size={15}
         color={ink}
       />
-      <Text style={{ color: ink, fontFamily: fonts.bodyStrong, fontSize: fontSize.body }}>
+      <Text style={{ color: ink, fontFamily: fonts.bodyStrong, fontSize: fontSize.callout }}>
         {label}
       </Text>
     </RecipePressable>

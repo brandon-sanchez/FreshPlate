@@ -67,6 +67,7 @@ export const spacing = {
  *
  * - `caption`: uppercase section labels, badges, timestamps.
  * - `label`: secondary and muted text, chips, small buttons.
+ * - `callout`: compact primary text in dense rows, sheets and forms.
  * - `body`: primary text, item names, buttons.
  * - `heading`: section headers, sheet titles, empty and error state titles.
  * - `title`: detail screen titles, card titles.
@@ -76,6 +77,7 @@ export const spacing = {
 export const fontSize = {
   caption: 12,
   label: 13,
+  callout: 14,
   body: 15,
   heading: 17,
   title: 22,
@@ -87,6 +89,7 @@ export const fontSize = {
 export const lineHeight = {
   caption: 16,
   label: 18,
+  callout: 19,
   body: 21,
   heading: 22,
   title: 27,

@@ -85,7 +85,7 @@ export default function SetNameScreen() {
         <Text
           style={{
             fontFamily: fonts.body,
-            fontSize: fontSize.body,
+            fontSize: fontSize.callout,
             color: colors.textMuted,
             marginTop: 6,
             lineHeight: 20,
