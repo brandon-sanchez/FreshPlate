@@ -49,6 +49,7 @@ type CookSessionState = {
  *   nothing on an untimed step or a running or paused timer, and restarts a
  *   done one.
  * - `pauseTimer`, `resumeTimer` and `clearTimer` act on one step's timer.
+ *   Pausing a timer already past its end ends it.
  *
  * When a running timer reaches its end, it becomes `done` and
  * `onTimerEnded` is called once with its step index, at the latest when the
@@ -135,11 +136,13 @@ export function createCookSessionStore({
       pauseTimer: (index) => {
         const current = get().timers[index];
         if (current?.state !== "running") return;
+        const remainingMs = current.endsAt - Date.now();
+        if (remainingMs <= 0) {
+          end(index);
+          return;
+        }
         cancel(index);
-        setTimer(index, {
-          state: "paused",
-          remainingMs: Math.max(0, current.endsAt - Date.now()),
-        });
+        setTimer(index, { state: "paused", remainingMs });
       },
       resumeTimer: (index) => {
         const current = get().timers[index];
