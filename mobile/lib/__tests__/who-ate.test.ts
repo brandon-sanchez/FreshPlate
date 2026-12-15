@@ -17,7 +17,8 @@ describe("parseServings", () => {
     ["2.", 2],
     ["0.755", 0.76],
     ["150", 99],
-    ["0.001", 0],
+    ["0", 0.01],
+    ["0.001", 0.01],
   ])("reads %p as %p", (text, servings) => {
     expect(parseServings(text)).toBe(servings);
   });

@@ -257,6 +257,21 @@ it("opens a typed amount empty, so typing replaces it and leaving it keeps it", 
   expect(screen.getByRole("button", { name: "Myself, 1 serving" })).toBeTruthy();
 });
 
+it("snaps a typed amount outside 0.01 to 99 to the nearest edge", async () => {
+  renderCookScreen();
+  await confirmCook();
+
+  fireEvent.press(screen.getByRole("button", { name: "Myself, 1 serving" }));
+  fireEvent.changeText(screen.getByLabelText("Myself servings"), "0");
+  fireEvent(screen.getByLabelText("Myself servings"), "blur");
+  expect(screen.getByRole("button", { name: "Myself, 0.01 servings" })).toBeTruthy();
+
+  fireEvent.press(screen.getByRole("button", { name: "Guests, 0 servings" }));
+  fireEvent.changeText(screen.getByLabelText("Guests servings"), "150");
+  fireEvent(screen.getByLabelText("Guests servings"), "blur");
+  expect(screen.getByRole("button", { name: "Guests, 99 servings" })).toBeTruthy();
+});
+
 it("sends one save when Save is tapped twice in one frame", async () => {
   let finish: (value: unknown) => void = () => {};
   mockRpc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
