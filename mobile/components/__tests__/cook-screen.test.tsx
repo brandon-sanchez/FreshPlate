@@ -153,7 +153,10 @@ beforeEach(async () => {
   await useActiveCookStore.getState().start("u1", "h1", recipe as never);
 });
 
-afterEach(() => useActiveCookStore.getState().leaveScope());
+afterEach(() => {
+  jest.useRealTimers();
+  useActiveCookStore.getState().leaveScope();
+});
 
 it("shows the success screen after confirming, ends the cook and waits for a choice", async () => {
   renderCookScreen();
@@ -350,15 +353,15 @@ it("can't save when nobody ate", async () => {
 
 it("waits for the who-ate sheet before returning by itself", async () => {
   mockSavedRows.mockReturnValue({ data: [savedRow()], error: null });
+  jest.useFakeTimers();
   renderCookScreen();
   await confirmCook();
 
-  await act(() => new Promise((resolve) => setTimeout(resolve, AUTO_RETURN_WAIT_MS)));
+  await act(async () => jest.advanceTimersByTime(AUTO_RETURN_WAIT_MS));
   expect(mockRouter.dismissTo).not.toHaveBeenCalled();
 
   skipWhoAte();
+  await act(async () => jest.advanceTimersByTime(AUTO_RETURN_WAIT_MS));
 
-  await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(tabs)/inventory"), {
-    timeout: AUTO_RETURN_WAIT_MS,
-  });
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(tabs)/inventory");
 });
