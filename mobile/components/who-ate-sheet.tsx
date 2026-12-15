@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  InputAccessoryView,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -20,8 +19,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { MAX_SERVINGS, eatersFor, formatServings, parseServings, stepServings } from "@/lib/who-ate";
 import { useAuthStore } from "@/stores/auth";
 import { card, fontSize, lineHeight, radius, spacing } from "@/constants/theme";
-
-const KEYBOARD_ACCESSORY_ID = "who-ate-keyboard";
 
 type WhoAteSheetProps = {
   /** The confirmed cook to record eaters for; `null` hides the sheet. */
@@ -73,6 +70,7 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={-insets.bottom}
         style={styles.backdrop}
       >
         <Pressable
@@ -80,8 +78,10 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
           onPress={skip}
           style={styles.backdropTap}
         />
-        <View
+        <Pressable
+          accessible={false}
           accessibilityViewIsModal
+          onPress={Keyboard.dismiss}
           style={[
             styles.sheet,
             { backgroundColor: colors.bg, paddingBottom: insets.bottom + spacing.xl },
@@ -134,19 +134,8 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
               onPress={skip}
             />
           </View>
-        </View>
+        </Pressable>
       </KeyboardAvoidingView>
-      {Platform.OS === "ios" ? (
-        <InputAccessoryView nativeID={KEYBOARD_ACCESSORY_ID}>
-          <View style={[styles.accessory, { backgroundColor: colors.surfaceAlt }]}>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={Keyboard.dismiss}>
-              <Text style={[styles.accessoryDone, { color: colors.accent, fontFamily: fonts.bodyStrong }]}>
-                Done
-              </Text>
-            </Pressable>
-          </View>
-        </InputAccessoryView>
-      ) : null}
     </Modal>
   );
 }
@@ -191,7 +180,7 @@ function ServingsRow({ title, hint, servings, onChange }: ServingsRowProps) {
             accessibilityRole="button"
             accessibilityLabel={`${title}, ${shown} ${servings === 1 ? "serving" : "servings"}`}
             accessibilityHint="Type an exact amount"
-            onPress={() => setDraft(shown)}
+            onPress={() => setDraft("")}
             hitSlop={{ top: 5, bottom: 5 }}
             style={styles.amountBox}
           >
@@ -202,14 +191,14 @@ function ServingsRow({ title, hint, servings, onChange }: ServingsRowProps) {
         ) : (
           <TextInput
             autoFocus
-            selectTextOnFocus
             value={draft}
+            placeholder={shown}
+            placeholderTextColor={colors.textMuted}
             onChangeText={type}
             onBlur={() => setDraft(null)}
             onSubmitEditing={() => setDraft(null)}
             keyboardType="decimal-pad"
             selectionColor={colors.accent}
-            inputAccessoryViewID={KEYBOARD_ACCESSORY_ID}
             maxLength={5}
             accessibilityLabel={`${title} servings`}
             style={[
@@ -261,11 +250,4 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1.5, borderRadius: radius.sm, padding: 0 },
   error: { fontSize: fontSize.label, lineHeight: lineHeight.label, marginTop: spacing.md },
   actions: { gap: spacing.listGap, marginTop: spacing.lg },
-  accessory: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  accessoryDone: { fontSize: fontSize.body },
 });

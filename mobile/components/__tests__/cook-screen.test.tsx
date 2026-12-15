@@ -244,6 +244,19 @@ it("saves typed and stepped servings for the cook event", async () => {
   expect(screen.queryByText("Who ate?")).toBeNull();
 });
 
+it("opens a typed amount empty, so typing replaces it and leaving it keeps it", async () => {
+  renderCookScreen();
+  await confirmCook();
+
+  fireEvent.press(screen.getByRole("button", { name: "Myself, 1 serving" }));
+  const field = screen.getByLabelText("Myself servings");
+  expect(field.props.value).toBe("");
+  expect(field.props.placeholder).toBe("1");
+  fireEvent(field, "blur");
+
+  expect(screen.getByRole("button", { name: "Myself, 1 serving" })).toBeTruthy();
+});
+
 it("keeps the sheet open with an error when saving who ate fails", async () => {
   mockRpc.mockResolvedValue({ data: null, error: new Error("offline") });
   renderCookScreen();
