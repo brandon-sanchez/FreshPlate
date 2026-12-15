@@ -30,7 +30,7 @@ module.exports = defineConfig([
     rules: { "local/no-literal-style-values": "off" },
   },
   {
-    // TODO(#221): drop once the Home rebuild moves onto the tokens.
+    // TODO(#221): drop once the Home rebuild moves onto the tokens and Lucide.
     files: ["app/(tabs)/index.tsx", "components/home-list-skeleton.tsx"],
     rules: { "local/no-literal-style-values": "off", "no-restricted-imports": "off" },
   },

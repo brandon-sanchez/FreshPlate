@@ -13,7 +13,7 @@ import {
   Utensils,
 } from "lucide-react-native";
 
-// Mirrors the icon names seeded into `food_categories.icon`, which predate Lucide.
+// Mirrors the FontAwesome names seeded into `food_categories.icon`.
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   leaf: Leaf,
   tint: Droplet,
