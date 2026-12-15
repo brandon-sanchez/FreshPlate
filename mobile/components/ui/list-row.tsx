@@ -54,11 +54,11 @@ export function ListRow({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.md,
-        paddingVertical: 10,
+        paddingVertical: spacing.listGap,
         opacity: pressed && onPress ? 0.6 : 1,
       })}
     >
-      {leading ? <View style={{ width: 20, alignItems: "center" }}>{leading}</View> : null}
+      {leading ? <View style={{ width: spacing.xl, alignItems: "center" }}>{leading}</View> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: labelColor }}>
           {label}
