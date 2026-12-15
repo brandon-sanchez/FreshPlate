@@ -32,6 +32,10 @@ port_pid() {
   { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null || true; } | head -1
 }
 
+port_pids() {
+  { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null || true; } | sort -u
+}
+
 pid_cwd() {
   { lsof -a -p "$1" -d cwd -Fn 2>/dev/null || true; } | sed -n 's/^n//p'
 }
@@ -64,10 +68,14 @@ lock_age_seconds() {
   echo $(( $(date +%s) - stamp ))
 }
 
-runs_from() { # runs_from <pid> <checkout>
+serves_from() { # serves_from <pid> <checkout>
   local cwd
   cwd=$(pid_cwd "$1")
-  [ -n "$2" ] && { [ "$cwd" = "$2" ] || [[ "$cwd" == "$2"/* ]]; }
+  [ -n "$2" ] || return 1
+  case "$cwd" in
+    "$2/backend" | "$2/backend/"* | "$2/mobile" | "$2/mobile/"*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 holder_is_serving() {
@@ -75,12 +83,12 @@ holder_is_serving() {
   holder=$(lock_holder)
   ports=$(lock_ports)
   if [ -n "$ports" ]; then
-    pids=$(for port in $ports; do port_pid "$port"; done)
+    pids=$(for port in $ports; do port_pids "$port"; done)
   else
     pids=$({ lsof -nP -iTCP -sTCP:LISTEN -t 2>/dev/null || true; } | sort -u)
   fi
   for pid in $pids; do
-    runs_from "$pid" "$holder" && return 0
+    serves_from "$pid" "$holder" && return 0
   done
   return 1
 }
@@ -89,9 +97,12 @@ lock_is_stale() {
   [ "$(lock_age_seconds)" -gt "$LAUNCH_GRACE_SECONDS" ] && ! holder_is_serving
 }
 
+THIS_RUN_TOOK_LOCK=0
+
 acquire_lock() {
   if mkdir "$LOCK_DIR" 2>/dev/null; then
     write_lock_owner
+    THIS_RUN_TOOK_LOCK=1
     return 0
   fi
   local holder since
@@ -104,6 +115,7 @@ acquire_lock() {
   if lock_is_stale; then
     echo "verify lock: taking over a stale lock from $holder (held since $since; nothing is serving the app)" >&2
     write_lock_owner
+    THIS_RUN_TOOK_LOCK=1
     return 0
   fi
   echo "verify lock: the simulator is in use by $holder (since $since)." >&2
