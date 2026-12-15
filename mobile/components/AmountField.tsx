@@ -13,6 +13,7 @@ import {
   withSizeUnit,
 } from "@/lib/lotAmount";
 import { measuresFor, unitLabel } from "@/lib/stockUnit";
+import { fontSize, radius } from "@/constants/theme";
 
 type AmountFieldProps = {
   /** The amount as entered so far, already fitted to `food`. */
@@ -184,10 +185,10 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontSize: fontSize.body,
   },
   sizeRow: {
     flexDirection: "row",
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   stepper: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 6,
     flexDirection: "row",
@@ -210,12 +211,12 @@ const styles = StyleSheet.create({
   stepButton: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
   },
   count: {
-    fontSize: 16,
+    fontSize: fontSize.body,
     fontWeight: "600",
   },
 });

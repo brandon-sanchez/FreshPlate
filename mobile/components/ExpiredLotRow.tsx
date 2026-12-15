@@ -7,6 +7,7 @@ import { useLotOutcome } from "@/hooks/useLotOutcome";
 import type { DrawnLot } from "@/lib/foodRows";
 import { formatAmount } from "@/lib/amount";
 import { dateInDays, expiryLabel, formatShortDate, toLocalIsoDate } from "@/lib/expiry";
+import { fontSize, radius } from "@/constants/theme";
 
 type ExpiredLotRowProps = {
   /** The expired batch to review, with its (negative) days until expiry. */
@@ -103,12 +104,12 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
         >
           <Text
             numberOfLines={1}
-            style={{ fontFamily: fonts.bodyStrong, fontSize: 15, color: colors.text, letterSpacing: -0.2 }}
+            style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text, letterSpacing: -0.2 }}
           >
             {lot.name}
           </Text>
-          <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>{amount}</Text>
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 12, color: colors.crit }}>{expiry}</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted }}>{amount}</Text>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption, color: colors.crit }}>{expiry}</Text>
         </View>
 
         <Pressable
@@ -119,7 +120,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
           style={({ pressed }) => ({
             height: 32,
             paddingHorizontal: 12,
-            borderRadius: 100,
+            borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.accent,
             backgroundColor: picking ? colors.accentSoft : "transparent",
@@ -128,7 +129,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.accent, letterSpacing: -0.1 }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.accent, letterSpacing: -0.1 }}>
             Still good
           </Text>
         </Pressable>
@@ -144,7 +145,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.crit, letterSpacing: -0.1 }}>
+          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.crit, letterSpacing: -0.1 }}>
             Toss
           </Text>
         </Pressable>
@@ -155,7 +156,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 11,
+              fontSize: fontSize.caption,
               color: colors.textMuted,
               textTransform: "uppercase",
               letterSpacing: 0.8,
@@ -212,13 +213,13 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
       style={({ pressed }) => ({
         height: 32,
         paddingHorizontal: 14,
-        borderRadius: 100,
+        borderRadius: radius.pill,
         backgroundColor: colors.accentSoft,
         justifyContent: "center",
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 13, color: colors.accent, letterSpacing: -0.1 }}>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.accent, letterSpacing: -0.1 }}>
         {label}
       </Text>
     </Pressable>
@@ -234,7 +235,7 @@ function CancelLink({ onPress }: { onPress: () => void }) {
       hitSlop={SLOP}
       style={{ height: 32, paddingHorizontal: 8, justifyContent: "center" }}
     >
-      <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>Cancel</Text>
+      <Text style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted }}>Cancel</Text>
     </Pressable>
   );
 }

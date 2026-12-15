@@ -1,6 +1,7 @@
 import { StyleSheet, Text } from "react-native";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type BlockButtonProps = {
   label: string;
@@ -52,10 +53,10 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     minHeight: 48,
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { fontSize: 15 },
+  label: { fontSize: fontSize.body },
 });

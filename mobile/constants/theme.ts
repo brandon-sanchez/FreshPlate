@@ -60,8 +60,58 @@ export const spacing = {
   xxxl: 32,
 } as const;
 
+/**
+ * The type scale, in points. Nothing is smaller than `caption`, the 12 pt
+ * floor in `DESIGN.md`. Pair a size with the `lineHeight` step of the same
+ * name when the text can wrap.
+ *
+ * - `caption`: uppercase section labels, badges, timestamps.
+ * - `label`: secondary and muted text, chips, small buttons.
+ * - `callout`: compact primary text in dense rows, sheets and forms.
+ * - `body`: primary text, item names, buttons.
+ * - `heading`: section headers, sheet titles, empty and error state titles.
+ * - `title`: detail screen titles, card titles.
+ * - `largeTitle`: tab screen titles.
+ * - `display`: the Home greeting and full-screen prompts.
+ */
+export const fontSize = {
+  caption: 12,
+  label: 13,
+  callout: 14,
+  body: 15,
+  heading: 17,
+  title: 22,
+  largeTitle: 28,
+  display: 32,
+} as const;
+
+/** Line heights in points, one per {@link fontSize} step. */
+export const lineHeight = {
+  caption: 16,
+  label: 18,
+  callout: 19,
+  body: 21,
+  heading: 22,
+  title: 27,
+  largeTitle: 33,
+  display: 39,
+} as const;
+
+/**
+ * Corner radii, in points. `lg` is the card radius. `pill` rounds any box
+ * into a capsule or, when square, a circle.
+ */
+export const radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  pill: 999,
+} as const;
+
+/** The one card treatment: a soft shadow and no border, per `DESIGN.md`. */
 export const card = {
-  borderRadius: 16,
+  borderRadius: radius.lg,
   shadowColor: "#000000",
   shadowOffset: { width: 0, height: 4 },
   shadowOpacity: 0.04,

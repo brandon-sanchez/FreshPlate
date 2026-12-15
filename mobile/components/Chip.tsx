@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 type ChipProps = {
   /** Text shown in the pill. */
@@ -63,7 +64,7 @@ export default function Chip({
         // Pulls a leading photo toward the rounded edge and keeps the height
         // of a text-only chip, so a row of mixed chips lines up.
         ...(leading ? { paddingLeft: 3, paddingVertical: 3 } : null),
-        borderRadius: 100,
+        borderRadius: radius.pill,
         borderWidth: 1.5,
         borderColor: look.border,
         backgroundColor: look.fill,
@@ -85,7 +86,7 @@ export default function Chip({
         style={{
           color: look.ink,
           fontFamily: fonts.bodyStrong,
-          fontSize: 12.5,
+          fontSize: fontSize.caption,
           letterSpacing: -0.1,
         }}
       >
