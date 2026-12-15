@@ -1,4 +1,4 @@
-"""Review one generated recipe: inventory checks, portion checks, then the judge."""
+"""Review one recipe card: inventory checks, portion checks, then the judge."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from app.ai.prompts.loader import PromptTemplate, load_prompt
 logger = logging.getLogger("freshplate.ai.recipes")
 
 MealVerdict = Literal[
-    "eligible", "wrong_dish", "insufficient", "incoherent", "unsupported_ingredient"
+    "eligible", "wrong_dish", "insufficient", "unsupported_ingredient"
 ]
 
 
@@ -58,7 +58,7 @@ class MealCheck(BaseModel):
         "stated servings."
     )
     unlisted_foods: list[str] = Field(
-        description="Foods named in the title, steps or ingredients that are not in "
+        description="Foods named in the title, headnote or ingredients that are not in "
         "the kitchen items. An ingredient is listed only when it is the same food "
         "as the kitchen item whose recipe_names include it. Kitchen basics never "
         "count."
@@ -81,9 +81,6 @@ class MealCheck(BaseModel):
         "dessert."
     )
     realistic_portions: bool
-    coherent_method: bool = Field(
-        description="True if the steps form a sensible way to cook this dish."
-    )
 
 
 def meal_verdict(
@@ -124,8 +121,6 @@ def meal_verdict(
         )
     if not check.realistic_portions:
         return "insufficient", check.portion_reasoning
-    if not check.coherent_method:
-        return "incoherent", "steps do not form a sensible method"
     return "eligible", check.main_component
 
 
@@ -143,7 +138,9 @@ async def assess_meal(
     Makes one provider call for this recipe alone. The judge is told which
     kind of dish the session asks for, the cook's free text and the dish
     rule, from ``dish_request``, and sees only the kitchen items the recipe
-    uses, plus the kitchen basics.
+    uses, plus the kitchen basics. It judges the card alone: the recipe's
+    steps, equipment and steps status are left out, and
+    ``write_recipe_steps`` checks the steps when it writes them.
 
     Args:
         recipe: A recipe that already passed the inventory checks.
@@ -169,7 +166,9 @@ async def assess_meal(
     request = dish_request(preferences)
     basics: KitchenBasics = state["kitchen_basics"]
     payload = {
-        "recipe": recipe.model_dump(mode="json"),
+        "recipe": recipe.model_dump(
+            mode="json", exclude={"steps", "equipment", "steps_status"}
+        ),
         "kitchen_items": _kitchen_items(recipe, inventory_by_id),
         "kitchen_basics": list(basics.names),
         "preferences": preferences,

@@ -97,6 +97,17 @@ class RecipeFeedCard(RecipeSuggestion):
     image: ImageResult | None
 
 
+class RecipeStepsResponse(BaseModel):
+    """Envelope for one feed recipe after a request to write its steps.
+
+    ``data.steps_status`` is ``ready`` with the steps, ``failed`` when they
+    could not be written, in which case asking again tries again, or
+    ``pending`` when the request ran out of time before it could try.
+    """
+
+    data: RecipeSuggestion
+
+
 class RecipeFeedData(BaseModel):
     """One stable page from a server-owned recipe feed session."""
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -41,6 +41,17 @@ def _whole_minutes(value: Any) -> Any:
 
 _OptionalText = Annotated[str | None, AfterValidator(_blank_to_none)]
 _OptionalMinutes = Annotated[int | None, BeforeValidator(_whole_minutes)]
+_Minutes = Annotated[int, BeforeValidator(_whole_minutes)]
+
+StepsStatus = Literal["pending", "ready", "failed"]
+"""Whether a recipe's steps are written.
+
+- ``pending``: the steps are not written yet. Writing them is safe to ask
+  for again.
+- ``ready``: the recipe holds its steps and equipment.
+- ``failed``: the last attempt to write the steps failed or its steps were
+  rejected. A later attempt may still succeed.
+"""
 
 
 class RecipeIngredient(BaseModel):
@@ -143,6 +154,11 @@ class RecipeStep(BaseModel):
 class Recipe(BaseModel):
     """A generated recipe before it receives a persistent recipe identity.
 
+    A recipe is generated in two calls. The first writes the card: the
+    title, headnote, times, servings and ingredients. The second writes the
+    steps and equipment, and until it has, ``steps_status`` says so and both
+    lists are empty.
+
     A string-step recipe stores each step as plain text and has no headnote,
     times, equipment, prep or spoken amounts. It still validates: each string
     becomes a step holding only its instruction, and the other fields are
@@ -158,9 +174,18 @@ class Recipe(BaseModel):
         active_minutes: Hands-on minutes. None in string-step recipes.
         total_minutes: Minutes from start to plate, including rests,
             preheating and resting rice. None in string-step recipes.
-        equipment: The pans, tools and appliances the method needs.
-        ingredients: The ingredients in the order the method first uses them.
-        steps: The method, one stage per step.
+        equipment: The pans, tools and appliances the method needs. Empty
+            until the steps are ready.
+        ingredients: The ingredients, in the order the method first uses
+            them once the steps are ready.
+        steps: The method, one stage per step. Empty unless ``steps_status``
+            is ``ready``.
+        steps_status: Whether the steps are written. A stored recipe without
+            the field is ``ready``.
+
+    Raises:
+        pydantic.ValidationError: On construction, when a ``ready`` recipe
+            has no steps or a ``pending`` or ``failed`` one has any.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -173,7 +198,17 @@ class Recipe(BaseModel):
     total_minutes: _OptionalMinutes = None
     equipment: list[str] = Field(default_factory=list)
     ingredients: list[RecipeIngredient] = Field(min_length=1)
-    steps: list[RecipeStep] = Field(min_length=1)
+    steps: list[RecipeStep] = Field(default_factory=list)
+    steps_status: StepsStatus = "ready"
+
+    @model_validator(mode="after")
+    def match_steps_to_status(self) -> Recipe:
+        """Require steps exactly when the recipe says they are ready."""
+        if (self.steps_status == "ready") != bool(self.steps):
+            raise ValueError(
+                "A ready recipe needs steps, and a pending or failed one has none"
+            )
+        return self
 
     @model_validator(mode="before")
     @classmethod
@@ -203,21 +238,69 @@ class Recipe(BaseModel):
         return [item.strip() for item in value if item.strip()]
 
 
-class RecipeGenerationResponse(BaseModel):
+class RecipeCard(BaseModel):
+    """What a recipe's first generation call writes: the card, without steps.
+
+    It holds everything a feed card shows and the meal review reads.
+
+    Attributes:
+        main_component: The food the dish is built on. The model writes it
+            first so it settles the dish before naming it. It is not kept.
+        title: The dish's name.
+        headnote: One or two sentences on what the dish is and why it works.
+        servings: How many people the recipe feeds.
+        active_minutes: Hands-on minutes.
+        total_minutes: Minutes from start to plate.
+        ingredients: Every ingredient the method uses.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    main_component: _OptionalText = None
+    title: str = Field(min_length=1)
+    headnote: _OptionalText = None
+    servings: int = Field(gt=0)
+    active_minutes: _OptionalMinutes = None
+    total_minutes: _Minutes = Field(gt=0)
+    ingredients: list[RecipeIngredient] = Field(min_length=1)
+
+    @field_validator("title")
+    @classmethod
+    def reject_blank_title(cls, value: str) -> str:
+        """Require a visible recipe title."""
+        if not value.strip():
+            raise ValueError("Recipe title must not be blank")
+        return value.strip()
+
+    def pending_recipe(self) -> Recipe:
+        """Return the card as a recipe whose steps are pending."""
+        return Recipe(
+            title=self.title,
+            headnote=self.headnote,
+            cook_time_minutes=self.total_minutes,
+            servings=self.servings,
+            active_minutes=self.active_minutes,
+            total_minutes=self.total_minutes,
+            ingredients=self.ingredients,
+            steps_status="pending",
+        )
+
+
+class RecipeCardResponse(BaseModel):
     """The provider response requested by the recipe generation node."""
 
     model_config = ConfigDict(extra="forbid")
 
-    recipes: list[Recipe] = Field(default_factory=list)
+    recipes: list[RecipeCard] = Field(default_factory=list)
 
 
-def recipe_batch_model(
+def recipe_card_batch_model(
     batch_ceiling: int,
     units_by_food: Mapping[str, Sequence[str]],
     *,
     extra_units: Sequence[str],
-) -> type[RecipeGenerationResponse]:
-    """Return a response model whose JSON schema fits this kitchen.
+) -> type[RecipeCardResponse]:
+    """Return a card response model whose JSON schema fits this kitchen.
 
     Gemini enforces the schema while it decodes. ``maxItems`` stops the batch
     at the ceiling instead of writing recipes the caller would discard, and
@@ -241,14 +324,14 @@ def recipe_batch_model(
     if not units_by_food:
         raise ValueError("A recipe batch schema needs at least one food")
     return create_model(
-        f"RecipeBatchOf{batch_ceiling}",
-        __base__=RecipeGenerationResponse,
+        f"RecipeCardBatchOf{batch_ceiling}",
+        __base__=RecipeCardResponse,
         recipes=(
-            list[Recipe],
+            list[RecipeCard],
             Field(
                 default_factory=list,
                 json_schema_extra={
-                    "items": _recipe_schema(units_by_food, extra_units),
+                    "items": _card_schema(units_by_food, extra_units),
                     "maxItems": batch_ceiling,
                 },
             ),
@@ -259,6 +342,7 @@ def recipe_batch_model(
 # The largest unit enum a live Gemini call accepted next to the rest of the
 # recipe schema. A longer list is sent as a plain string instead.
 _MAX_UNIT_ENUM_VALUES = 30
+_TEXT: dict[str, Any] = {"type": "string"}
 
 
 def _object(properties: dict[str, Any], *optional: str) -> dict[str, Any]:
@@ -269,13 +353,14 @@ def _object(properties: dict[str, Any], *optional: str) -> dict[str, Any]:
     }
 
 
-def _recipe_schema(
+def _card_schema(
     units_by_food: Mapping[str, Sequence[str]], extra_units: Sequence[str]
 ) -> dict[str, Any]:
-    """Return the JSON schema of one generated recipe.
+    """Return the JSON schema of one generated recipe card.
 
-    Every field is required except a step's ``minutes``, because the model
-    fills a required field more reliably than an optional one. The schema
+    Every field is required, because the model fills a required field more
+    reliably than an optional one. ``main_component`` comes first, because
+    structured output is written in key order. The schema
     holds one ingredient shape whatever the number of foods. Gemini answers
     ``400 INVALID_ARGUMENT`` when the schema lists the food ids, whether as
     one enum or as an ``anyOf`` with a variant for each food, so
@@ -283,16 +368,10 @@ def _recipe_schema(
     from ``FoodLabels``, and ``check_quality`` rejects an ingredient whose
     label names no food. ``unit`` is limited to the units of all the foods
     together, plus ``extra_units``. A unit that belongs to a different food
-    is left to the cook flow, which asks for the amount. A step's ``uses``
-    is a list of plain strings for the same reason as the id, and
-    ``check_quality`` keeps only the foods the recipe lists. Text that may
-    be absent, such as ``prep``, ``why`` and a step's ``phase``, is a plain
-    string the model leaves empty, and validation reads it as None. ``steps`` has no
-    ``maxItems``, because the dish decides how many steps it needs.
-    ``cook_time_minutes`` is left out, because validation copies it from
-    ``total_minutes``.
+    is left to the cook flow, which asks for the amount. Text that may be
+    absent, such as ``prep``, is a plain string the model leaves empty, and
+    validation reads it as None.
     """
-    text = {"type": "string"}
     positive_whole = {"type": "integer", "minimum": 1}
     kitchen_units = list(
         dict.fromkeys(
@@ -303,44 +382,63 @@ def _recipe_schema(
         )
     )
     unit = (
-        {**text, "enum": kitchen_units}
+        {**_TEXT, "enum": kitchen_units}
         if 0 < len(kitchen_units) <= _MAX_UNIT_ENUM_VALUES
-        else text
+        else _TEXT
     )
     ingredient = _object(
         {
-            "name": text,
-            "inventory_item_id": text,
+            "name": _TEXT,
+            "inventory_item_id": _TEXT,
             "use_amount": {"type": "number"},
             "unit": unit,
-            "display_amount": text,
-            "prep": text,
+            "display_amount": _TEXT,
+            "prep": _TEXT,
         }
-    )
-    step = _object(
-        {
-            "phase": text,
-            "instruction": text,
-            "doneness_cue": text,
-            "minutes": {"type": "integer"},
-            "why": text,
-            "uses": {"type": "array", "items": text},
-        },
-        "minutes",
     )
     return _object(
         {
-            "title": text,
-            "headnote": text,
+            "main_component": _TEXT,
+            "title": _TEXT,
+            "headnote": _TEXT,
             "servings": positive_whole,
             "active_minutes": positive_whole,
             "total_minutes": positive_whole,
-            "equipment": {"type": "array", "items": text},
             "ingredients": {
                 "type": "array",
                 "minItems": 1,
                 "items": ingredient,
             },
-            "steps": {"type": "array", "minItems": 1, "items": step},
         }
+    )
+
+
+_STEP_SCHEMA = _object(
+    {
+        "phase": _TEXT,
+        "instruction": _TEXT,
+        "doneness_cue": _TEXT,
+        "minutes": {"type": "integer"},
+        "why": _TEXT,
+        "uses": {"type": "array", "items": _TEXT},
+    },
+    "minutes",
+)
+
+
+class RecipeSteps(BaseModel):
+    """What a recipe's second generation call writes for an approved card.
+
+    Attributes:
+        equipment: The pans, tools and appliances the method needs.
+        steps: The method, one stage per step. A step's ``uses`` holds the
+            prompt labels of the card's foods. The dish decides how many
+            steps it needs, so the schema sets no maximum.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    equipment: list[str]
+    steps: list[RecipeStep] = Field(
+        min_length=1, json_schema_extra={"items": _STEP_SCHEMA}
     )

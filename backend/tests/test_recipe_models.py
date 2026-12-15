@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.ai.agents.models import Recipe, RecipeStep, recipe_batch_model
+import pytest
+from pydantic import ValidationError
+
+from app.ai.agents.models import (
+    Recipe,
+    RecipeStep,
+    RecipeSteps,
+    recipe_card_batch_model,
+)
 
 
 def _legacy_recipe() -> dict[str, Any]:
@@ -76,22 +84,62 @@ def test_a_cookbook_recipe_takes_its_cook_time_from_total_minutes() -> None:
     assert recipe.steps[0].minutes == 4
 
 
-def test_a_zero_or_fractional_time_does_not_reject_the_batch() -> None:
-    batch_model = recipe_batch_model(2, {"tomatoes": ["each"]}, extra_units=())
-    recipe = {
-        **_legacy_recipe(),
-        "cook_time_minutes": None,
-        "active_minutes": 0,
-        "total_minutes": 24.6,
-        "steps": [{"instruction": "Plate it.", "minutes": 0, "uses": []}],
-    }
+def _card() -> dict[str, Any]:
+    card = {**_legacy_recipe(), "total_minutes": 20}
+    del card["steps"], card["cook_time_minutes"]
+    return card
 
-    batch = batch_model.model_validate({"recipes": [_legacy_recipe(), recipe]})
+
+def test_a_card_becomes_a_recipe_whose_steps_are_pending() -> None:
+    batch_model = recipe_card_batch_model(1, {"tomatoes": ["each"]}, extra_units=())
+    card = {**_card(), "main_component": "tomatoes"}
+
+    recipe = batch_model.model_validate({"recipes": [card]}).recipes[0].pending_recipe()
+
+    assert recipe.steps_status == "pending"
+    assert (recipe.steps, recipe.equipment) == ([], [])
+    assert recipe.cook_time_minutes == 20
+    assert "main_component" not in recipe.model_dump()
+
+
+def test_a_card_call_cannot_answer_with_steps() -> None:
+    batch_model = recipe_card_batch_model(1, {"tomatoes": ["each"]}, extra_units=())
+    schema = batch_model.model_json_schema()
+
+    assert _schema_keywords(schema, "steps") == []
+    with pytest.raises(ValidationError):
+        batch_model.model_validate({"recipes": [{**_card(), "steps": ["Cook."]}]})
+
+
+@pytest.mark.parametrize(
+    ("status", "steps"),
+    [("ready", []), ("pending", ["Cook."]), ("failed", ["Cook."])],
+)
+def test_steps_status_must_match_whether_the_recipe_has_steps(
+    status: str, steps: list[str]
+) -> None:
+    with pytest.raises(ValidationError, match="A ready recipe needs steps"):
+        Recipe.model_validate(
+            {**_legacy_recipe(), "steps": steps, "steps_status": status}
+        )
+
+
+def test_a_recipe_stored_before_steps_status_existed_reads_as_ready() -> None:
+    assert Recipe.model_validate(_legacy_recipe()).steps_status == "ready"
+
+
+def test_a_zero_or_fractional_time_does_not_reject_the_batch() -> None:
+    batch_model = recipe_card_batch_model(2, {"tomatoes": ["each"]}, extra_units=())
+    card = {**_card(), "active_minutes": 0, "total_minutes": 24.6}
+
+    batch = batch_model.model_validate({"recipes": [_card(), card]})
 
     timed = batch.recipes[1]
     assert (timed.active_minutes, timed.total_minutes) == (None, 25)
-    assert timed.cook_time_minutes == 25
-    assert timed.steps[0].minutes is None
+    steps = RecipeSteps.model_validate(
+        {"equipment": [], "steps": [{"instruction": "Plate it.", "minutes": 0}]}
+    )
+    assert steps.steps[0].minutes is None
 
 
 def test_a_step_reads_its_phase_and_treats_a_blank_phase_as_none() -> None:
@@ -126,8 +174,10 @@ def _kitchen(food_count: int) -> dict[str, list[str]]:
 
 def test_generation_schema_does_not_grow_with_the_number_of_foods() -> None:
     """Gemini answers 400 INVALID_ARGUMENT once the schema lists the food ids."""
-    small = recipe_batch_model(5, _kitchen(37), extra_units=()).model_json_schema()
-    large = recipe_batch_model(5, _kitchen(300), extra_units=()).model_json_schema()
+    small = recipe_card_batch_model(5, _kitchen(37), extra_units=()).model_json_schema()
+    large = recipe_card_batch_model(
+        5, _kitchen(300), extra_units=()
+    ).model_json_schema()
 
     assert small == large
     assert _schema_keywords(large, "anyOf") == []
@@ -139,7 +189,7 @@ def test_generation_schema_does_not_grow_with_the_number_of_foods() -> None:
 def test_generation_schema_drops_the_unit_enum_past_the_size_gemini_accepted() -> None:
     def unit_enums(unit_count: int) -> list[Any]:
         units = [f"unit{index}" for index in range(unit_count)]
-        schema = recipe_batch_model(
+        schema = recipe_card_batch_model(
             5, {"food": units}, extra_units=()
         ).model_json_schema()
         return _schema_keywords(schema, "enum")

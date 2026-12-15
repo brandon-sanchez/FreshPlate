@@ -16,12 +16,14 @@ from pydantic import BaseModel
 from app.ai.agents.food_labels import FoodLabels
 from app.ai.agents.meal_quality import MealCheck
 from app.ai.agents.models import (
-    Recipe,
-    RecipeGenerationResponse,
+    RecipeCard,
+    RecipeCardResponse,
     RecipeIngredient,
     RecipeStep,
+    RecipeSteps,
 )
 from app.ai.agents.nodes import analyze_inventory
+from app.ai.agents.recipe_steps import StepsCheck
 from app.ai.eval.cases import DEFAULT_KITCHEN_BASICS, EvalCase
 from app.ai.eval.judge import JudgeResult
 from app.ai.llm.errors import ProviderError
@@ -35,15 +37,16 @@ from app.inventory.food_facts import FoodLine
 class OfflineModel:
     """A provider that answers one case's calls the way a perfect model would.
 
-    Every generation call gets the case's fixture recipe, every meal review
-    keeps it, and every judge call says each stated preference is met with
-    no quantity violations, reading the preferences from the judge's
-    prompt. Answers go through ``FakeProvider``, so they are
-    validated exactly as a real response would be.
+    Every card call gets the case's fixture card, every meal review keeps
+    it, every steps call gets the fixture steps, every steps review keeps
+    them, and every judge call says each stated preference is met with no
+    quantity violations, reading the preferences from the judge's prompt.
+    Answers go through ``FakeProvider``, so they are validated exactly as a
+    real response would be.
     """
 
     def __init__(self, case: EvalCase) -> None:
-        self._recipe = _fixture_recipe(case)
+        self._card = _fixture_card(case)
 
     async def generate(
         self,
@@ -70,8 +73,12 @@ class OfflineModel:
         )
 
     def _answer(self, prompt: str, response_model: type[BaseModel]) -> dict[str, Any]:
-        if issubclass(response_model, RecipeGenerationResponse):
-            return {"recipes": [self._recipe]}
+        if issubclass(response_model, RecipeCardResponse):
+            return {"recipes": [self._card]}
+        if response_model is RecipeSteps:
+            return _fixture_steps(json.loads(prompt))
+        if response_model is StepsCheck:
+            return {"unlisted_foods": [], "coherent_method": True}
         if response_model is MealCheck:
             return {
                 "main_component": "The offline fixture's food",
@@ -83,7 +90,6 @@ class OfflineModel:
                 "is_named_dish": True,
                 "is_requested_dish": True,
                 "realistic_portions": True,
-                "coherent_method": True,
             }
         if response_model is JudgeResult:
             return {
@@ -113,8 +119,8 @@ class OfflineRetriever:
         return [RetrievedRecipe(id=1, title=query, content=query, similarity=1.0)]
 
 
-def _fixture_recipe(case: EvalCase) -> dict[str, Any]:
-    """Return a recipe of all of the case's first usable food, as Gemini writes it.
+def _fixture_card(case: EvalCase) -> dict[str, Any]:
+    """Return a card of all of the case's first usable food, as Gemini writes it.
 
     Foods are named by their prompt labels, as in a real generation answer.
     Using the whole stock gives a meal-sized portion, so the code portion
@@ -131,14 +137,13 @@ def _fixture_recipe(case: EvalCase) -> dict[str, Any]:
     label = FoodLabels(
         (item["id"] for item in usable), analysis["kitchen_basics"]
     ).label(food.id)
-    recipe = Recipe(
+    card = RecipeCard(
+        main_component=food.name,
         title=case.name.title(),
         headnote="A deterministic offline fixture.",
-        cook_time_minutes=20,
         servings=2,
         active_minutes=10,
         total_minutes=20,
-        equipment=["large skillet"],
         ingredients=[
             RecipeIngredient(
                 name=food.name,
@@ -147,8 +152,17 @@ def _fixture_recipe(case: EvalCase) -> dict[str, Any]:
                 unit=food.stock_unit,
             )
         ],
+    )
+    return card.model_dump(mode="json")
+
+
+def _fixture_steps(request: dict[str, Any]) -> dict[str, Any]:
+    """Return steps that use the first food the steps request lists."""
+    uses = [item["id"] for item in request["recipe"]["ingredients"] if "id" in item]
+    steps = RecipeSteps(
+        equipment=["large skillet"],
         steps=[
-            RecipeStep(instruction="Prepare the ingredients", uses=[label]),
+            RecipeStep(instruction="Prepare the ingredients", uses=uses[:1]),
             RecipeStep(
                 instruction="Cook\nCook over medium heat.",
                 doneness_cue="Ready when tender.",
@@ -157,4 +171,4 @@ def _fixture_recipe(case: EvalCase) -> dict[str, Any]:
             RecipeStep(instruction="Serve warm."),
         ],
     )
-    return recipe.model_dump(mode="json")
+    return steps.model_dump(mode="json")

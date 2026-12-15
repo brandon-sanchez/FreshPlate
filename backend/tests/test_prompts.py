@@ -14,16 +14,46 @@ def test_load_prompt_reads_the_versioned_generate_recipes_prompt() -> None:
     prompt = load_prompt("generate_recipes")
 
     assert prompt.name == "generate_recipes"
-    assert prompt.version == 11
+    assert prompt.version == 12
     assert prompt.model == "gemini-3.6-flash"
     assert prompt.thinking == "minimal"
     assert "inventory" in prompt.system.lower()
 
 
-def test_generate_prompt_requires_portions_and_observable_instruction_cues() -> None:
-    system = load_prompt("generate_recipes").system.lower()
+def test_card_prompt_asks_for_the_card_and_every_ingredient_the_method_needs() -> None:
+    system = load_prompt("generate_recipes").system
 
+    for field in (
+        "main_component",
+        "headnote",
+        "active_minutes",
+        "total_minutes",
+        "display_amount",
+        "prep",
+    ):
+        assert field in system
+    for steps_field in ("equipment", "doneness_cue", "phase:", "uses:"):
+        assert steps_field not in system
     assert "realistic servings" in system
+    assert "Write only the recipe's card" in system
+    assert "list every ingredient that method needs" in system
+    assert "order the method will first use them" in system
+
+
+def test_steps_prompt_writes_only_the_planned_recipe() -> None:
+    prompt = load_prompt("write_recipe_steps")
+    system = prompt.system
+
+    assert (prompt.version, prompt.thinking) == (1, "minimal")
+    assert "Cook the recipe as planned" in system
+    assert "never add a food, seasoning, fat, garnish, or condiment" in system
+    assert "Do not change the dish, the servings, or the amounts" in system
+    assert "feedback" in system
+
+
+def test_steps_prompt_requires_observable_instruction_cues() -> None:
+    system = load_prompt("write_recipe_steps").system.lower()
+
     assert "observable cue" in system
     assert "165°f" in system
     assert "145°f" in system
@@ -32,37 +62,35 @@ def test_generate_prompt_requires_portions_and_observable_instruction_cues() -> 
     assert "action heading" in system
 
 
-def test_generate_prompt_teaches_cookbook_structure_without_step_numbers() -> None:
-    system = load_prompt("generate_recipes").system
+def test_steps_prompt_teaches_cookbook_structure_without_step_numbers() -> None:
+    system = load_prompt("write_recipe_steps").system
 
-    for field in (
-        "headnote",
-        "active_minutes",
-        "total_minutes",
-        "equipment",
-        "display_amount",
-        "prep",
-        "phase",
-        "doneness_cue",
-        "why",
-        "uses",
-    ):
+    for field in ("equipment", "phase", "doneness_cue", "minutes", "why", "uses"):
         assert field in system
-    assert "order of first use" in system.lower()
+    assert "Never number a step" in system
     assert "Step 1" not in system
     assert not any(
         line.strip().lower().startswith("step ") for line in system.splitlines()
     )
 
 
-def test_generate_prompt_splits_steps_at_checkpoints_with_no_fixed_count() -> None:
-    system = load_prompt("generate_recipes").system.lower()
+def test_steps_prompt_splits_steps_at_checkpoints_with_no_fixed_count() -> None:
+    system = load_prompt("write_recipe_steps").system.lower()
 
     assert "ends at something they can check or hand off" in system
     assert "split any step that would need two doneness cues" in system
     assert "let each dish decide its own count" in system
     assert "never merge stages to keep a recipe short" in system
     assert "too crammed" in system
+
+
+def test_steps_judge_prompt_checks_unlisted_foods_and_the_method() -> None:
+    prompt = load_prompt("assess_recipe_steps")
+
+    assert (prompt.version, prompt.thinking) == (1, "minimal")
+    assert "may use only the recipe's ingredients" in prompt.system
+    assert "kitchen_basics are always available" in prompt.system
+    assert "The method is coherent when" in prompt.system
 
 
 def test_load_prompt_rejects_a_prompt_without_a_version(
@@ -130,7 +158,7 @@ def test_trace_config_contains_prompt_and_request_metadata() -> None:
     assert set(config) == {"metadata"}
     assert config["metadata"] == {
         "prompt_name": "generate_recipes",
-        "prompt_version": 11,
+        "prompt_version": 12,
         "request_id": "request-123",
     }
 
@@ -145,7 +173,8 @@ def test_trace_config_rejects_an_empty_request_id() -> None:
 def test_meal_judge_prompt_is_a_minimal_thinking_checklist() -> None:
     prompt = load_prompt("assess_meals")
 
-    assert prompt.version == 6
+    assert prompt.version == 7
+    assert "Its steps are written and checked later" in prompt.system
     assert "whether one recipe is the requested_dish" in prompt.system
     assert prompt.thinking == "minimal"
     assert "reasoning fields before the yes/no fields" in prompt.system
@@ -178,13 +207,10 @@ def test_generator_and_judge_share_one_definition_of_a_meal() -> None:
         "per serving"
     )
     snack = (
-        "celery with peanut butter, apple slices with cheese, or hummus with "
-        "crackers"
+        "celery with peanut butter, apple slices with cheese, or hummus with crackers"
     )
 
-    dessert = (
-        "a fruit crumble, rice pudding, or yogurt with berries and honey"
-    )
+    dessert = "a fruit crumble, rice pudding, or yogurt with berries and honey"
 
     for name in ("generate_recipes", "assess_meals"):
         system = load_prompt(name).system

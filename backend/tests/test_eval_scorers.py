@@ -1,7 +1,7 @@
 import pytest
 
 from app.ai.agents.kitchen_basics import KitchenBasics
-from app.ai.agents.models import Recipe, RecipeGenerationResponse, RecipeIngredient
+from app.ai.agents.models import Recipe, RecipeIngredient
 from app.ai.agents.nodes import analyze_inventory
 from app.ai.eval.cases import load_cases
 from app.ai.eval.scorers import (
@@ -131,9 +131,8 @@ def test_mapping_sums_every_ingredient_on_one_food():
 
 @pytest.mark.asyncio
 async def test_fake_provider_output_scores_through_public_seam():
-    provider = FakeProvider([{"recipes": [recipe().model_dump()]}])
-    response = await provider.generate("eval", response_model=RecipeGenerationResponse)
-    generated = response.recipes[0]
+    provider = FakeProvider([recipe().model_dump()])
+    generated = await provider.generate("eval", response_model=Recipe)
     assert (
         ingredient_coverage_percent(
             generated, [{"id": "t", "quantity": 4}], KitchenBasics(())

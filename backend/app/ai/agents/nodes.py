@@ -24,9 +24,9 @@ from app.ai.agents.kitchen_basics import KitchenBasics
 from app.ai.agents.limits import DEFAULT_BATCH_CEILING, MAX_BATCH_CEILING
 from app.ai.agents.models import (
     Recipe,
-    RecipeGenerationResponse,
+    RecipeCardResponse,
     RecipeIngredient,
-    recipe_batch_model,
+    recipe_card_batch_model,
 )
 from app.ai.agents.slots import SlotReviewer, write_slots
 from app.ai.agents.state import (
@@ -73,11 +73,6 @@ QUALITY_RETRY_MIN_BUDGET_SECONDS = (
 # highest-priority names are embedded.
 RETRIEVAL_QUERY_TERM_LIMIT = 30
 _QUERY_TERM_SEPARATOR = re.compile(r"[^\w]+", flags=re.UNICODE)
-# Mirrors COPIED_STEP_PREFIX in mobile/lib/recipe-format.ts. A bare number
-# needs ":", "." or ")" after it, so "2 eggs" and "2-inch pieces" stay.
-_COPIED_STEP_PREFIX = re.compile(
-    r"^\s*(?:step\s*\d+\s*[:.)\-–—]?|\d+\s*[:.)])\s*", flags=re.IGNORECASE
-)
 _DECIMAL_NUMBER = re.compile(r"\d*\.\d")
 _SPOKEN_AMOUNT = re.compile(
     r"^\s*(?P<whole>\d+)?\s*(?P<fraction>[¼½¾⅓⅔⅛]|\d+/\d+)?\s*(?P<unit>[^\d(,]*)"
@@ -230,7 +225,12 @@ async def generate_recipes(
     on_kept: Callable[[Recipe], None] | None = None,
     stop: asyncio.Event | None = None,
 ) -> GenerationResult:
-    """Generate a batch with one concurrent provider call per recipe.
+    """Generate a batch of recipe cards, one concurrent provider call each.
+
+    A call writes only the card: the title, headnote, times, servings and
+    ingredients, which is all the feed card shows and the meal review reads.
+    Each recipe comes back with ``steps_status`` ``pending``, and
+    ``write_recipe_steps`` writes its steps in a second call.
 
     Every call gets the same system instruction, schema and kitchen prompt,
     so the provider can cache that shared prefix, followed by its own
@@ -292,13 +292,13 @@ async def generate_recipes(
     labels = FoodLabels((item["id"] for item in usable_items), basics)
     request = dish_request(state.get("preferences", {}))
     shared_prompt = _generation_prompt(state, usable_items, basics, labels, request)
-    response_model = recipe_batch_model(
+    response_model = recipe_card_batch_model(
         1,
         {item["id"]: item["units"] for item in usable_items},
         extra_units=basics.units,
     )
     active_deadline = deadline or _state_deadline(state)
-    calls_deadline = _generation_deadline(active_deadline)
+    calls_deadline = deadline_before_review(active_deadline)
 
     async def write(direction: str, feedback: str | None) -> Recipe | None:
         retry = (
@@ -370,12 +370,12 @@ async def _generate_one(
     provider: LLMProvider,
     prompt: str,
     *,
-    response_model: type[RecipeGenerationResponse],
+    response_model: type[RecipeCardResponse],
     template: PromptTemplate,
     labels: FoodLabels,
     deadline: PipelineDeadline | None,
 ) -> Recipe | None:
-    """Return the recipe one generation call writes, or None when it writes none."""
+    """Return the card one generation call writes, or None when it writes none."""
     response = await provider.generate(
         prompt,
         response_model=response_model,
@@ -383,8 +383,8 @@ async def _generate_one(
         deadline=deadline,
         thinking=template.thinking,
     )
-    recipes = RecipeGenerationResponse.model_validate(response).recipes
-    return labels.resolve(recipes[0]) if recipes else None
+    cards = RecipeCardResponse.model_validate(response).recipes
+    return labels.resolve(cards[0].pending_recipe()) if cards else None
 
 
 def _shown_title_count(state: Mapping[str, Any]) -> int:
@@ -395,13 +395,14 @@ def _shown_title_count(state: Mapping[str, Any]) -> int:
     return 0
 
 
-def _generation_deadline(
+def deadline_before_review(
     deadline: PipelineDeadline | None,
 ) -> PipelineDeadline | None:
-    """Return the deadline generation calls share.
+    """Return the deadline of a writing call whose output a judge then reviews.
 
-    The reserve applies only when it leaves the calls Gemini's minimum, so a
-    late retry still makes real calls instead of all being refused.
+    The call stops ``MEAL_REVIEW_RESERVE_SECONDS`` before ``deadline``. The
+    reserve applies only when it leaves the call Gemini's minimum, so a late
+    retry still makes a real call instead of being refused. None stays None.
     """
     if deadline is None or (
         deadline.remaining_seconds
@@ -666,7 +667,8 @@ def _quality_issues(
     stock. ``Approximate``, ``Small`` and ``AskAtCook`` amounts never reject
     a recipe, because the cook flow confirms them. A seasoning the title,
     headnote or steps name must be on the ingredient list (see
-    ``unlisted_flavors``).
+    ``unlisted_flavors``). A card has no steps yet, so
+    ``write_recipe_steps`` checks its steps when it writes them.
     """
     issues: list[str] = []
     grounded = False
@@ -725,42 +727,21 @@ def _quality_issues(
 def _tidy_generated_recipe(recipe: Recipe) -> Recipe:
     """Fix the slips a grounded recipe should not be dropped for.
 
-    The model sometimes numbers steps despite the prompt, and a step's
-    ``uses`` may name a food the recipe does not list. Ingredients
-    are put in order of first use, because the model's order drifts. A spoken
-    amount that is a decimal or disagrees with ``use_amount`` is dropped,
-    because the cook flow deducts ``use_amount`` and the app formats it
-    instead. Active time is capped at total time.
+    A spoken amount that is a decimal or disagrees with ``use_amount`` is
+    dropped, because the cook flow deducts ``use_amount`` and the app
+    formats it instead. Active time is capped at total time.
     """
-    listed = {item.inventory_item_id for item in recipe.ingredients}
-    steps = [
-        step.model_copy(
-            update={
-                "instruction": _COPIED_STEP_PREFIX.sub("", step.instruction, count=1)
-                or step.instruction,
-                "uses": [food_id for food_id in step.uses if food_id in listed],
-            }
-        )
-        for step in recipe.steps
+    ingredients = [
+        item
+        if _spoken_amount_fits(item)
+        else item.model_copy(update={"display_amount": None})
+        for item in recipe.ingredients
     ]
-    first_use: dict[str, int] = {}
-    for index, step in enumerate(steps):
-        for food_id in step.uses:
-            first_use.setdefault(food_id, index)
-    ingredients = sorted(
-        (
-            item
-            if _spoken_amount_fits(item)
-            else item.model_copy(update={"display_amount": None})
-            for item in recipe.ingredients
-        ),
-        key=lambda item: first_use.get(item.inventory_item_id or "", len(steps)),
-    )
     active = recipe.active_minutes
     if active is not None and recipe.total_minutes is not None:
         active = min(active, recipe.total_minutes)
     return recipe.model_copy(
-        update={"steps": steps, "ingredients": ingredients, "active_minutes": active}
+        update={"ingredients": ingredients, "active_minutes": active}
     )
 
 
