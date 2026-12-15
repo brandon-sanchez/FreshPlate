@@ -132,6 +132,20 @@ it("ends a timer that ran out in the background once the app is back in front", 
   expect(onTimerEnded).toHaveBeenCalledTimes(2);
 });
 
+it("ends a timer paused after its end passed in the background", async () => {
+  await startCook();
+  const session = createSession();
+  session.getState().startTimer(2);
+
+  jest.setSystemTime(Date.now() + 6 * MINUTE);
+  session.getState().pauseTimer(2);
+  expect(session.getState().timers[2]).toEqual({ state: "done" });
+  expect(onTimerEnded).toHaveBeenCalledTimes(1);
+
+  jest.runAllTimers();
+  expect(onTimerEnded).toHaveBeenCalledTimes(1);
+});
+
 it("ends a step's timer its full length after starting", async () => {
   await startCook();
   const session = createSession();
