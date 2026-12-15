@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import FoodPhoto from "@/components/food-photo";
 import type { HomeData } from "@/components/home/home-data";
-import { foodSummary } from "@/components/home/food-summary";
+import { expiredSummary } from "@/components/home/food-summary";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
@@ -41,7 +41,7 @@ export default function ExpiredFoodsCard({ data }: ExpiredFoodsCardProps) {
         <ExpiredFoodLine
           key={food.key}
           food={food}
-          summary={foodSummary(food, subUnits[food.foodId] ?? null)}
+          summary={expiredSummary(food, subUnits[food.foodId] ?? null)}
           onPress={() => router.push(`/food/${food.foodId}`)}
         />
       ))}

@@ -32,8 +32,6 @@ export type FoodRow = {
   isEstimate: boolean;
   /** Distinct locations of the lots, in fridge, freezer, pantry order. */
   locations: StorageLocation[];
-  /** The `locations` that hold a lot in `countedLots`, in the same order. */
-  countedLocations: StorageLocation[];
   /**
    * Days until the soonest unexpired dated lot expires, so one forgotten
    * expired batch does not make a fresh restock look expired. `null` when
@@ -222,7 +220,6 @@ function toRow(group: InventoryItem[]): FoodRow {
     total: counted.reduce((sum, d) => sum + d.lot.quantity, 0),
     isEstimate: counted.some((d) => d.lot.is_estimate),
     locations: locationsOf(lots),
-    countedLocations: locationsOf(counted.map((d) => d.lot)),
     days,
     urgency: urgencyOf(days),
     expiredLots: expired.length,
@@ -230,7 +227,8 @@ function toRow(group: InventoryItem[]): FoodRow {
   };
 }
 
-function locationsOf(lots: InventoryItem[]): StorageLocation[] {
+/** Returns the distinct places of `lots`, in fridge, freezer, pantry order. */
+export function locationsOf(lots: InventoryItem[]): StorageLocation[] {
   return LOCATIONS.filter((loc) => lots.some((lot) => lot.storage_location === loc));
 }
 

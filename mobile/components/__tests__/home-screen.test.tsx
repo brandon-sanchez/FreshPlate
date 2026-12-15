@@ -205,7 +205,7 @@ it("shows a food's good batch to use soon and leaves its expired batch to the ex
 
   const tile = await screen.findByTestId("use-soon-milk");
   expect(tile.props.accessibilityLabel).toBe("Milk, 300 g · Fridge, expires in 1 day");
-  expect(screen.getByLabelText(/^Milk, .*, 1 expired$/)).toBeTruthy();
+  expect(screen.getByLabelText("Milk, 200 g · Freezer, 1 expired")).toBeTruthy();
 });
 
 it("hides a row the user switched off", async () => {
