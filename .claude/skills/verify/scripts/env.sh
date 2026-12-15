@@ -1,7 +1,7 @@
 # Shared settings for the verify helpers. Source it; don't execute it.
 # Every value can be overridden from the environment before sourcing.
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd -P)"
 SKILL_DIR="$REPO_ROOT/.claude/skills/verify"
 
 # The simulator that has Expo Go 54 (matches Expo SDK 54) and Brandon's

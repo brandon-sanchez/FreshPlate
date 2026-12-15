@@ -150,15 +150,30 @@ launch_status "$FAKE_UDID" >/dev/null
 expect "a failed relaunch keeps the lock its own live run holds" present "$([ -d "$REPO_LOCK" ] && echo present || echo gone)"
 stop_all
 
+set -m
 for signal in TERM INT; do
   rm -rf "$REPO_LOCK"
-  PATH="$S/bin:$PATH" FAKE_BOOT_SECONDS=2 VERIFY_UDID=$FAKE_UDID API_PORT=18120 METRO_PORT=18121 \
+  PATH="$S/bin:$PATH" FAKE_BOOT_SECONDS=30 VERIFY_UDID=$FAKE_UDID API_PORT=18120 METRO_PORT=18121 \
     "$REPO/.claude/skills/verify/scripts/launch.sh" lock-test >/dev/null 2>&1 &
   launcher=$!
   for _ in $(seq 1 50); do [ -d "$REPO_LOCK" ] && break; sleep 0.1; done
-  kill -"$signal" "$launcher"
+  kill -"$signal" -- -"$launcher"
+  for _ in $(seq 1 50); do kill -0 "$launcher" 2>/dev/null || break; sleep 0.1; done
+  kill -KILL -- -"$launcher" 2>/dev/null
   wait "$launcher" 2>/dev/null
   expect "launch.sh releases its lock on SIG$signal" gone "$([ -d "$REPO_LOCK" ] && echo present || echo gone)"
-done
+done 2>/dev/null
+set +m
+
+rm -rf "$LOCK_DIR"; ln -s "$REPO" "$S/repo-link"
+(
+  # shellcheck source=env.sh
+  source "$S/repo-link/.claude/skills/verify/scripts/env.sh"
+  LOCK_DIR="$S/verify.lock"; API_PORT=18120; METRO_PORT=18121
+  acquire_lock
+)
+serve 18120 "$REPO/backend"; age_lock
+expect "B waits while a holder reached through a symlink is live" waits "$(b_tries)"
+stop_all
 
 exit "$FAILED"
