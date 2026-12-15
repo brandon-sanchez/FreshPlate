@@ -271,6 +271,21 @@ it("sends one save when Save is tapped twice in one frame", async () => {
   expect(mockRpc).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the sheet open when Skip is tapped in the same frame as Save", async () => {
+  let finish: (value: unknown) => void = () => {};
+  mockRpc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  renderCookScreen();
+  await confirmCook();
+
+  fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  fireEvent.press(screen.getByRole("button", { name: "Skip, just me" }));
+
+  expect(screen.getByText("Who ate?")).toBeTruthy();
+  await act(async () => finish({ data: {}, error: null, status: 200 }));
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Who ate?")).toBeNull();
+});
+
 it("blames the connection when a save never reaches the server", async () => {
   mockRpc.mockResolvedValue({
     data: null,

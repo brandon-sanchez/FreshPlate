@@ -79,9 +79,9 @@ export class NoConnectionError extends Error {
  *
  * @throws {@link NoConnectionError} when no response came back. The list may
  * have been saved anyway.
- * @throws The Supabase error when the database refuses the list, for example
- * `42501` once the user has left the cook's household. The cook keeps its
- * earlier answer then.
+ * @throws The Supabase error when the server answers with an error. A refusal
+ * such as `42501`, once the user has left the cook's household, keeps the
+ * cook's earlier answer; a 5xx may have saved the list anyway.
  */
 export async function setCookEaters(cookEventId: string, eaters: CookEaters): Promise<void> {
   const { error, status } = await supabase.rpc("set_cook_eaters", {
