@@ -11,6 +11,7 @@ const mockApiFetch = jest.fn();
 const mockRouter = { back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 const mockSavedRows = jest.fn();
 const mockInsert = jest.fn();
+const mockRpc = jest.fn();
 
 function mockTable(table: string) {
   const rows = () =>
@@ -33,7 +34,10 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ stage: "checklist" }),
 }));
 jest.mock("@/lib/supabase", () => ({
-  supabase: { from: (table: string) => mockTable(table) },
+  supabase: {
+    from: (table: string) => mockTable(table),
+    rpc: (...args: unknown[]) => mockRpc(...args),
+  },
 }));
 jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: () => new Promise(() => undefined),
@@ -94,7 +98,7 @@ function savedRow() {
 
 function renderCookScreen() {
   mockApiFetch.mockImplementation(async (path: string) =>
-    path === "/api/cook/plan" ? { data: plan } : { data: {} },
+    path === "/api/cook/plan" ? { data: plan } : { data: { cook_event_id: "event-1" } },
   );
   const client = new QueryClient({
     // gcTime: 0 stops cache GC timers from keeping Jest alive after the run.
@@ -130,9 +134,15 @@ async function confirmCook() {
   await screen.findByText("Nice plate");
 }
 
+function skipWhoAte() {
+  fireEvent.press(screen.getByRole("button", { name: "Skip, just me" }));
+  expect(screen.queryByText("Who ate?")).toBeNull();
+}
+
 beforeEach(async () => {
   jest.clearAllMocks();
   mockSavedRows.mockReturnValue({ data: [], error: null });
+  mockRpc.mockResolvedValue({ data: {}, error: null });
   mockInsert.mockImplementation(() => {
     mockSavedRows.mockReturnValue({ data: [savedRow()], error: null });
     return { error: null };
@@ -149,6 +159,7 @@ it("shows the success screen after confirming, ends the cook and waits for a cho
   renderCookScreen();
 
   await confirmCook();
+  skipWhoAte();
 
   expect(screen.getByText("Your fridge is updated.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Save this recipe" })).toBeTruthy();
@@ -165,6 +176,7 @@ it("shows the success screen after confirming, ends the cook and waits for a cho
 it("saves the cooked recipe with its id, then returns to the inventory", async () => {
   renderCookScreen();
   await confirmCook();
+  skipWhoAte();
 
   await act(async () => {
     fireEvent.press(screen.getByRole("button", { name: "Save this recipe" }));
@@ -186,6 +198,7 @@ it("returns to the inventory by itself when the recipe was already saved", async
   mockSavedRows.mockReturnValue({ data: [savedRow()], error: null });
   renderCookScreen();
   await confirmCook();
+  skipWhoAte();
 
   expect(screen.getByText("Saved to your recipes")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save this recipe" })).toBeNull();
@@ -193,4 +206,80 @@ it("returns to the inventory by itself when the recipe was already saved", async
     timeout: AUTO_RETURN_WAIT_MS,
   });
   expect(mockInsert).not.toHaveBeenCalled();
+});
+
+it("asks who ate after confirming, and Skip keeps the default without a call", async () => {
+  renderCookScreen();
+  await confirmCook();
+
+  expect(screen.getByText("Who ate?")).toBeTruthy();
+  expect(screen.getByText("Counts toward your stats.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Myself, 1 serving" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Guests, 0 servings" })).toBeTruthy();
+
+  skipWhoAte();
+
+  expect(mockRpc).not.toHaveBeenCalled();
+});
+
+it("saves typed and stepped servings for the cook event", async () => {
+  renderCookScreen();
+  await confirmCook();
+
+  fireEvent.press(screen.getByRole("button", { name: "Myself, 1 serving" }));
+  fireEvent.changeText(screen.getByLabelText("Myself servings"), "0,75");
+  fireEvent(screen.getByLabelText("Myself servings"), "blur");
+  fireEvent.press(screen.getByRole("button", { name: "More servings for Guests" }));
+  fireEvent.press(screen.getByRole("button", { name: "More servings for Guests" }));
+  expect(screen.getByRole("button", { name: "Myself, 0.75 servings" })).toBeTruthy();
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  });
+
+  expect(mockRpc).toHaveBeenCalledWith("set_cook_eaters", {
+    p_cook_event_id: "event-1",
+    p_members: [{ user_id: "u1", servings: 0.75 }],
+    p_guest_servings: 1,
+  });
+  expect(screen.queryByText("Who ate?")).toBeNull();
+});
+
+it("keeps the sheet open with an error when saving who ate fails", async () => {
+  mockRpc.mockResolvedValue({ data: null, error: new Error("offline") });
+  renderCookScreen();
+  await confirmCook();
+
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  });
+
+  expect(await screen.findByText("Couldn't save. Check your connection and try again.")).toBeTruthy();
+  expect(screen.getByText("Who ate?")).toBeTruthy();
+});
+
+it("can't save when nobody ate", async () => {
+  renderCookScreen();
+  await confirmCook();
+
+  fireEvent.press(screen.getByRole("button", { name: "Fewer servings for Myself" }));
+  fireEvent.press(screen.getByRole("button", { name: "Fewer servings for Myself" }));
+
+  expect(screen.getByRole("button", { name: "Save" }).props.accessibilityState).toMatchObject({
+    disabled: true,
+  });
+});
+
+it("waits for the who-ate sheet before returning by itself", async () => {
+  mockSavedRows.mockReturnValue({ data: [savedRow()], error: null });
+  renderCookScreen();
+  await confirmCook();
+
+  await act(() => new Promise((resolve) => setTimeout(resolve, AUTO_RETURN_WAIT_MS)));
+  expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+
+  skipWhoAte();
+
+  await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(tabs)/inventory"), {
+    timeout: AUTO_RETURN_WAIT_MS,
+  });
 });
