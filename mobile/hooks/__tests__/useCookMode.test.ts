@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
-import { useKeepAwake } from "expo-keep-awake";
 import { useCookMode, useTimerRemaining } from "@/hooks/useCookMode";
 import { useActiveCookStore } from "@/stores/activeCook";
 import type { StepTimer } from "@/stores/cookSession";
@@ -10,7 +9,15 @@ jest.mock("expo-crypto", () => ({
   randomUUID: () => "11111111-1111-4111-8111-111111111111",
 }));
 jest.mock("@/lib/cook-timer-alert", () => ({ alertTimerEnded: jest.fn() }));
-jest.mock("expo-keep-awake", () => ({ useKeepAwake: jest.fn() }));
+const mockAwakeTags = new Set<string>();
+jest.mock("expo-keep-awake", () => ({
+  activateKeepAwakeAsync: async (tag: string) => {
+    mockAwakeTags.add(tag);
+  },
+  deactivateKeepAwake: async (tag: string) => {
+    mockAwakeTags.delete(tag);
+  },
+}));
 
 const recipe: RecipeSuggestion = {
   recipe_id: "r1",
@@ -29,6 +36,7 @@ const recipe: RecipeSuggestion = {
 };
 
 beforeEach(async () => {
+  mockAwakeTags.clear();
   await AsyncStorage.clear();
   useActiveCookStore.getState().leaveScope();
   await useActiveCookStore.getState().hydrate("u1", "h1");
@@ -39,9 +47,29 @@ afterEach(() => {
 });
 
 describe("useCookMode", () => {
-  it("keeps the screen awake while cook mode is open", () => {
-    renderHook(() => useCookMode());
-    expect(useKeepAwake).toHaveBeenCalled();
+  it("keeps the screen awake only while a cook is active", async () => {
+    const { unmount } = renderHook(() => useCookMode());
+    expect(mockAwakeTags.size).toBe(0);
+
+    await act(async () => {
+      await useActiveCookStore.getState().start("u1", "h1", recipe);
+    });
+    expect(mockAwakeTags.size).toBe(1);
+
+    await act(async () => {
+      await useActiveCookStore.getState().clear();
+    });
+    expect(mockAwakeTags.size).toBe(0);
+    unmount();
+  });
+
+  it("lets the screen sleep once cook mode closes", async () => {
+    await useActiveCookStore.getState().start("u1", "h1", recipe);
+    const { unmount } = renderHook(() => useCookMode());
+    expect(mockAwakeTags.size).toBe(1);
+
+    unmount();
+    expect(mockAwakeTags.size).toBe(0);
   });
 
   it("returns null with no active cook", () => {

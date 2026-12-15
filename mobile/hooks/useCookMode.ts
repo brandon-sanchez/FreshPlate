@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useReducer } from "react";
-import { useKeepAwake } from "expo-keep-awake";
+import { useEffect, useId, useMemo, useReducer } from "react";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { readCookSteps, type CookStep } from "@/lib/cook-steps";
 import { useActiveCookStore } from "@/stores/activeCook";
 import { useCookSessionStore, type StepTimer } from "@/stores/cookSession";
@@ -34,11 +34,17 @@ export type CookMode = {
  * Reads the recipe from `useActiveCookStore` and the step and timers from
  * `useCookSessionStore`, and rerenders when either changes. A timer keeps
  * running while the cook moves between steps. Keeps the screen awake while
- * mounted.
+ * mounted with an active cook.
  */
 export function useCookMode(): CookMode | null {
-  useKeepAwake();
   const recipe = useActiveCookStore((s) => s.activeCook?.recipe ?? null);
+  const keepAwakeTag = useId();
+  const cooking = recipe !== null;
+  useEffect(() => {
+    if (!cooking) return;
+    void activateKeepAwakeAsync(keepAwakeTag);
+    return () => void deactivateKeepAwake(keepAwakeTag);
+  }, [cooking, keepAwakeTag]);
   const stepIndex = useCookSessionStore((s) => s.stepIndex);
   const timers = useCookSessionStore((s) => s.timers);
   const steps = useMemo(() => (recipe ? readCookSteps(recipe) : []), [recipe]);
