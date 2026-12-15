@@ -20,6 +20,12 @@ import RecipePhoto from "@/components/recipe-photo";
 import RecipeSaveButton from "@/components/recipe-save-button";
 import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
+import ReadinessPill from "@/components/recipe-readiness-pill";
+import {
+  cookButton,
+  readinessByLine,
+  type CookAgainGate,
+} from "@/lib/cook-readiness";
 import { formatIngredientAmount, formatIngredientName } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
 
@@ -59,6 +65,11 @@ type RecipeViewProps = {
   onCook: (recipe: RecipeSuggestion) => void;
   /** Called by "Done cooking" when `cooking` is true. */
   onDoneCooking: () => void;
+  /**
+   * Gates "Cook this" on stock for a saved recipe and marks ingredients the
+   * kitchen doesn't fully cover. Omit for feed recipes, which aren't gated.
+   */
+  cookAgain?: CookAgainGate;
 };
 
 type RecipeDetailProps = Omit<RecipeViewProps, "recipe"> & {
@@ -107,8 +118,16 @@ export function RecipeView({
   cookPending,
   onCook,
   onDoneCooking,
+  cookAgain,
 }: RecipeViewProps) {
   const { colors, fonts } = useTheme();
+  const button = cooking
+    ? { label: "Done cooking", enabled: true, note: null }
+    : cookButton(cookAgain);
+  const byLine = cookAgain?.readiness
+    ? readinessByLine(cookAgain.readiness)
+    : null;
+  const disabled = cookPending || !button.enabled;
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const twoColumns = width >= 360 && fontScale < 1.6;
@@ -198,26 +217,28 @@ export function RecipeView({
                         size={28}
                         enabled
                       />
-                      <Text
-                        selectable
-                        style={{
-                          color: colors.text,
-                          fontFamily: fonts.body,
-                          fontSize: 14,
-                          lineHeight: 20,
-                          flex: 1,
-                        }}
-                      >
-                        <Text style={{ fontFamily: fonts.bodyStrong }}>
-                          {formatIngredientAmount(item)}
-                        </Text>{" "}
-                        {formatIngredientName(item)}
-                        {isKitchenBasic(item) ? (
-                          <Text style={{ color: colors.textSubtle }}>
-                            {" · kitchen basic"}
-                          </Text>
-                        ) : null}
-                      </Text>
+                      <View style={styles.ingredientText}>
+                        <Text
+                          selectable
+                          style={{
+                            color: colors.text,
+                            fontFamily: fonts.body,
+                            fontSize: 14,
+                            lineHeight: 20,
+                          }}
+                        >
+                          <Text style={{ fontFamily: fonts.bodyStrong }}>
+                            {formatIngredientAmount(item)}
+                          </Text>{" "}
+                          {formatIngredientName(item)}
+                          {isKitchenBasic(item) ? (
+                            <Text style={{ color: colors.textSubtle }}>
+                              {" · kitchen basic"}
+                            </Text>
+                          ) : null}
+                        </Text>
+                        <ReadinessPill food={byLine?.get(itemIndex)} />
+                      </View>
                     </View>
                   );
                 })}
@@ -273,17 +294,28 @@ export function RecipeView({
           },
         ]}
       >
+        {button.note ? (
+          <Text
+            testID="recipe-cook-note"
+            style={[
+              styles.cookNote,
+              { color: colors.textMuted, fontFamily: fonts.body },
+            ]}
+          >
+            {button.note}
+          </Text>
+        ) : null}
         <RecipePressable
-          disabled={cookPending}
+          disabled={disabled}
           onPress={() => (cooking ? onDoneCooking() : onCook(recipe))}
           accessibilityRole="button"
-          accessibilityState={{ disabled: cookPending }}
+          accessibilityState={{ disabled }}
           testID="recipe-cook-action"
           style={[
             styles.cookButton,
             {
               backgroundColor: colors.accent,
-              opacity: cookPending ? 0.6 : 1,
+              opacity: disabled ? 0.6 : 1,
             },
           ]}
         >
@@ -299,7 +331,7 @@ export function RecipeView({
               fontSize: 16,
             }}
           >
-            {cooking ? "Done cooking" : "Cook this"}
+            {button.label}
           </Text>
         </RecipePressable>
       </View>
@@ -343,6 +375,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   ingredientColumn: { flex: 1, minWidth: 0 },
+  ingredientText: { flex: 1, gap: 4 },
+  cookNote: { fontSize: 13, textAlign: "center", marginBottom: 10 },
   footer: {
     position: "absolute",
     left: 0,
