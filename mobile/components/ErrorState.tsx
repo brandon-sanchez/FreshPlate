@@ -1,29 +1,35 @@
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
 
 type ErrorStateProps = {
   title?: string;
   message?: string;
+  /** Shows a Try again button that calls this. */
   onRetry?: () => void;
 };
 
+/**
+ * Renders the app's one full-area error: a red "Error" label, a display-face
+ * title, a muted message and an optional Try again button. Fills and centers
+ * in its parent.
+ */
 function ErrorState({
   title = "Something went wrong",
   message = "We couldn't load this right now. Check your connection and try again.",
   onRetry,
 }: ErrorStateProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, fontSize, lineHeight, radius, spacing } = useTheme();
 
   return (
     <View
+      accessibilityRole="alert"
       style={{
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
         paddingVertical: 48,
-        paddingHorizontal: 32,
-        gap: 8,
+        paddingHorizontal: spacing.xxxl,
+        gap: spacing.sm,
       }}
     >
       <Text
@@ -33,12 +39,13 @@ function ErrorState({
           fontSize: fontSize.caption,
           letterSpacing: 0.7,
           textTransform: "uppercase",
-          marginBottom: 4,
+          marginBottom: spacing.xs,
         }}
       >
         Error
       </Text>
       <Text
+        accessibilityRole="header"
         style={{
           color: colors.text,
           fontFamily: fonts.display,
@@ -55,7 +62,7 @@ function ErrorState({
           fontFamily: fonts.body,
           fontSize: fontSize.label,
           textAlign: "center",
-          lineHeight: 19,
+          lineHeight: lineHeight.label,
         }}
       >
         {message}
@@ -63,15 +70,18 @@ function ErrorState({
       {onRetry ? (
         <Pressable
           onPress={onRetry}
-          style={{
+          accessibilityRole="button"
+          hitSlop={4}
+          style={({ pressed }) => ({
             marginTop: 14,
-            paddingHorizontal: 18,
             paddingVertical: 10,
+            paddingHorizontal: spacing.cardPad,
             borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
-          }}
+            opacity: pressed ? 0.85 : 1,
+          })}
         >
           <Text
             style={{

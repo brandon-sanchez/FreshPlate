@@ -1,18 +1,49 @@
 import { Pressable, Text, View } from "react-native";
 import { ReactNode } from "react";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
+
+const ICON_CIRCLE = 56;
 
 type EmptyStateProps = {
+  /** Drawn above the title as given; wrap a glyph in {@link EmptyStateIcon} for the standard circle. */
   icon?: ReactNode;
   title: string;
   message?: string;
+  /** Label of the optional call to action; shown only with `onCtaPress`. */
   ctaLabel?: string;
   onCtaPress?: () => void;
 };
 
+/**
+ * Draws an empty-state glyph inside the 56 pt `accentSoft` circle from `DESIGN.md`.
+ *
+ * @param children - A 24 pt glyph in the `accent` color.
+ */
+export function EmptyStateIcon({ children }: { children: ReactNode }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View
+      style={{
+        width: ICON_CIRCLE,
+        height: ICON_CIRCLE,
+        borderRadius: radius.pill,
+        backgroundColor: colors.accentSoft,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Renders the app's one empty state, per `DESIGN.md`: an icon, a display-face
+ * title, a muted message and an optional accent button. Fills and centers in
+ * its parent.
+ */
 function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStateProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, fontSize, lineHeight, radius, spacing } = useTheme();
 
   return (
     <View
@@ -21,12 +52,13 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
         alignItems: "center",
         justifyContent: "center",
         paddingVertical: 48,
-        paddingHorizontal: 32,
+        paddingHorizontal: spacing.xxxl,
         gap: 10,
       }}
     >
-      {icon ? <View style={{ marginBottom: 4 }}>{icon}</View> : null}
+      {icon ? <View style={{ marginBottom: spacing.xs }}>{icon}</View> : null}
       <Text
+        accessibilityRole="header"
         style={{
           color: colors.text,
           fontFamily: fonts.display,
@@ -44,7 +76,7 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
             fontFamily: fonts.body,
             fontSize: fontSize.label,
             textAlign: "center",
-            lineHeight: 19,
+            lineHeight: lineHeight.label,
           }}
         >
           {message}
@@ -53,13 +85,16 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
       {ctaLabel && onCtaPress ? (
         <Pressable
           onPress={onCtaPress}
-          style={{
-            marginTop: 12,
-            backgroundColor: colors.accent,
-            paddingHorizontal: 18,
+          accessibilityRole="button"
+          hitSlop={4}
+          style={({ pressed }) => ({
+            marginTop: spacing.md,
             paddingVertical: 10,
+            backgroundColor: colors.accent,
+            paddingHorizontal: spacing.cardPad,
             borderRadius: radius.pill,
-          }}
+            opacity: pressed ? 0.85 : 1,
+          })}
         >
           <Text
             style={{

@@ -4,7 +4,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
-import EmptyState from "@/components/EmptyState";
+import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import ItemForm, { ItemFormDefaults } from "@/components/ItemForm";
 import LoadingState from "@/components/LoadingState";
@@ -116,22 +116,13 @@ export default function ScanReviewScreen() {
           >
             <EmptyState
               icon={
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.accentSoft,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
+                <EmptyStateIcon>
                   <FontAwesome
                     name="exclamation"
                     size={22}
                     color={colors.accent}
                   />
-                </View>
+                </EmptyStateIcon>
               }
               title="No barcode"
               message="We didn't get a barcode to look up. Try scanning again."
@@ -173,22 +164,13 @@ export default function ScanReviewScreen() {
           >
             <EmptyState
               icon={
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.accentSoft,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
+                <EmptyStateIcon>
                   <FontAwesome
                     name="question"
                     size={22}
                     color={colors.accent}
                   />
-                </View>
+                </EmptyStateIcon>
               }
               title="Product not found"
               message="Open Food Facts doesn't have this barcode yet. You can still add it manually."
