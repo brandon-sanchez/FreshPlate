@@ -1,6 +1,7 @@
 import { View, Text } from "react-native";
 import { ReactNode } from "react";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize } from "@/constants/theme";
 
 type FieldProps = {
   label: string;
@@ -20,7 +21,7 @@ function Field({ label, hint, error, children }: FieldProps) {
       <Text
         style={{
           fontFamily: fonts.bodyStrong,
-          fontSize: 12,
+          fontSize: fontSize.caption,
           fontWeight: "600",
           color: colors.textMuted,
           textTransform: "uppercase",
@@ -32,7 +33,7 @@ function Field({ label, hint, error, children }: FieldProps) {
       </Text>
       {children}
       {message ? (
-        <Text style={{ fontSize: 11.5, color: messageColor, marginTop: 6 }}>
+        <Text style={{ fontSize: fontSize.caption, color: messageColor, marginTop: 6 }}>
           {message}
         </Text>
       ) : null}

@@ -5,6 +5,7 @@ import UrgencyBar from "@/components/UrgencyBar";
 import type { DrawnLot } from "@/lib/foodRows";
 import { formatAmount, type SubUnit } from "@/lib/amount";
 import { expiryLabel } from "@/lib/expiry";
+import { fontSize, radius } from "@/constants/theme";
 
 // Border plus padding, so the content stays put when the border thickens.
 const CARD_INSET = 15;
@@ -56,7 +57,7 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
       accessibilityLabel={label.join(", ")}
       accessibilityState={selectable ? { checked: selected } : undefined}
       style={({ pressed }) => ({
-        borderRadius: 14,
+        borderRadius: radius.md,
         borderWidth,
         borderColor: selected ? colors.accent : colors.border,
         padding: CARD_INSET - borderWidth,
@@ -76,7 +77,7 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
           style={{
             flex: 1,
             fontFamily: fonts.bodyStrong,
-            fontSize: 15,
+            fontSize: fontSize.body,
             color: colors.text,
             letterSpacing: -0.2,
           }}
@@ -88,17 +89,17 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
         ) : null}
         {expired ? <Pill label="Expired" color={colors.crit} border={colors.crit} /> : null}
       </View>
-      <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+      <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted }}>
         {meta.join(" · ")}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <UrgencyBar daysUntilExpiration={days} width={92} />
-        <Text style={{ fontFamily: fonts.body, fontSize: 12, color: expiryColor }}>{expiry}</Text>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: expiryColor }}>{expiry}</Text>
       </View>
       {lot.notes ? (
         <Text
           numberOfLines={1}
-          style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textSubtle }}
+          style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textSubtle }}
         >
           {lot.notes}
         </Text>
@@ -114,7 +115,7 @@ function Checkbox({ checked }: { checked: boolean }) {
       style={{
         width: 22,
         height: 22,
-        borderRadius: 6,
+        borderRadius: radius.sm,
         borderWidth: checked ? 0 : 1.5,
         borderColor: colors.textSubtle,
         backgroundColor: checked ? colors.accent : colors.surface,
@@ -144,13 +145,13 @@ function Pill({
       style={{
         paddingHorizontal: 10,
         paddingVertical: 4,
-        borderRadius: 100,
+        borderRadius: radius.pill,
         borderWidth: 1,
         borderColor: border,
         backgroundColor: background,
       }}
     >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: 11.5, color, letterSpacing: -0.1 }}>
+      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption, color, letterSpacing: -0.1 }}>
         {label}
       </Text>
     </View>

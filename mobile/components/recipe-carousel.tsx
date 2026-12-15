@@ -21,6 +21,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { RecipePressable } from "@/components/recipe-motion";
 import RecipeSweepExit from "@/components/recipe-sweep-exit";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 /** One slot in {@link RecipeCarousel}. */
 export type RecipeCarouselItem = {
@@ -215,7 +216,7 @@ export default function RecipeCarousel({
           style={{
             color: colors.textMuted,
             fontFamily: fonts.body,
-            fontSize: 12,
+            fontSize: fontSize.caption,
           }}
         >
           {items[activeIndex]?.kind === "recipe"
@@ -337,7 +338,7 @@ function CarouselSlot({
                 bottom: 0,
                 left: 24,
                 right: 24,
-                borderRadius: 24,
+                borderRadius: radius.xl,
                 backgroundColor: dimColor,
               },
               dimStyle,

@@ -22,6 +22,7 @@ import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
 import { formatIngredientAmount, formatIngredientName } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 // Height of the hero photo below the status bar, in points.
 const HERO_HEIGHT = 240;
@@ -203,7 +204,7 @@ export function RecipeView({
                         style={{
                           color: colors.text,
                           fontFamily: fonts.body,
-                          fontSize: 14,
+                          fontSize: fontSize.callout,
                           lineHeight: 20,
                           flex: 1,
                         }}
@@ -296,7 +297,7 @@ export function RecipeView({
             style={{
               color: colors.accentInk,
               fontFamily: fonts.bodyStrong,
-              fontSize: 16,
+              fontSize: fontSize.body,
             }}
           >
             {cooking ? "Done cooking" : "Cook this"}
@@ -315,23 +316,23 @@ const styles = StyleSheet.create({
     position: "absolute",
     minWidth: 44,
     minHeight: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.92)",
   },
   content: { padding: 20 },
-  title: { fontSize: 26, lineHeight: 32 },
+  title: { fontSize: fontSize.largeTitle, lineHeight: lineHeight.largeTitle },
   stats: { marginTop: 16 },
   heading: {
-    fontSize: 13,
+    fontSize: fontSize.label,
     textTransform: "uppercase",
     marginTop: 24,
     marginBottom: 10,
   },
   ingredientBox: {
     padding: 10,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
     flexWrap: "wrap",
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
   },
   cookButton: {
     minHeight: COOK_BUTTON_HEIGHT,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

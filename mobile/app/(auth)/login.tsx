@@ -22,6 +22,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from "@/stores/auth";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, radius } from "@/constants/theme";
 
 function getSignInErrorMessage(error: unknown): string {
   if (error instanceof Error) {
@@ -231,7 +232,7 @@ function FeatureTile({
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 14,
+        borderRadius: radius.md,
         paddingVertical: 14,
         alignItems: "center",
         gap: 6,
@@ -241,7 +242,7 @@ function FeatureTile({
       <Text
         style={{
           fontFamily: fonts.bodyStrong,
-          fontSize: 12.5,
+          fontSize: fontSize.caption,
           color: colors.text,
           letterSpacing: -0.1,
         }}
@@ -251,7 +252,7 @@ function FeatureTile({
       <Text
         style={{
           fontFamily: fonts.body,
-          fontSize: 10.5,
+          fontSize: fontSize.caption,
           color: colors.textMuted,
         }}
       >
@@ -275,18 +276,18 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 80,
     height: 80,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 18,
   },
   title: {
-    fontSize: 36,
+    fontSize: fontSize.display,
     letterSpacing: -0.7,
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: fontSize.body,
     letterSpacing: 0.1,
   },
   featureGrid: {
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
   },
   button: {
     height: 52,
-    borderRadius: 12,
+    borderRadius: radius.md,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
@@ -319,14 +320,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   googleButtonText: {
-    fontSize: 16,
+    fontSize: fontSize.body,
     fontWeight: "600",
   },
   appleButton: {
     height: 52,
   },
   privacyNote: {
-    fontSize: 13,
+    fontSize: fontSize.label,
     textAlign: "center",
     marginTop: 20,
   },

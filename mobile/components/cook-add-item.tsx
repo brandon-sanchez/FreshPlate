@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
-import { card } from "@/constants/theme";
+import { card, fontSize } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { formatAmount } from "@/lib/amount";
 import { matchAddable, type AddableFood } from "@/lib/cook-checklist";
@@ -84,7 +84,7 @@ export default function CookAddItem({
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 14, paddingVertical: 4 },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
-  input: { flex: 1, fontSize: 14, paddingVertical: 10 },
+  input: { flex: 1, fontSize: fontSize.callout, paddingVertical: 10 },
   match: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  matchName: { flex: 1, fontSize: 14 },
-  matchStock: { fontSize: 12 },
+  matchName: { flex: 1, fontSize: fontSize.callout },
+  matchStock: { fontSize: fontSize.caption },
 });

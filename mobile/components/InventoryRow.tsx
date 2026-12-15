@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
-import { getUrgency } from "@/constants/theme";
+import { fontSize, getUrgency } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import UrgencyBar from "@/components/UrgencyBar";
 import FoodPhoto, { FOOD_PHOTO_RADIUS_RATIO } from "@/components/food-photo";
@@ -143,7 +143,7 @@ function InventoryRow({
               numberOfLines={1}
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 15,
+                fontSize: fontSize.body,
                 color: colors.text,
                 letterSpacing: -0.2,
               }}
@@ -154,7 +154,7 @@ function InventoryRow({
               numberOfLines={1}
               style={{
                 fontFamily: fonts.body,
-                fontSize: 12.5,
+                fontSize: fontSize.caption,
                 color: colors.textMuted,
                 letterSpacing: -0.05,
               }}
@@ -168,7 +168,7 @@ function InventoryRow({
             <Text
               style={{
                 fontFamily: fonts.bodyStrong,
-                fontSize: 11,
+                fontSize: fontSize.caption,
                 color: labelColor,
                 letterSpacing: 0.4,
                 textTransform: "uppercase",

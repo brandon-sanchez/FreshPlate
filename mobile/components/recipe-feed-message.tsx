@@ -6,6 +6,7 @@ import BlockButton from "@/components/block-button";
 import { motionDuration } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 
 type RecipeFeedMessageProps = {
@@ -98,17 +99,17 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
   },
   title: {
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: fontSize.title,
+    lineHeight: lineHeight.title,
     letterSpacing: -0.3,
     textAlign: "center",
   },
-  message: { fontSize: 14, lineHeight: 21, textAlign: "center" },
+  message: { fontSize: fontSize.callout, lineHeight: 21, textAlign: "center" },
   actions: { alignSelf: "stretch", gap: 12 },
 });

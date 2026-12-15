@@ -10,6 +10,7 @@ import Animated, {
 import { useTheme } from "@/hooks/useTheme";
 import type { FoodSection } from "@/lib/foodRows";
 import { TAB_SPRING } from "@/lib/motion";
+import { fontSize } from "@/constants/theme";
 
 type InventorySectionHeaderProps = {
   /** The section, with all of its rows even while it is closed. */
@@ -90,7 +91,7 @@ function InventorySectionHeader({
         <Text
           style={{
             fontFamily: fonts.bodyStrong,
-            fontSize: 12,
+            fontSize: fontSize.caption,
             color: labelColor,
             textTransform: "uppercase",
             letterSpacing: 1,
@@ -101,7 +102,7 @@ function InventorySectionHeader({
         <Text
           style={{
             fontFamily: fonts.body,
-            fontSize: 11,
+            fontSize: fontSize.caption,
             color: colors.textSubtle,
             fontVariant: ["tabular-nums"],
           }}
@@ -120,7 +121,7 @@ function InventorySectionHeader({
           <Text
             style={{
               fontFamily: fonts.bodyStrong,
-              fontSize: 12,
+              fontSize: fontSize.caption,
               color: colors.accent,
             }}
           >

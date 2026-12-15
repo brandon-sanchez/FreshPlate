@@ -1,5 +1,6 @@
 import { ActivityIndicator, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
+import { fontSize } from "@/constants/theme";
 
 type LoadingStateProps = {
   label?: string;
@@ -26,7 +27,7 @@ function LoadingState({ label }: LoadingStateProps) {
           style={{
             color: colors.textMuted,
             fontFamily: fonts.body,
-            fontSize: 13,
+            fontSize: fontSize.label,
           }}
         >
           {label}
