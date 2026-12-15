@@ -193,6 +193,21 @@ it("shows the foods to use within two days sideways, soonest first, above the ex
   expect(screen.getByText("Review all 2")).toBeTruthy();
 });
 
+it("shows a food's good batch to use soon and leaves its expired batch to the expired list", async () => {
+  renderHome();
+  await settleAll({
+    data: [
+      { ...lotRow("milk-old", "milk", "Milk", -2, "freezer"), quantity: 200 },
+      { ...lotRow("milk-new", "milk", "Milk", 1, "fridge"), quantity: 300 },
+    ],
+    error: null,
+  });
+
+  const tile = await screen.findByTestId("use-soon-milk");
+  expect(tile.props.accessibilityLabel).toBe("Milk, 300 g · Fridge, expires in 1 day");
+  expect(screen.getByLabelText(/^Milk, .*, 1 expired$/)).toBeTruthy();
+});
+
 it("hides a row the user switched off", async () => {
   renderHome();
   await settleAll(

@@ -141,6 +141,18 @@ describe("stackLots", () => {
     expect(row.locations).toEqual(["fridge", "freezer", "pantry"]);
   });
 
+  it("lists only the places of the counted batches as counted locations", () => {
+    const [fresh] = stackLots([
+      milk("old", -2, { storage_location: "freezer" }),
+      milk("new", 5),
+    ]);
+    const [allExpired] = stackLots([milk("old", -2, { storage_location: "freezer" })]);
+
+    expect(fresh.locations).toEqual(["fridge", "freezer"]);
+    expect(fresh.countedLocations).toEqual(["fridge"]);
+    expect(allExpired.countedLocations).toEqual(["freezer"]);
+  });
+
   it("sorts rows by urgency, undated last, then by name", () => {
     const rows = stackLots([
       lot({ id: "1", food_id: "rice", name: "Rice" }),
