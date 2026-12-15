@@ -111,7 +111,7 @@ export default function ProfileScreen() {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
-      <ScreenHeader title="Profile" style={{ paddingHorizontal: 20, marginBottom: 18 }} />
+      <ScreenHeader title="Profile" style={{ paddingHorizontal: spacing.lg, marginBottom: 18 }} />
 
       <Card
         style={{
