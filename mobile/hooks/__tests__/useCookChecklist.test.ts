@@ -162,7 +162,7 @@ it("gives each line its food's smaller unit", async () => {
 });
 
 it("deducts the confirmed amounts, refreshes the inventory and ends the cook", async () => {
-  respond([planWith(6)], () => ({ data: {} }));
+  respond([planWith(6)], () => ({ data: { cook_event_id: "event-1" } }));
   const { result, invalidate, onConfirmed } = await setup();
 
   act(() => result.current.setAmount("eggs", 2));
@@ -175,7 +175,7 @@ it("deducts the confirmed amounts, refreshes the inventory and ends the cook", a
     deductions: [{ inventory_item_id: "eggs", confirmed_amount: 2, expected_amount: 2 }],
   });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["inventory"] });
-  expect(onConfirmed).toHaveBeenCalledWith(recipe);
+  expect(onConfirmed).toHaveBeenCalledWith(recipe, "event-1");
   expect(Toast.show).not.toHaveBeenCalled();
   expect(useActiveCookStore.getState().activeCook).toBeNull();
 });
@@ -188,7 +188,7 @@ it("ends the cook when an earlier attempt already confirmed it", async () => {
 
   await act(() => result.current.confirm());
 
-  expect(onConfirmed).toHaveBeenCalledWith(recipe);
+  expect(onConfirmed).toHaveBeenCalledWith(recipe, null);
   expect(useActiveCookStore.getState().activeCook).toBeNull();
 });
 

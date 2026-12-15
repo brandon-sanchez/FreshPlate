@@ -1,5 +1,8 @@
 import { apiFetch } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import type { CookEaters } from "@/lib/who-ate";
 import type {
+  ConfirmedCook,
   CookConfirmationRequest,
   CookPlan,
   CookPlanRequest,
@@ -27,14 +30,33 @@ export async function fetchCookPlan(body: CookPlanRequest): Promise<CookPlan> {
  * calling `POST /api/cook/confirm` with the session JWT. Repeating a call
  * with the same operation id and body deducts once.
  *
+ * @returns The recorded cook event's id.
+ *
  * @throws {@link ApiError} with status 409 and code `STOCK_CHANGED` when a
  * food has less stock than the checklist expected. Nothing was deducted then.
  * Status 409 `COOK_REJECTED` means the database refused the cook for another
  * reason, and 503 `COOK_UNAVAILABLE` means the backend can't reach it.
  */
-export async function confirmCook(body: CookConfirmationRequest): Promise<void> {
-  await apiFetch("/api/cook/confirm", {
+export async function confirmCook(body: CookConfirmationRequest): Promise<ConfirmedCook> {
+  const response = await apiFetch<{ data: ConfirmedCook }>("/api/cook/confirm", {
     method: "POST",
     body: JSON.stringify(body),
   });
+  return response.data;
+}
+
+/**
+ * Replaces who ate a cook through the `set_cook_eaters` RPC. Repeating a
+ * call stores the same list.
+ *
+ * @throws The Supabase error when the database refuses the list or can't be
+ * reached. The cook keeps its earlier answer then.
+ */
+export async function setCookEaters(cookEventId: string, eaters: CookEaters): Promise<void> {
+  const { error } = await supabase.rpc("set_cook_eaters", {
+    p_cook_event_id: cookEventId,
+    p_members: eaters.members,
+    p_guest_servings: eaters.guest_servings,
+  });
+  if (error) throw error;
 }

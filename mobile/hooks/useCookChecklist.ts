@@ -32,18 +32,20 @@ const COOK_ALREADY_CONFIRMED = "COOK_ALREADY_CONFIRMED";
  * smaller units through {@link useFoodSubUnits}. Keeps the person's amounts
  * locally. `confirm` sends them to `POST /api/cook/confirm`. On
  * success, or when the cook was already confirmed, it invalidates
- * `['inventory']`, passes the cooked recipe to `onConfirmed` and clears the
- * active cook. On `STOCK_CHANGED` it refetches both queries, marks the lines
- * whose stock fell, and keeps the cook. Any other failure shows an error
- * toast and keeps the cook.
+ * `['inventory']`, passes the cooked recipe and its cook event to
+ * `onConfirmed` and clears the active cook. On `STOCK_CHANGED` it refetches
+ * both queries, marks the lines whose stock fell, and keeps the cook. Any
+ * other failure shows an error toast and keeps the cook.
  *
  * @param onConfirmed - Receives the cooked recipe before the active cook is
- *   cleared, so the caller can keep showing it.
+ *   cleared, so the caller can keep showing it, and the recorded cook event's
+ *   id. The id is `null` when the server answered that the cook was already
+ *   confirmed, because that answer carries no id.
  */
 export function useCookChecklist({
   onConfirmed,
 }: {
-  onConfirmed: (recipe: RecipeSuggestion) => void;
+  onConfirmed: (recipe: RecipeSuggestion, cookEventId: string | null) => void;
 }) {
   const queryClient = useQueryClient();
   const cook = useActiveCookStore((s) => s.activeCook);
@@ -99,10 +101,10 @@ export function useCookChecklist({
     return true;
   };
 
-  const finish = async (recipe: RecipeSuggestion) => {
+  const finish = async (recipe: RecipeSuggestion, cookEventId: string | null) => {
     setStockChanged(false);
     void queryClient.invalidateQueries({ queryKey: ["inventory"] });
-    onConfirmed(recipe);
+    onConfirmed(recipe, cookEventId);
     // The kitchen is already updated, so a failed clear only leaves the cook
     // showing until the next confirm, which the server answers as already
     // confirmed.
@@ -116,12 +118,12 @@ export function useCookChecklist({
     if (!cook) return;
     setConfirming(true);
     try {
-      await confirmCook(confirmationBody(cook, lines));
-      await finish(cook.recipe);
+      const confirmed = await confirmCook(confirmationBody(cook, lines));
+      await finish(cook.recipe, confirmed.cook_event_id);
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
       if (code === COOK_ALREADY_CONFIRMED) {
-        await finish(cook.recipe);
+        await finish(cook.recipe, null);
       } else if (code === STOCK_CHANGED && (await reload())) {
         setStockChanged(true);
       } else {
