@@ -42,7 +42,8 @@ export function useCookMode(): CookMode | null {
   const cooking = recipe !== null;
   useEffect(() => {
     if (!cooking) return;
-    void activateKeepAwakeAsync(keepAwakeTag);
+    // Android rejects while no activity is in front, and the screen sleeps as usual.
+    activateKeepAwakeAsync(keepAwakeTag).catch(() => {});
     return () => void deactivateKeepAwake(keepAwakeTag);
   }, [cooking, keepAwakeTag]);
   const stepIndex = useCookSessionStore((s) => s.stepIndex);
