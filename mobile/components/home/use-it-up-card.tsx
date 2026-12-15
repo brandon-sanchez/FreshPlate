@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import FoodPhoto from "@/components/food-photo";
 import { HomeRail } from "@/components/home/home-row";
 import type { HomeData } from "@/components/home/home-data";
-import { foodSummary } from "@/components/home/food-summary";
+import { dueSoonSummary } from "@/components/home/food-summary";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, getUrgency, radius } from "@/constants/theme";
@@ -32,7 +32,7 @@ export default function UseItUpCard({ data }: UseItUpCardProps) {
         <FoodTile
           key={food.key}
           food={food}
-          summary={foodSummary(food, subUnits[food.foodId] ?? null)}
+          summary={dueSoonSummary(food, subUnits[food.foodId] ?? null)}
         />
       ))}
     </HomeRail>

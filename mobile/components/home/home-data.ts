@@ -1,10 +1,8 @@
 import { useMemo } from "react";
 import type { QueryStatus } from "@tanstack/react-query";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
+import { isDueSoon } from "@/lib/expiry";
 import { stackLots, type FoodRow } from "@/lib/foodRows";
-
-/** How many days ahead a food counts as one to use soon. */
-export const USE_SOON_DAYS = 2;
 
 /**
  * Everything Home's cards read, loaded once per screen. Every field comes from
@@ -18,9 +16,8 @@ export type HomeData = {
     /** The foods with at least one expired lot. */
     expired: FoodRow[];
     /**
-     * The foods whose soonest unexpired lot expires today or within
-     * {@link USE_SOON_DAYS} days, soonest first. A food can appear in both this
-     * list and `expired`.
+     * The foods with a lot that {@link isDueSoon}, soonest first. A food can
+     * appear in both this list and `expired`.
      */
     useSoon: FoodRow[];
     refetch: () => void;
@@ -40,13 +37,9 @@ export function useHomeData(): HomeData {
         status,
         foods,
         expired: foods.filter((food) => food.expiredLots > 0),
-        useSoon: foods.filter(isUseSoon),
+        useSoon: foods.filter((food) => isDueSoon(food.days)),
         refetch: () => void refetch(),
       },
     };
   }, [data, status, refetch]);
-}
-
-function isUseSoon(food: FoodRow): boolean {
-  return food.days !== null && food.days >= 0 && food.days <= USE_SOON_DAYS;
 }

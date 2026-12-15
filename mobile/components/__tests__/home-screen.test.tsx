@@ -208,6 +208,20 @@ it("shows a food's good batch to use soon and leaves its expired batch to the ex
   expect(screen.getByLabelText("Milk, 200 g · Freezer, 1 expired")).toBeTruthy();
 });
 
+it("shows only the batches due soon on a food's use-soon tile", async () => {
+  renderHome();
+  await settleAll({
+    data: [
+      { ...lotRow("milk-soon", "milk", "Milk", 1, "fridge"), quantity: 300 },
+      { ...lotRow("milk-later", "milk", "Milk", 10, "pantry"), quantity: 400 },
+    ],
+    error: null,
+  });
+
+  const tile = await screen.findByTestId("use-soon-milk");
+  expect(tile.props.accessibilityLabel).toBe("Milk, 300 g · Fridge, expires in 1 day");
+});
+
 it("hides a row the user switched off", async () => {
   renderHome();
   await settleAll(

@@ -15,6 +15,18 @@ export function daysUntilExpiration(expirationDate: string | null): number | nul
   return Math.round(diffMs / 86400000);
 }
 
+/** How many days ahead a lot counts as one to use soon. */
+export const USE_SOON_DAYS = 2;
+
+/**
+ * Returns whether a day count from {@link daysUntilExpiration} falls within
+ * today through {@link USE_SOON_DAYS} days. `null` (no expiration date) is
+ * never due soon.
+ */
+export function isDueSoon(days: number | null): boolean {
+  return days !== null && days >= 0 && days <= USE_SOON_DAYS;
+}
+
 /**
  * Returns the local calendar date `days` from today as `YYYY-MM-DD`. Local
  * rather than UTC, so an evening edit in a negative-UTC zone does not land on

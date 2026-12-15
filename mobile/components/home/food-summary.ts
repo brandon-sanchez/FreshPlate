@@ -1,15 +1,17 @@
 import type { InventoryItem } from "@/hooks/useInventoryItems";
 import { expiredLots, locationsOf, type FoodRow } from "@/lib/foodRows";
+import { daysUntilExpiration, isDueSoon } from "@/lib/expiry";
 import { formatAmount, type SubUnit } from "@/lib/amount";
 
 /**
- * Returns the amount of a food's {@link FoodRow.countedLots} and where they
- * are kept, such as "300 g · Fridge".
+ * Returns the amount and places of a food's lots that are {@link isDueSoon},
+ * such as "300 g · Fridge".
  *
  * @param subUnit - The food's count unit from `useFoodSubUnits`, or `null`.
  */
-export function foodSummary(food: FoodRow, subUnit: SubUnit | null): string {
-  return lotsSummary(food.countedLots, food.unit, subUnit);
+export function dueSoonSummary(food: FoodRow, subUnit: SubUnit | null): string {
+  const due = food.lots.filter((lot) => isDueSoon(daysUntilExpiration(lot.expiration_date)));
+  return lotsSummary(due, food.unit, subUnit);
 }
 
 /**
