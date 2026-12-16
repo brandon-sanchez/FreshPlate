@@ -38,8 +38,11 @@ async function deviceKeys() {
 
 describe("useDeleteAccount", () => {
   beforeEach(async () => {
-    // gcTime: 0 stops cache GC timers from keeping the Jest worker alive.
-    client = new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: 0 } } });
+    // TanStack Query schedules no garbage-collection timer for an infinite
+    // gcTime; a finite one would keep the Jest process alive after the run.
+    client = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: 0 } },
+    });
     client.setQueryData(["inventory", "h1"], [{ id: "lot-1" }]);
     jest.clearAllMocks();
     await AsyncStorage.clear();
