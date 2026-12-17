@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { Platform } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -192,7 +193,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (settled) return;
         settled = true;
         subscription.remove();
-        WebBrowser.dismissAuthSession();
+        // Android has no auth session to dismiss, and expo-web-browser throws there.
+        if (Platform.OS !== "android") WebBrowser.dismissAuthSession();
         resolve(url);
       };
 

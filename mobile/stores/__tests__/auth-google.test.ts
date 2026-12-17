@@ -1,5 +1,6 @@
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
+import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/auth";
 
@@ -25,6 +26,10 @@ jest.mock("@/lib/supabase", () => ({
 const linking = jest.mocked(Linking);
 const browser = jest.mocked(WebBrowser);
 const auth = jest.mocked(supabase.auth);
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -75,6 +80,25 @@ it("finishes from a deep link to the callback URL", async () => {
   await signIn;
 
   expect(auth.setSession).toHaveBeenCalledTimes(1);
+  expect(auth.setSession).toHaveBeenCalledWith({
+    access_token: "a",
+    refresh_token: "r",
+  });
+});
+
+it("finishes on Android, where there is no auth session to dismiss", async () => {
+  jest.replaceProperty(Platform, "OS", "android");
+  browser.dismissAuthSession.mockImplementation(() => {
+    throw new Error("WebBrowser.dismissBrowser is not available");
+  });
+  browser.openAuthSessionAsync.mockResolvedValue({
+    type: "success",
+    url: `${EXPO_GO_CALLBACK}#access_token=a&refresh_token=r`,
+  });
+
+  await useAuthStore.getState().signInWithGoogle();
+
+  expect(browser.dismissAuthSession).not.toHaveBeenCalled();
   expect(auth.setSession).toHaveBeenCalledWith({
     access_token: "a",
     refresh_token: "r",
