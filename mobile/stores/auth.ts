@@ -3,6 +3,7 @@ import { Session, User } from "@supabase/supabase-js";
 import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
+import { authCallbackUrl, isAuthCallback } from "@/lib/authCallback";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -172,8 +173,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   // Google OAuth Flow
   signInWithGoogle: async () => {
-    // Supabase only redirects to URLs on its Auth → URL Configuration allow-list.
-    const callbackUrl = Linking.createURL("auth/callback");
+    const callbackUrl = authCallbackUrl();
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -197,7 +197,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       };
 
       const subscription = Linking.addEventListener("url", ({ url }) => {
-        if (url.startsWith(callbackUrl)) finish(url);
+        if (isAuthCallback(url)) finish(url);
       });
 
       WebBrowser.openAuthSessionAsync(data.url, callbackUrl).then((result) => {
