@@ -5,10 +5,6 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase";
 
-// Where Supabase redirects after OAuth login completes.
-// Must match what's registered in: Supabase Dashboard → Auth → URL Configuration.
-const REDIRECT_URL = "freshplate://auth/callback";
-
 /**
  * Extracts session tokens from an OAuth callback URL.
  *
@@ -176,10 +172,12 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   // Google OAuth Flow
   signInWithGoogle: async () => {
+    // Supabase only redirects to URLs on its Auth → URL Configuration allow-list.
+    const callbackUrl = Linking.createURL("auth/callback");
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: REDIRECT_URL,
+        redirectTo: callbackUrl,
         skipBrowserRedirect: true,
       },
     });
@@ -187,14 +185,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (error) throw error;
     if (!data.url) throw new Error("No OAuth URL returned");
 
-    /*
-     * Race openAuthSessionAsync against a Linking listener.
-     *
-     * The system sometimes intercepts the redirect to `freshplate://auth/callback`
-     * before openAuthSessionAsync resolves — the browser sheet dismisses but the
-     * promise hangs forever. The Linking listener catches that deep link as a
-     * fallback so the auth flow always completes.
-     */
     const redirectUrl = await new Promise<string | null>((resolve) => {
       let settled = false;
 
@@ -207,10 +197,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       };
 
       const subscription = Linking.addEventListener("url", ({ url }) => {
-        if (url.startsWith(REDIRECT_URL)) finish(url);
+        if (url.startsWith(callbackUrl)) finish(url);
       });
 
-      WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URL).then((result) => {
+      WebBrowser.openAuthSessionAsync(data.url, callbackUrl).then((result) => {
         finish(result.type === "success" ? result.url : null);
       });
     });
