@@ -180,6 +180,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       options: {
         redirectTo: callbackUrl,
         skipBrowserRedirect: true,
+        // Without this, Google reuses the browser's last account and skips its picker.
+        queryParams: { prompt: "select_account" },
       },
     });
 
