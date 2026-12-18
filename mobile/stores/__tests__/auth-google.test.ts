@@ -55,7 +55,10 @@ it("sends Google back to the app's own callback URL", async () => {
   expect(linking.createURL).toHaveBeenCalledWith("auth/callback");
   expect(auth.signInWithOAuth).toHaveBeenCalledWith({
     provider: "google",
-    options: { redirectTo: EXPO_GO_CALLBACK, skipBrowserRedirect: true },
+    options: expect.objectContaining({
+      redirectTo: EXPO_GO_CALLBACK,
+      skipBrowserRedirect: true,
+    }),
   });
   expect(browser.openAuthSessionAsync).toHaveBeenCalledWith(
     "https://auth.example/authorize",
@@ -65,6 +68,23 @@ it("sends Google back to the app's own callback URL", async () => {
     access_token: "a",
     refresh_token: "r",
   });
+});
+
+it("asks Google to show its account picker every time", async () => {
+  browser.openAuthSessionAsync.mockResolvedValue({
+    type: "success",
+    url: `${EXPO_GO_CALLBACK}#access_token=a&refresh_token=r`,
+  });
+
+  await useAuthStore.getState().signInWithGoogle();
+
+  expect(auth.signInWithOAuth).toHaveBeenCalledWith(
+    expect.objectContaining({
+      options: expect.objectContaining({
+        queryParams: { prompt: "select_account" },
+      }),
+    }),
+  );
 });
 
 it("finishes from a deep link to the callback URL", async () => {
