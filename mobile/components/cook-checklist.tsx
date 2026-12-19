@@ -24,8 +24,12 @@ const DOUBLE_TAP_GUARD_MS = 700;
 type CookChecklistProps = {
   /** Called by "Back", which returns to the recipe without changing anything. */
   onBack: () => void;
-  /** Receives the cooked recipe once the kitchen is updated, just before the active cook clears. */
-  onConfirmed: (recipe: RecipeSuggestion) => void;
+  /**
+   * Receives the cooked recipe once the kitchen is updated, just before the
+   * active cook clears, and the recorded cook event's id, or `null` when the
+   * cook was already confirmed and its event couldn't be read.
+   */
+  onConfirmed: (recipe: RecipeSuggestion, cookEventId: string | null) => void;
 };
 
 /**

@@ -93,3 +93,9 @@ export type CookConfirmationRequest = {
   deductions: CookDeduction[];
   lines: CookIngredientLine[];
 };
+
+/** The part of a confirmed cook the app reads from `POST /api/cook/confirm`. */
+export type ConfirmedCook = {
+  /** The recorded cook event, which "Who ate?" saves its answer to. */
+  cook_event_id: string;
+};
