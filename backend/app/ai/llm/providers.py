@@ -55,7 +55,8 @@ def _clean_text(value: Any) -> Any:
     """Return ``value`` with ``_UNSAFE_TEXT`` removed from every string in it.
 
     Removing the character rather than replacing it keeps a word readable
-    when the model garbled one letter, as in "Saut\\u0000ed".
+    when the model garbled one letter, as when a NUL byte stands in for
+    the "é" in "Sautéed".
     """
     if isinstance(value, str):
         return _UNSAFE_TEXT.sub("", value)

@@ -96,7 +96,15 @@ class RecipeRetrieverPort(Protocol):
         limit: int,
         match_threshold: float,
         deadline: PipelineDeadline | None,
-    ) -> list[RetrievedRecipe]: ...
+    ) -> list[RetrievedRecipe]:
+        """Return recipes that match ``query``, most similar first.
+
+        Args:
+            query: Space-separated search terms. Must not be blank.
+            limit: Most recipes to return, from 1 to `MAX_MATCH_LIMIT`.
+            match_threshold: Lowest cosine similarity returned, from -1 to 1.
+            deadline: Shared pipeline time budget. None starts a fresh one.
+        """
 
 
 def analyze_inventory(
