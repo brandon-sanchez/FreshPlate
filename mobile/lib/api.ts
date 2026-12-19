@@ -93,9 +93,3 @@ function extractErrorShape(
   }
   return { message: fallback || "Request failed", code: null };
 }
-
-/**
- * The backend base URL: `EXPO_PUBLIC_API_URL` without trailing slashes, or
- * `http://localhost:8000`.
- */
-export const API_URL_FOR_DEBUG = API_BASE_URL;

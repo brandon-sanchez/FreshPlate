@@ -11,7 +11,6 @@ import {
   createRecipeFeedSession,
   fetchLatestRecipeFeed,
   fetchRecipeFeedPage,
-  RECIPE_FEED_PAGE_SIZE,
   RECIPE_FEED_REQUEST_TIMEOUT_MS,
 } from "@/lib/recipe-feed-api";
 import {
@@ -45,10 +44,6 @@ import type { RecipeFeedEnding } from "@/lib/recipes";
  * next batch.
  */
 export const RECIPE_FEED_READY_POOL_TARGET = 4;
-/** The most cards one prefetched page asks for: {@link RECIPE_FEED_PAGE_SIZE}. */
-export const RECIPE_FEED_PREFETCH_BATCH_CEILING = RECIPE_FEED_PAGE_SIZE;
-/** The most generation runs one feed session makes. */
-export const RECIPE_FEED_MAX_RUNS = 6;
 // A restored feed asks for one unseen card ahead instead of a full reserve,
 // so it loads a page only once every restored card has been seen. A full
 // reserve would buy a generation as soon as the app opens.
