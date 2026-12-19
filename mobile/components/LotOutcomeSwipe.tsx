@@ -27,7 +27,6 @@ type LotOutcomeSwipeProps = {
 
 const PILL_WIDTH = 84;
 const ACTIONS_WIDTH = PILL_WIDTH * 2;
-const PILL_RADIUS = 14;
 const HAPTIC_REARM_BELOW_PROGRESS = 0.35;
 const DRAG_START_DISTANCE = 10;
 const RELEASE_VELOCITY_SHARE = 0.05;
@@ -192,7 +191,7 @@ function Pill({
   ink: string;
   onPress: () => void;
 }) {
-  const { fonts } = useTheme();
+  const { fonts, radius } = useTheme();
   return (
     <View style={{ flex: 1, paddingLeft: 4, paddingRight: 4, paddingVertical: 4 }}>
       <RectButton
@@ -203,7 +202,7 @@ function Pill({
         style={{
           flex: 1,
           backgroundColor: background,
-          borderRadius: PILL_RADIUS,
+          borderRadius: radius.md,
           alignItems: "center",
           justifyContent: "center",
           gap: 4,
