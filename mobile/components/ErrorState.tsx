@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 
 type ErrorStateProps = {
@@ -13,7 +14,8 @@ type ErrorStateProps = {
 /**
  * Renders the app's one full-area error: a red "Error" label, a display-face
  * title, a muted message and an optional Try again button. Fills and centers
- * in its parent.
+ * in its parent. Screen readers hear "Error", the title and the message when it
+ * appears or either one changes.
  */
 function ErrorState({
   title = "Something went wrong",
@@ -22,9 +24,15 @@ function ErrorState({
 }: ErrorStateProps) {
   const { colors, fonts, fontSize, lineHeight, radius, spacing } = useTheme();
 
+  useEffect(() => {
+    // iOS gives accessibilityRole="alert" no trait, so only an announcement reaches VoiceOver.
+    AccessibilityInfo.announceForAccessibilityWithOptions(`Error. ${title}. ${message}`, {
+      queue: true,
+    });
+  }, [title, message]);
+
   return (
     <View
-      accessibilityRole="alert"
       style={{
         flex: 1,
         alignItems: "center",
