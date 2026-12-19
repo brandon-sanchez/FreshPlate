@@ -4,6 +4,7 @@ import { Keyboard } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api";
 import { useActiveCookStore } from "@/stores/activeCook";
 import { useAuthStore } from "@/stores/auth";
 import type { CookPlan } from "@/types/cook";
@@ -13,6 +14,7 @@ const mockRouter = { back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), 
 const mockSavedRows = jest.fn();
 const mockInsert = jest.fn();
 const mockRpc = jest.fn();
+const mockCookEventRow = jest.fn();
 
 function mockTable(table: string) {
   const rows = () =>
@@ -22,6 +24,7 @@ function mockTable(table: string) {
     eq: () => query,
     gt: () => query,
     order: async () => rows(),
+    maybeSingle: async () => mockCookEventRow(),
     insert: async (row: unknown) => mockInsert(table, row),
   };
   return query;
@@ -244,6 +247,23 @@ it("closes the keyboard on a backdrop tap, and skips only once it's closed", asy
   fireEvent.press(backdrop());
   expect(screen.queryByText("Who ate?")).toBeNull();
   expect(mockRpc).not.toHaveBeenCalled();
+});
+
+it("skips who ate when an already-confirmed cook's event can't be looked up", async () => {
+  renderCookScreen();
+  mockApiFetch.mockImplementation(async (path: string) => {
+    if (path === "/api/cook/plan") return { data: plan };
+    throw new ApiError(409, "This cook was already confirmed", "COOK_ALREADY_CONFIRMED");
+  });
+  mockCookEventRow.mockResolvedValue({
+    data: null,
+    error: { message: "TypeError: Network request failed", code: "" },
+  });
+
+  await confirmCook();
+
+  expect(screen.getByText("Your fridge is updated.")).toBeTruthy();
+  expect(screen.queryByText("Who ate?")).toBeNull();
 });
 
 it("saves typed and stepped servings for the cook event", async () => {
