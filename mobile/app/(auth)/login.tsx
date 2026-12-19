@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   AccessibilityInfo,
 } from "react-native";
+import { Camera, Leaf, type LucideIcon, ScanBarcode, Utensils } from "lucide-react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -16,11 +17,10 @@ import Animated, {
   withDelay,
   Easing,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from "@/stores/auth";
+import { GoogleMark } from "@/components/google-mark";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
 
@@ -114,7 +114,7 @@ export default function LoginScreen() {
       <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <Animated.View style={[styles.header, brandAnimatedStyle]}>
         <View style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}>
-          <Ionicons name="leaf-outline" size={36} color={colors.accent} />
+          <Leaf size={36} color={colors.accent} />
         </View>
         <Text
           style={[
@@ -130,21 +130,21 @@ export default function LoginScreen() {
 
         <View style={styles.featureGrid}>
           <FeatureTile
-            icon="barcode"
+            icon={ScanBarcode}
             label="Scan"
             sublabel="Barcodes"
             colors={colors}
             fonts={fonts}
           />
           <FeatureTile
-            icon="camera"
+            icon={Camera}
             label="Snap"
             sublabel="Groceries"
             colors={colors}
             fonts={fonts}
           />
           <FeatureTile
-            icon="cutlery"
+            icon={Utensils}
             label="Cook"
             sublabel="AI recipes"
             colors={colors}
@@ -178,7 +178,7 @@ export default function LoginScreen() {
               <ActivityIndicator color={colors.text} />
             ) : (
               <View style={styles.buttonContent}>
-                <Ionicons name="logo-google" size={18} color={colors.text} />
+                <GoogleMark size={18} />
                 <Text style={[styles.googleButtonText, { color: colors.text }]}>
                   Continue with Google
                 </Text>
@@ -212,13 +212,13 @@ export default function LoginScreen() {
 }
 
 function FeatureTile({
-  icon,
+  icon: Icon,
   label,
   sublabel,
   colors,
   fonts,
 }: {
-  icon: React.ComponentProps<typeof FontAwesome>["name"];
+  icon: LucideIcon;
   label: string;
   sublabel: string;
   colors: ReturnType<typeof useTheme>["colors"];
@@ -237,7 +237,7 @@ function FeatureTile({
         gap: 6,
       }}
     >
-      <FontAwesome name={icon} size={18} color={colors.accent} />
+      <Icon size={18} color={colors.accent} />
       <Text
         style={{
           fontFamily: fonts.bodyStrong,

@@ -25,8 +25,6 @@ function mockTable(table: string) {
   return query;
 }
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,

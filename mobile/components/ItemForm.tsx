@@ -1,3 +1,4 @@
+import { TriangleExclamationPoint } from "lucide-react-native";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
@@ -8,7 +9,6 @@ import {
   View,
 } from "react-native";
 import Slider from "@react-native-community/slider";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import AmountField from "@/components/AmountField";
 import Chip, { CHIP_LEADING_SIZE } from "@/components/Chip";
 import FoodPhoto from "@/components/food-photo";
@@ -409,8 +409,7 @@ function ItemForm({
               { backgroundColor: colors.surfaceAlt, borderColor: colors.warn },
             ]}
           >
-            <FontAwesome
-              name="exclamation-triangle"
+            <TriangleExclamationPoint
               size={13}
               color={colors.warn}
             />

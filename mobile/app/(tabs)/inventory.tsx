@@ -1,3 +1,4 @@
+import { Archive } from "lucide-react-native";
 import {
   useCallback,
   useDeferredValue,
@@ -10,7 +11,6 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   LayoutAnimationConfig,
   useReducedMotion,
@@ -336,7 +336,7 @@ export default function InventoryScreen() {
           />
           <EmptyState
             icon={
-              <FontAwesome name="archive" size={36} color={colors.textSubtle} />
+              <Archive size={36} color={colors.textSubtle} />
             }
             title="Your fridge is empty"
             message="Track what's in your fridge and pantry so you waste less and cook more."

@@ -1,6 +1,5 @@
+import { ChevronRight, Flame } from "lucide-react-native";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
@@ -35,7 +34,7 @@ export default function ActiveCookBanner({ style }: ActiveCookBannerProps) {
       ]}
     >
       <View style={[styles.icon, { backgroundColor: colors.accent }]}>
-        <Ionicons name="flame" size={15} color={colors.accentInk} />
+        <Flame size={15} color={colors.accentInk} />
       </View>
       <Text
         numberOfLines={1}
@@ -46,7 +45,7 @@ export default function ActiveCookBanner({ style }: ActiveCookBannerProps) {
         </Text>{" "}
         {title}
       </Text>
-      <Feather name="chevron-right" size={18} color={colors.accent} />
+      <ChevronRight size={18} color={colors.accent} />
     </RecipePressable>
   );
 }

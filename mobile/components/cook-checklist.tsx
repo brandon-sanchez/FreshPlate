@@ -1,6 +1,6 @@
+import { Check, ChevronLeft, CircleExclamationPoint } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CookAddItem from "@/components/cook-add-item";
 import CookChecklistCard from "@/components/cook-checklist-card";
@@ -70,7 +70,7 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
               { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
             ]}
           >
-            <Feather name="chevron-left" size={14} color={colors.text} />
+            <ChevronLeft size={14} color={colors.text} />
             <Text style={[styles.backLabel, { color: colors.text, fontFamily: fonts.bodyStrong }]}>
               Back
             </Text>
@@ -105,7 +105,7 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
                 accessibilityLiveRegion="polite"
                 style={[styles.changed, { borderColor: colors.crit, backgroundColor: colors.surface }]}
               >
-                <Feather name="alert-circle" size={16} color={colors.crit} />
+                <CircleExclamationPoint size={16} color={colors.crit} />
                 <Text style={[styles.changedText, { color: colors.text, fontFamily: fonts.body }]}>
                   Someone used some of these since you opened this. Check the marked
                   items, then confirm again.
@@ -168,7 +168,7 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
             },
           ]}
         >
-          <Feather name="check" size={18} color={colors.accentInk} />
+          <Check size={18} color={colors.accentInk} />
           <Text style={[styles.confirmLabel, { color: colors.accentInk, fontFamily: fonts.bodyStrong }]}>
             Cooked it · deduct from fridge
           </Text>

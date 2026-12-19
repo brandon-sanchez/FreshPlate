@@ -2,8 +2,6 @@ import { fireEvent, render } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import RecipeSaveButton from "@/components/recipe-save-button";
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: { Light: "light" },

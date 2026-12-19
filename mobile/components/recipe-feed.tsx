@@ -1,3 +1,4 @@
+import { CircleCheckBig, CloudOff, ShoppingBag } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
@@ -260,7 +261,7 @@ export default function RecipeFeed({
     />
   ) : prefetchError ? (
     <RecipeFeedMessage
-      icon="cloud-off"
+      icon={CloudOff}
       isError
       message={
         recipes.length
@@ -392,7 +393,7 @@ function RecipeFeedTerminator({
   const copy = recipeFeedEndingCopy(ending, diet);
   return (
     <RecipeFeedMessage
-      icon={ending.kind === "empty" ? "shopping-bag" : "check-circle"}
+      icon={ending.kind === "empty" ? ShoppingBag : CircleCheckBig}
       title={copy.title}
       message={copy.message}
       actions={[

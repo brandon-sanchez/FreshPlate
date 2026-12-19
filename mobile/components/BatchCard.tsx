@@ -1,5 +1,5 @@
+import { Check } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
 import UrgencyBar from "@/components/UrgencyBar";
 import type { DrawnLot } from "@/lib/foodRows";
@@ -123,7 +123,7 @@ function Checkbox({ checked }: { checked: boolean }) {
         justifyContent: "center",
       }}
     >
-      {checked ? <Feather name="check" size={15} color={colors.accentInk} /> : null}
+      {checked ? <Check size={15} color={colors.accentInk} /> : null}
     </View>
   );
 }

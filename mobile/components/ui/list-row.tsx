@@ -1,6 +1,6 @@
+import { ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 
 type ListRowProps = {
@@ -82,7 +82,7 @@ export function ListRow({
         </Text>
       ) : null}
       {trailing ??
-        (onPress ? <FontAwesome name="angle-right" size={14} color={colors.textSubtle} /> : null)}
+        (onPress ? <ChevronRight size={14} color={colors.textSubtle} /> : null)}
     </Pressable>
   );
 }
