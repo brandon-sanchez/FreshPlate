@@ -8,13 +8,16 @@ type LoadingStateProps = {
 
 /**
  * Renders a centered spinner for short blocking work, such as opening one
- * item. Lists show skeleton rows from `skeleton.tsx` instead.
+ * item. Screen readers focus it as one progress element named by the label,
+ * or "Loading" without one.
+ * Lists show skeleton rows from `skeleton.tsx` instead.
  */
 function LoadingState({ label }: LoadingStateProps) {
   const { colors, fonts, fontSize } = useTheme();
 
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label ?? "Loading"}
       style={{
