@@ -1,5 +1,6 @@
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Keyboard } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -155,6 +156,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
   useActiveCookStore.getState().leaveScope();
 });
 
@@ -222,6 +224,25 @@ it("asks who ate after confirming, and Skip keeps the default without a call", a
 
   skipWhoAte();
 
+  expect(mockRpc).not.toHaveBeenCalled();
+});
+
+it("closes the keyboard on a backdrop tap, and skips only once it's closed", async () => {
+  const keyboardOpen = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+  const dismiss = jest.spyOn(Keyboard, "dismiss");
+  renderCookScreen();
+  await confirmCook();
+
+  const backdrop = () => screen.getByTestId("who-ate-backdrop", { includeHiddenElements: true });
+
+  fireEvent.press(screen.getByRole("button", { name: "Myself, 1 serving" }));
+  fireEvent.press(backdrop());
+  expect(dismiss).toHaveBeenCalled();
+  expect(screen.getByText("Who ate?")).toBeTruthy();
+
+  keyboardOpen.mockReturnValue(false);
+  fireEvent.press(backdrop());
+  expect(screen.queryByText("Who ate?")).toBeNull();
   expect(mockRpc).not.toHaveBeenCalled();
 });
 

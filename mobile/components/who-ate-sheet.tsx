@@ -75,6 +75,10 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
   const skip = () => {
     if (!saveInFlight.current) onClose();
   };
+  const tapBackdrop = () => {
+    if (Keyboard.isVisible()) Keyboard.dismiss();
+    else skip();
+  };
 
   return (
     <Modal
@@ -89,8 +93,9 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
         style={styles.backdrop}
       >
         <Pressable
+          testID="who-ate-backdrop"
           accessibilityLabel="Skip, just me"
-          onPress={skip}
+          onPress={tapBackdrop}
           style={styles.backdropTap}
         />
         <Pressable
