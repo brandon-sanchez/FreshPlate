@@ -44,7 +44,8 @@ type CookSessionState = {
  * every action does nothing.
  *
  * - `goTo` moves to a step, clamped to the recipe's steps; `next` and `back`
- *   move by one. Moving never touches timers, and several steps may run one.
+ *   move by one. Moving never touches timers, and several steps may each
+ *   run a timer.
  * - `startTimer` starts a timed step's timer for its full length. It does
  *   nothing on an untimed step or a running or paused timer, and restarts a
  *   done one.
