@@ -37,6 +37,12 @@ type FoodPhotoProps = {
    * screen yet.
    */
   enabled: boolean;
+  /**
+   * Whether a missing thumbnail may be generated. `false` shows only a
+   * stored thumbnail, for screens that must make no paid call. Defaults to
+   * `true`.
+   */
+  generate?: boolean;
   /** Extra tile styles, such as margins. */
   style?: StyleProp<ViewStyle>;
 };
@@ -55,10 +61,11 @@ export default function FoodPhoto({
   size,
   icon,
   enabled,
+  generate = true,
   style,
 }: FoodPhotoProps) {
   const { colors } = useTheme();
-  const image = useFoodImage(foodId, { enabled });
+  const image = useFoodImage(foodId, { enabled, generate });
 
   return (
     <GeneratedPhoto

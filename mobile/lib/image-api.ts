@@ -32,15 +32,21 @@ export async function fetchRecipeImage(
  * only the first request for an ingredient may start a paid generation and
  * wait for it. Aborting the call does not cancel that generation.
  *
+ * @param options.generate - `false` only looks up a stored thumbnail and
+ * never starts a generation; a miss returns `unavailable` with reason
+ * `disabled`. Defaults to `true`.
+ *
  * @throws {@link ApiError} with status 404 when the food is not in the
  * caller's households, and 503 when the image service is unreachable.
  */
 export async function fetchFoodImage(
   foodId: string,
   signal?: AbortSignal,
+  { generate = true }: { generate?: boolean } = {},
 ): Promise<ImageResult> {
+  const query = generate ? "" : "?generate=false";
   const response = await apiFetch<ImageResponse>(
-    `/api/images/foods/${encodeURIComponent(foodId)}`,
+    `/api/images/foods/${encodeURIComponent(foodId)}${query}`,
     { method: "POST", signal },
   );
   return response.data;

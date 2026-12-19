@@ -19,11 +19,6 @@ module.exports = defineConfig([
     rules: { "local/no-literal-style-values": "off" },
   },
   {
-    // TODO(#221): drop once the Home rebuild moves onto the tokens.
-    files: ["app/(tabs)/index.tsx", "components/home-list-skeleton.tsx"],
-    rules: { "local/no-literal-style-values": "off" },
-  },
-  {
     // Tests declare jest.mock() before importing the module under test.
     // babel-jest hoists the mocks, so the import order is only for readers.
     files: ["**/__tests__/**"],
