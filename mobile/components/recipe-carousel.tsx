@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { RECIPE_CARD_GUTTER } from "@/components/recipe-card";
 import { RecipePressable } from "@/components/recipe-motion";
 import RecipeSweepExit from "@/components/recipe-sweep-exit";
 import { useTheme } from "@/hooks/useTheme";
@@ -331,8 +332,8 @@ function CarouselSlot({
                 position: "absolute",
                 top: 0,
                 bottom: 0,
-                left: 24,
-                right: 24,
+                left: RECIPE_CARD_GUTTER,
+                right: RECIPE_CARD_GUTTER,
                 borderRadius: radius.xl,
                 backgroundColor: dimColor,
               },
