@@ -1,5 +1,4 @@
-/** How far one press of a servings stepper moves the amount. */
-export const SERVINGS_STEP = 0.5;
+const SERVINGS_STEP = 0.5;
 
 /** The most servings one row can record, matching `set_cook_eaters`. */
 export const MAX_SERVINGS = 99;
