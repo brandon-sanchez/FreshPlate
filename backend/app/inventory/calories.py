@@ -49,8 +49,9 @@ def cook_calories(
 
     A drawn or answered line counts what the cook used: its draws plus its
     shortfall, the part stock did not cover. A seasoning-sized (``small``)
-    line was never drawn, so it counts its recipe amount, and "to taste"
-    counts nothing. Each food is named at most once in each result list.
+    line was never drawn, so it counts its recipe amount. A line that weighs
+    0 g, such as "to taste", counts nothing and names no food. Each food is
+    named at most once in each result list.
 
     Args:
         lines: ``cook_events.lines`` entries, as ``cook_recipe_v2`` stores
@@ -75,6 +76,8 @@ def cook_calories(
             uncounted[line["ingredient"]] = None
             continue
         grams = _line_grams(line, food_facts_from_row(row))
+        if grams == 0:
+            continue
         per_100g = row["profile_kcal_per_100g"]
         if grams is None or per_100g is None:
             uncounted[row["name"]] = None

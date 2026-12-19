@@ -96,6 +96,20 @@ def test_a_small_line_counts_its_recipe_amount_and_to_taste_counts_nothing():
     assert result.uncounted_foods == ()
 
 
+def test_a_to_taste_line_names_no_food():
+    salt = facts("salt", "Sea salt blend", profile_key=None, profile_kcal_per_100g=None)
+    tajin = facts(
+        "tajin", "Tajin", profile_kcal_per_100g=250, profile_kcal_estimated=True
+    )
+    lines = [
+        line("salt", "small", recipe_amount=0, recipe_unit="to taste"),
+        line("tajin", "small", recipe_amount=0, recipe_unit="to taste"),
+    ]
+    assert cook_calories(lines, {"salt": salt, "tajin": tajin}) == CookCalories(
+        kcal=D(0)
+    )
+
+
 def test_foods_without_data_are_named_not_guessed():
     mystery = facts(
         "mystery", "Mystery sauce", profile_key=None, profile_kcal_per_100g=None
