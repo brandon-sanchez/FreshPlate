@@ -1,13 +1,24 @@
-"""Cook endpoints: plan the done-cooking checklist and deduct a confirmed cook."""
+"""Cook endpoints: plan the checklist, check Cook Again readiness, confirm a cook."""
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.core.auth import CurrentUserId
 from app.core.config import settings
-from app.models.cook import CookPlanRequest, CookPlanResponse
+from app.models.cook import (
+    CookPlanRequest,
+    CookPlanResponse,
+    CookReadinessRequest,
+    CookReadinessResponse,
+)
 from app.models.recipes import CookConfirmationRequest
 from app.services.cook_checklist import build_checklist
+from app.services.cook_history import (
+    CookHistoryError,
+    CookHistorySource,
+    SupabaseCookHistorySource,
+)
+from app.services.cook_readiness import assess_readiness
 from app.services.food_lines import (
     FoodLinesError,
     FoodLineSource,
@@ -27,6 +38,14 @@ def get_cook_food_source(request: Request) -> FoodLineSource:
     """Read the caller's household foods with the caller's own token."""
     _, _, token = request.headers.get("authorization", "").partition(" ")
     return SupabaseFoodLineSource(
+        token, http_client=request.app.state.supabase_http_client
+    )
+
+
+def get_cook_history_source(request: Request) -> CookHistorySource:
+    """Read the caller's household cook history with the caller's own token."""
+    _, _, token = request.headers.get("authorization", "").partition(" ")
+    return SupabaseCookHistorySource(
         token, http_client=request.app.state.supabase_http_client
     )
 
@@ -65,6 +84,49 @@ async def plan_cook_checklist(
             detail={"error": "Cook service unavailable", "code": "COOK_UNAVAILABLE"},
         ) from exc
     return CookPlanResponse(data=build_checklist(payload.ingredients, lines))
+
+
+@router.post("/readiness", response_model=CookReadinessResponse)
+async def check_cook_readiness(
+    payload: CookReadinessRequest,
+    _user_id: CurrentUserId,
+    foods: FoodLineSource = Depends(get_cook_food_source),
+    history: CookHistorySource = Depends(get_cook_history_source),
+) -> CookReadinessResponse:
+    """Check whether a saved recipe can be cooked again with current stock.
+
+    Reads the household's foods with unexpired stock and the recipe's latest
+    cook as the caller. Changes nothing.
+
+    Args:
+        payload: The household and the saved recipe.
+        _user_id: The authenticated caller. Supabase reads it again from the
+            JWT.
+        foods: Where the household's foods are read from.
+        history: Where the recipe's last cook is read from.
+
+    Returns:
+        ``{"data": {"ready": ..., "foods": [...]}}`` as described by
+        ``CookReadinessData``.
+
+    Raises:
+        HTTPException: 401 when the caller is not signed in. 503
+            ``COOK_UNAVAILABLE`` when the foods or the cook history can't be
+            read.
+    """
+    try:
+        lines = await foods.list_food_lines(payload.household_id)
+        last_confirmed = await history.last_confirmed_amounts(
+            payload.household_id, payload.recipe_id
+        )
+    except (FoodLinesError, CookHistoryError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "Cook service unavailable", "code": "COOK_UNAVAILABLE"},
+        ) from exc
+    return CookReadinessResponse(
+        data=assess_readiness(payload.ingredients, lines, last_confirmed)
+    )
 
 
 @router.post("/confirm")

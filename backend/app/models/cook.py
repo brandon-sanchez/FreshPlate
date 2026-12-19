@@ -120,3 +120,71 @@ class CookPlanResponse(BaseModel):
     """Envelope used by the public API response convention."""
 
     data: CookPlanData
+
+
+class CookReadinessRequest(BaseModel):
+    """Request body for checking whether a saved recipe can be cooked now.
+
+    Attributes:
+        household_id: The caller's household. Its foods and cook history are
+            read as the caller, so a household the caller is not in reads as
+            an empty kitchen with no history.
+        recipe_id: The saved recipe. Its cook history joins on this id.
+        ingredients: The saved recipe's ingredients, in recipe order.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    household_id: UUID
+    recipe_id: UUID
+    ingredients: list[RecipeIngredient] = Field(
+        min_length=1, max_length=_MAX_INGREDIENTS
+    )
+
+
+ReadinessState = Literal["ready", "low", "missing"]
+"""Whether a food covers the recipe: fully, partly, or not at all."""
+
+
+class ReadinessFood(BaseModel):
+    """One food a saved recipe needs, and whether the kitchen covers it.
+
+    Attributes:
+        food_id: The matched food, or None when no food in stock matches.
+        name: The matched food's name, else the first ingredient's name.
+        lines: Indexes of the ingredients this food covers, in recipe order.
+        state: ``ready`` when ``available`` covers ``needed``, ``low`` when
+            some stock is left but not enough, ``missing`` when none is.
+        available: Unexpired stock in ``unit``. 0 when ``missing``.
+        needed: The amount the recipe takes, in ``unit``: the last cook's
+            confirmed amount, else the recipe's converted estimate. 0 when
+            nothing converts, such as a pinch of salt. None when ``missing``.
+        unit: The food's stock unit, such as "g", "ml" or "egg". None when
+            ``missing``.
+    """
+
+    food_id: str | None
+    name: str
+    lines: list[int]
+    state: ReadinessState
+    available: float
+    needed: float | None
+    unit: str | None
+
+
+class CookReadinessData(BaseModel):
+    """Whether a saved recipe can be cooked with the current stock.
+
+    Attributes:
+        ready: True when every food is ``ready``, so Cook Again is enabled.
+        foods: One entry per food the recipe draws on, ordered by its first
+            ingredient. Kitchen basics are left out.
+    """
+
+    ready: bool
+    foods: list[ReadinessFood]
+
+
+class CookReadinessResponse(BaseModel):
+    """Envelope used by the public API response convention."""
+
+    data: CookReadinessData

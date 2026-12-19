@@ -12,6 +12,12 @@ import FoodPhoto from "@/components/food-photo";
 import RecipePhoto from "@/components/recipe-photo";
 import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
+import ReadinessPill from "@/components/recipe-readiness-pill";
+import {
+  cookButton,
+  readinessByLine,
+  type CookAgainGate,
+} from "@/lib/cook-readiness";
 import { formatIngredientAmount } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
@@ -29,24 +35,37 @@ type RecipeIngredientsSheetProps = {
    * active cook.
    */
   onCook: (recipe: RecipeSuggestion) => void;
+  /**
+   * Gates "Cook this" on stock for a saved recipe and marks ingredients the
+   * kitchen doesn't fully cover. Omit for feed recipes, which aren't gated.
+   */
+  cookAgain?: CookAgainGate;
 };
 
 /**
  * A bottom sheet that previews a recipe: its photo, title and stats, then
  * its ingredients and steps, in the order the full recipe shows them. Its
  * primary button starts a cook, or continues it when the recipe is the active cook.
- * Dragging the handle up opens the full recipe.
+ * With `cookAgain`, the button stays disabled until every tracked ingredient
+ * is in stock in full. Dragging the handle up opens the full recipe.
  */
 export default function RecipeIngredientsSheet({
   recipe,
   onClose,
   onOpenDetail,
   onCook,
+  cookAgain,
 }: RecipeIngredientsSheetProps) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const cooking = useIsActiveCook(recipe?.recipe_id);
+  const button = cooking
+    ? { label: "Continue cooking", enabled: true, note: null }
+    : cookButton(cookAgain);
+  const byLine = cookAgain?.readiness
+    ? readinessByLine(cookAgain.readiness)
+    : null;
   const startY = useRef(0);
   const recipeRef = useRef(recipe);
   recipeRef.current = recipe;
@@ -219,6 +238,7 @@ export default function RecipeIngredientsSheet({
                       Kitchen basic
                     </Text>
                   ) : null}
+                  <ReadinessPill food={byLine?.get(index)} />
                 </View>
                 <Text
                   selectable
@@ -235,24 +255,43 @@ export default function RecipeIngredientsSheet({
             <Text style={[sectionHeading, { marginTop: 12, marginBottom: 8 }]}>Steps</Text>
             {recipe && <RecipeSteps steps={recipe.steps} />}
           </ScrollView>
+          {recipe && button.note ? (
+            <Text
+              testID="recipe-preview-cook-note"
+              style={{
+                marginHorizontal: 20,
+                marginTop: 12,
+                textAlign: "center",
+                fontFamily: fonts.body,
+                color: colors.textMuted,
+                fontSize: fontSize.label,
+              }}
+            >
+              {button.note}
+            </Text>
+          ) : null}
           {recipe && (
             <RecipePressable
+              disabled={!button.enabled}
               onPress={() => {
                 onClose();
                 onCook(recipe);
               }}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !button.enabled }}
               accessibilityLabel={
                 cooking
                   ? `Continue cooking ${recipe.title}`
-                  : `Cook ${recipe.title}`
+                  : `Cook ${recipe.title}${cookAgain?.cookedCount ? " again" : ""}`
               }
               testID="recipe-preview-cook"
               style={{
                 margin: 20,
+                marginTop: button.note ? 10 : 20,
                 minHeight: 52,
                 borderRadius: radius.lg,
                 backgroundColor: colors.accent,
+                opacity: button.enabled ? 1 : 0.6,
                 flexDirection: "row",
                 gap: 10,
                 alignItems: "center",
@@ -267,7 +306,7 @@ export default function RecipeIngredientsSheet({
                   fontSize: fontSize.body,
                 }}
               >
-                {cooking ? "Continue cooking" : "Cook this"}
+                {button.label}
               </Text>
             </RecipePressable>
           )}

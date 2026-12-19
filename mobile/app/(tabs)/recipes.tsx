@@ -20,6 +20,8 @@ import { countUsableFoods } from "@/lib/foodRows";
 import { useRecipeFeed } from "@/hooks/useRecipeFeed";
 import { useSavedRecipes, type SavedRecipe } from "@/hooks/useSavedRecipes";
 import { useActiveCook, useIsActiveCook } from "@/hooks/useActiveCook";
+import { useCookCounts } from "@/hooks/useCookCounts";
+import { useRecipeReadiness } from "@/hooks/useRecipeReadiness";
 import { useSeenKeys } from "@/hooks/useSeenKeys";
 import { useAuthStore } from "@/stores/auth";
 import { useRecipeRequestStore } from "@/stores/recipeRequest";
@@ -27,6 +29,7 @@ import {
   buildRecipeFeedSessionRequest,
   countAnsweredPreferences,
 } from "@/lib/recipes";
+import { cookedLabel, type CookAgainGate } from "@/lib/cook-readiness";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
@@ -58,6 +61,16 @@ export default function RecipesScreen() {
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
+  const cookCounts = useCookCounts();
+  const gatedRecipe = tab === "saved" ? (previewRecipe ?? detailRecipe) : null;
+  const readiness = useRecipeReadiness(gatedRecipe);
+  const cookAgain: CookAgainGate | undefined = gatedRecipe
+    ? {
+        readiness: readiness.data,
+        failed: readiness.isError,
+        cookedCount: cookCounts.data?.get(gatedRecipe.recipe_id) ?? 0,
+      }
+    : undefined;
   const items = useMemo(() => inventory.data ?? [], [inventory.data]);
   const ingredientCount = useMemo(() => countUsableFoods(items), [items]);
   const generate = useCallback(
@@ -132,6 +145,7 @@ export default function RecipesScreen() {
       cooking={detailCooking}
       cookPending={cook.pending}
       onCook={(recipe) => void startCook(recipe)}
+      cookAgain={cookAgain}
       onDoneCooking={() => {
         setDetailRecipe(null);
         // iOS drops a screen presented while this modal is still sliding
@@ -158,8 +172,8 @@ export default function RecipesScreen() {
   if (tab === "saved") {
     return <View style={[styles.stateContainer, { backgroundColor: colors.bg, paddingBottom: tabBarHeight }]}>
       {header}
-      <SavedRecipesContent saved={saved} onOpen={setPreviewRecipe} />
-      <RecipeIngredientsSheet recipe={previewRecipe} onClose={() => setPreviewRecipe(null)} onOpenDetail={setDetailRecipe} onCook={(recipe) => void startCook(recipe)} />
+      <SavedRecipesContent saved={saved} cookCounts={cookCounts.data} onOpen={setPreviewRecipe} />
+      <RecipeIngredientsSheet recipe={previewRecipe} onClose={() => setPreviewRecipe(null)} onOpenDetail={setDetailRecipe} onCook={(recipe) => void startCook(recipe)} cookAgain={cookAgain} />
       {detail}
     </View>;
   }
@@ -465,14 +479,14 @@ const styles = StyleSheet.create({
   tabText: { fontSize: fontSize.label },
 });
 
-function SavedRecipeRow({ recipe, photoEnabled, onRemove, disabled, onOpen }: { recipe: RecipeSuggestion; photoEnabled: boolean; onRemove: () => void; disabled: boolean; onOpen: () => void }) {
+function SavedRecipeRow({ recipe, cookedCount, photoEnabled, onRemove, disabled, onOpen }: { recipe: RecipeSuggestion; cookedCount: number; photoEnabled: boolean; onRemove: () => void; disabled: boolean; onOpen: () => void }) {
   const { colors, fonts } = useTheme();
   return <RecipePressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border, flexDirection: "row" }}>
     <RecipePhoto recipeId={recipe.recipe_id} title={recipe.title} variant="thumbnail" enabled={photoEnabled} style={{ width: 110, height: 110, borderRadius: radius.md }} />
     <View style={{ flex: 1, gap: 8 }}>
     <View style={{ flexDirection: "row", alignItems: "center" }}><Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: fontSize.title }}>{recipe.title}</Text><RecipePressable onPress={onRemove} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Remove ${recipe.title} from saved recipes`} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><FontAwesome name="bookmark" size={20} color={colors.accent} /></RecipePressable></View>
     <Text style={{ color: colors.textMuted, fontFamily: fonts.body, fontSize: fontSize.label }}>{recipe.servings} servings · {recipe.cook_time_minutes} min</Text>
-    <Text style={{ color: colors.accent, fontFamily: fonts.bodyStrong, fontSize: fontSize.caption }}>Household cookbook</Text>
+    <Text style={{ color: colors.accent, fontFamily: fonts.bodyStrong, fontSize: fontSize.caption }}>{cookedLabel(cookedCount) ?? "Household cookbook"}</Text>
     </View>
   </RecipePressable>;
 }
@@ -484,7 +498,7 @@ function RecipeTabs({ tab, onChange }: { tab: "for-you" | "saved"; onChange: (ta
   </View>;
 }
 
-function SavedRecipesContent({ saved, onOpen }: { saved: ReturnType<typeof useSavedRecipes>; onOpen: (recipe: RecipeSuggestion) => void }) {
+function SavedRecipesContent({ saved, cookCounts, onOpen }: { saved: ReturnType<typeof useSavedRecipes>; cookCounts: Map<string, number> | undefined; onOpen: (recipe: RecipeSuggestion) => void }) {
   const { colors } = useTheme();
   // A saved recipe that is still in the user's feed may start a paid photo
   // generation, so only rows that have been on screen request photos.
@@ -492,5 +506,5 @@ function SavedRecipesContent({ saved, onOpen }: { saved: ReturnType<typeof useSa
   if (saved.isPending) return <LoadingState label="Loading your cookbook..." />;
   if (saved.isError) return <ErrorState onRetry={() => saved.refetch()} />;
   if (!saved.data?.length) return <EmptyState icon={<View style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}><Feather name="bookmark" size={24} color={colors.accent} /></View>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
-  return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
+  return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} cookedCount={cookCounts?.get(entry.recipe_id) ?? 0} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
 }
