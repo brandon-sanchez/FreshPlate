@@ -12,6 +12,12 @@ it("shows the label, detail and value", () => {
   expect(screen.getByText("Matches your device")).toHaveStyle({ color: colors.light.textMuted });
 });
 
+it("reads the label, detail and value to screen readers", () => {
+  render(<ListRow label="Appearance" detail="Light or dark" value="Matches your device" />);
+
+  expect(screen.getByLabelText("Appearance, Light or dark, Matches your device")).toBeOnTheScreen();
+});
+
 it("is a button that calls onPress", () => {
   const onPress = jest.fn();
   render(<ListRow label="Sign out" onPress={onPress} />);
