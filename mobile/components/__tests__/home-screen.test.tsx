@@ -18,6 +18,7 @@ function deferred(): Deferred {
 const mockProfile = { current: deferred() };
 const mockLots = { current: deferred() };
 const mockLayout = { current: deferred() };
+const mockSubUnits = { current: deferred() };
 const mockApiFetch = jest.fn((_path: string) => new Promise(() => {}));
 
 jest.mock("@/lib/supabase", () => ({
@@ -28,6 +29,9 @@ jest.mock("@/lib/supabase", () => ({
       }
       if (table === "home_layouts") {
         return { select: () => ({ eq: () => ({ maybeSingle: () => mockLayout.current.promise }) }) };
+      }
+      if (table === "food_units") {
+        return { select: () => ({ eq: () => mockSubUnits.current.promise }) };
       }
       return {
         select: () => ({
@@ -110,17 +114,20 @@ async function settle(target: Deferred, result: Result) {
 
 const PROFILE = { data: { id: "user-1", display_name: "Sam Cook", avatar_url: null }, error: null };
 const NO_SAVED_LAYOUT = { data: null, error: null };
+const NO_SUB_UNITS = { data: [], error: null };
 
 async function settleAll(lots: Result, layout: Result = NO_SAVED_LAYOUT) {
   await settle(mockProfile.current, PROFILE);
   await settle(mockLayout.current, layout);
   await settle(mockLots.current, lots);
+  await settle(mockSubUnits.current, NO_SUB_UNITS);
 }
 
 beforeEach(() => {
   mockProfile.current = deferred();
   mockLots.current = deferred();
   mockLayout.current = deferred();
+  mockSubUnits.current = deferred();
   mockApiFetch.mockClear();
 });
 
@@ -142,6 +149,7 @@ it("waits for the saved layout before drawing rows", async () => {
   expect(screen.queryByText("Needs a look")).toBeNull();
 
   await settle(mockLayout.current, NO_SAVED_LAYOUT);
+  await settle(mockSubUnits.current, NO_SUB_UNITS);
 
   expect(await screen.findByRole("header", { name: "Needs a look" })).toBeTruthy();
 });
