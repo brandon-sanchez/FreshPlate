@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize } from "@/constants/theme";
 
+/** Tells the person the route doesn't exist and links back to Home. */
 export default function NotFoundScreen() {
   const { colors } = useTheme();
 
