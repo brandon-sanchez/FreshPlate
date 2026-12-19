@@ -72,7 +72,7 @@ function ScanViewfinder({
           borderColor: colors.accent,
           borderTopWidth: CORNER_THICKNESS,
           borderLeftWidth: CORNER_THICKNESS,
-          borderTopLeftRadius: 8,
+          borderTopLeftRadius: radius.sm,
         }}
       />
       <View
@@ -85,7 +85,7 @@ function ScanViewfinder({
           borderColor: colors.accent,
           borderTopWidth: CORNER_THICKNESS,
           borderRightWidth: CORNER_THICKNESS,
-          borderTopRightRadius: 8,
+          borderTopRightRadius: radius.sm,
         }}
       />
       <View
@@ -98,7 +98,7 @@ function ScanViewfinder({
           borderColor: colors.accent,
           borderBottomWidth: CORNER_THICKNESS,
           borderLeftWidth: CORNER_THICKNESS,
-          borderBottomLeftRadius: 8,
+          borderBottomLeftRadius: radius.sm,
         }}
       />
       <View
@@ -111,7 +111,7 @@ function ScanViewfinder({
           borderColor: colors.accent,
           borderBottomWidth: CORNER_THICKNESS,
           borderRightWidth: CORNER_THICKNESS,
-          borderBottomRightRadius: 8,
+          borderBottomRightRadius: radius.sm,
         }}
       />
 
