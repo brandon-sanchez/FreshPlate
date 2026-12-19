@@ -91,36 +91,33 @@ export default function GeneratedPhoto({
               })}
           style={StyleSheet.absoluteFill}
         />
+      ) : loading && !reducedMotion ? (
+        <PulsingPlaceholder testID={`${testIDPrefix}-loading`}>
+          {placeholder}
+        </PulsingPlaceholder>
       ) : (
-        <Placeholder
-          loading={loading}
-          animate={!reducedMotion}
+        <View
           testID={`${testIDPrefix}-${loading ? "loading" : "placeholder"}`}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.placeholder}
         >
           {placeholder}
-        </Placeholder>
+        </View>
       )}
     </View>
   );
 }
 
-function Placeholder({
-  loading,
-  animate,
+function PulsingPlaceholder({
   testID,
   children,
 }: {
-  loading: boolean;
-  animate: boolean;
   testID: string;
   children: ReactNode;
 }) {
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (!loading || !animate) {
-      opacity.setValue(1);
-      return;
-    }
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
@@ -139,7 +136,7 @@ function Placeholder({
     );
     pulse.start();
     return () => pulse.stop();
-  }, [animate, loading, opacity]);
+  }, [opacity]);
 
   return (
     <Animated.View
