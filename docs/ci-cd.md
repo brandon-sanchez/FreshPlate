@@ -27,7 +27,7 @@ In `backend/`, Ruff runs the `D` (pydocstyle) rules with the Google convention, 
 - `D417` fails when a docstring has an `Args:` section that leaves out a parameter. Either list every parameter or drop the section.
 - The other `D` rules check the docstring format, such as the blank line after the summary line (`D205`).
 - `D` is off for `tests/`. Test functions need no docstring.
-- `SLF001` fails when code reads a `_private` attribute of another module or object with dot syntax, in tests too. It can't see a name passed as a string, so `monkeypatch.setattr(module, "_name", ...)` passes the check. Test through the public API. If a test needs a hook, such as clearing a cache, make it a documented public function. Add `# noqa: SLF001` with a one-line reason only when no public alternative can exist.
+- `SLF001` fails when code reads a `_private` attribute of another module or object with dot syntax, in tests too. It can't see a name passed as a string, such as `monkeypatch.setattr(module, "_name", ...)`, but that call still reaches a private name, so the same rule applies. Test through the public API. If a test needs a hook, such as clearing a cache, make it a documented public function. Add `# noqa: SLF001` with a one-line reason only when no public alternative can exist.
 
 To fix a failure, run `ruff check .` in `backend/`, then write the missing docstring or move the access to a public name. Ruff can't write docstrings, so `--fix` does not help with `D10x`.
 
