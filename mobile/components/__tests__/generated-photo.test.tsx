@@ -44,15 +44,15 @@ const opacityOf = (testID: string) =>
     screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
   ).opacity ?? 1;
 
+afterEach(() => jest.restoreAllMocks());
+
 it("shows the placeholder fully opaque once loading ends mid-pulse", () => {
   const pulsed: Animated.Value[] = [];
   const timing = Animated.timing;
-  const spy = jest
-    .spyOn(Animated, "timing")
-    .mockImplementation((value, config) => {
-      pulsed.push(value as Animated.Value);
-      return timing(value, config);
-    });
+  jest.spyOn(Animated, "timing").mockImplementation((value, config) => {
+    pulsed.push(value as Animated.Value);
+    return timing(value, config);
+  });
 
   const view = render(photo(query({ isLoading: true })));
   expect(pulsed.length).toBeGreaterThan(0);
@@ -65,5 +65,4 @@ it("shows the placeholder fully opaque once loading ends mid-pulse", () => {
   view.rerender(photo(settled));
 
   expect(opacityOf("photo-placeholder")).toBe(1);
-  spy.mockRestore();
 });
