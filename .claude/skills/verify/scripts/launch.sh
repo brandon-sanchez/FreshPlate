@@ -16,6 +16,8 @@ release_on_failure() {
 }
 trap release_on_failure EXIT
 trap 'exit 143' TERM
+# bash 3.2 reports status 0 to the EXIT trap when SIGINT lands in a command substitution.
+trap 'exit 130' INT
 
 name="${1:-run}"
 run="$RUNS_DIR/$(date +%Y%m%d-%H%M%S)-$name"
