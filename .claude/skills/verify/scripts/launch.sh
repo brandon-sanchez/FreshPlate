@@ -8,6 +8,16 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
 acquire_lock || exit 3
+release_on_failure() {
+  local status=$?
+  if [ "$status" -ne 0 ] && [ "$THIS_RUN_TOOK_LOCK" -eq 1 ]; then
+    release_lock >&2
+  fi
+}
+trap release_on_failure EXIT
+trap 'exit 143' TERM
+# bash 3.2 reports status 0 to the EXIT trap when SIGINT lands in a command substitution.
+trap 'exit 130' INT
 
 name="${1:-run}"
 run="$RUNS_DIR/$(date +%Y%m%d-%H%M%S)-$name"
