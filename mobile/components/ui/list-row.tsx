@@ -18,7 +18,7 @@ type ListRowProps = {
   tone?: "default" | "crit";
   /** Makes the row a button with a trailing chevron. */
   onPress?: () => void;
-  /** Read by screen readers. Defaults to the label. */
+  /** Read by screen readers. Defaults to the label, detail and value, joined by commas. */
   accessibilityLabel?: string;
   testID?: string;
 };
@@ -48,7 +48,7 @@ export function ListRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? [label, detail, value].filter(Boolean).join(", ")}
       hitSlop={4}
       style={({ pressed }) => ({
         flexDirection: "row",
