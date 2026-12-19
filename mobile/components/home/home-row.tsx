@@ -4,8 +4,7 @@ import { fontSize } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 
 const SCREEN_INSET = 16;
-/** Space between items in a {@link HomeRail}, in points. */
-export const HOME_RAIL_GAP = 10;
+const HOME_RAIL_GAP = 10;
 
 /** Props for {@link HomeRow}. */
 export type HomeRowProps = {

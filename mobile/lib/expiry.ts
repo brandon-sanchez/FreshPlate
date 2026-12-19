@@ -15,8 +15,7 @@ export function daysUntilExpiration(expirationDate: string | null): number | nul
   return Math.round(diffMs / 86400000);
 }
 
-/** How many days ahead a lot counts as one to use soon. */
-export const USE_SOON_DAYS = 2;
+const USE_SOON_DAYS = 2;
 
 /**
  * Returns whether a day count from {@link daysUntilExpiration} falls within
