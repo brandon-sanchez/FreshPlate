@@ -107,6 +107,24 @@ def _recipe(title):
     return {"recipe_id": str(uuid4()), "title": title}
 
 
+def _set_steps(database, session_id, recipe, *, user=USER_A, role="service_role"):
+    return database.run(
+        "SELECT recipe FROM public.set_recipe_feed_item_steps("
+        f"{_literal(user)}, {_literal(session_id)}, {_json(recipe)})",
+        role=role,
+        check=False,
+    )
+
+
+def _stored_recipe(database, recipe_id):
+    return json.loads(
+        database.run(
+            "SELECT recipe FROM public.recipe_feed_items "
+            f"WHERE id={_literal(recipe_id)}"
+        )
+    )
+
+
 @pytest.fixture(scope="module")
 def database():
     parsed = urlsplit(DSN)
@@ -146,6 +164,7 @@ def database():
             "20260805190000_recipe_feed_retrieval_cursor.sql",
             "20260905063603_secure_atomic_recipe_feed_refills.sql",
             "20261203120000_document_recipe_feed_refill_functions.sql",
+            "20261215140000_set_recipe_feed_item_steps.sql",
         ):
             db.run((MIGRATIONS / filename).read_text())
         yield db
@@ -344,3 +363,65 @@ def test_stale_snapshot_cannot_claim_after_another_request_commits(database):
     assert stale == finalized
     assert stale["refill_claim_id"] is None
     assert stale["generation_runs"] == 2
+
+
+def test_the_first_ready_steps_stored_for_a_recipe_win(database):
+    card = {**_recipe("Card"), "steps_status": "pending", "steps": []}
+    session_id = database.create(recipes=[card])
+    failed = {**card, "steps_status": "failed"}
+    ready = {**card, "steps_status": "ready", "steps": ["Cook it."]}
+    late = {**card, "steps_status": "ready", "steps": ["Cook it differently."]}
+
+    assert json.loads(_set_steps(database, session_id, failed).stdout) == failed
+    assert json.loads(_set_steps(database, session_id, ready).stdout) == ready
+    assert json.loads(_set_steps(database, session_id, late).stdout) == ready
+    assert json.loads(_set_steps(database, session_id, failed).stdout) == ready
+    assert _stored_recipe(database, card["recipe_id"]) == ready
+
+
+def test_simultaneous_steps_writes_store_one_method(database):
+    card = {**_recipe("Card"), "steps_status": "pending", "steps": []}
+    session_id = database.create(recipes=[card])
+    writes = [
+        {**card, "steps_status": "ready", "steps": [f"Method {index}."]}
+        for index in range(6)
+    ]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(
+            pool.map(lambda recipe: _set_steps(database, session_id, recipe), writes)
+        )
+
+    returned = {result.stdout.strip() for result in results}
+    assert len(returned) == 1
+    assert json.loads(returned.pop()) == _stored_recipe(database, card["recipe_id"])
+
+
+def test_a_recipe_stored_without_a_steps_status_keeps_its_steps(database):
+    legacy = {**_recipe("Legacy"), "steps": ["Cook it."]}
+    session_id = database.create(recipes=[legacy])
+    rewrite = {**legacy, "steps_status": "ready", "steps": ["Other."]}
+
+    assert json.loads(_set_steps(database, session_id, rewrite).stdout) == legacy
+
+
+def test_steps_writes_reach_only_the_owners_live_session(database):
+    card = {**_recipe("Card"), "steps_status": "pending", "steps": []}
+    session_id = database.create(recipes=[card])
+    ready = {**card, "steps_status": "ready", "steps": ["Cook it."]}
+
+    assert _set_steps(database, session_id, ready, user=USER_B).stdout == ""
+    assert _set_steps(database, str(uuid4()), ready).stdout == ""
+    assert _set_steps(database, session_id, {**ready, **_recipe("X")}).stdout == ""
+    for role in ("anon", "authenticated"):
+        denied = _set_steps(database, session_id, ready, role=role)
+        assert "permission denied" in denied.stderr
+    invalid = _set_steps(database, session_id, {**card, "steps_status": "pending"})
+    assert invalid.returncode != 0
+    database.run(
+        "UPDATE public.recipe_feed_sessions "
+        "SET expires_at = now() - interval '1 second' "
+        f"WHERE id={_literal(session_id)}"
+    )
+    assert _set_steps(database, session_id, ready).stdout == ""
+    assert _stored_recipe(database, card["recipe_id"]) == card
