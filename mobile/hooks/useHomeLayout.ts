@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PostgrestError } from "@supabase/supabase-js";
 import Toast from "@/lib/toast";
 import { supabase } from "@/lib/supabase";
 import type { SavedHomeLayout } from "@/lib/home-layout";
@@ -40,14 +39,16 @@ export function useHomeLayout() {
  * Upserts the user's `home_layouts` row and writes the new layout into
  * `['home_layout', userId]` at once, so Home redraws before the save finishes.
  * On failure it restores the previous layout and shows a connection toast. The
- * key is refetched when the save settles.
+ * key is refetched when the save settles. With no signed-in user the mutation
+ * fails without upserting the row.
  */
 export function useSaveHomeLayout() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const queryClient = useQueryClient();
   const key = homeLayoutKey(userId);
-  return useMutation<void, PostgrestError, SavedHomeLayout, { previous: unknown }>({
+  return useMutation<void, Error, SavedHomeLayout, { previous: unknown }>({
     mutationFn: async (layout) => {
+      if (userId === null) throw new Error("not signed in");
       const { error } = await supabase
         .from("home_layouts")
         .upsert({ user_id: userId, layout }, { onConflict: "user_id" });

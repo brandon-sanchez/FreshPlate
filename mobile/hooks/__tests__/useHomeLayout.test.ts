@@ -117,4 +117,14 @@ describe("useSaveHomeLayout", () => {
       expect.objectContaining({ type: "error", text1: "Couldn't save your Home layout" }),
     );
   });
+
+  it("refuses to save without a signed-in user", async () => {
+    mockUserId.current = null;
+    const { result } = renderHook(() => useSaveHomeLayout(), { wrapper });
+
+    act(() => result.current.mutate(LAYOUT));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
 });
