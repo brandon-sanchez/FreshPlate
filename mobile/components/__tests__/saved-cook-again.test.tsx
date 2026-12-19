@@ -170,3 +170,23 @@ it("keeps Cook Again disabled while the check loads", () => {
 
   expect(screen.getByTestId("recipe-preview-cook").props.accessibilityState).toEqual({ disabled: true });
 });
+
+it("gates Cook Again in the full recipe and marks each short ingredient", () => {
+  openSaved({ count: 1, readiness: notReady });
+  fireEvent.press(screen.getByLabelText("Open Shakshuka"));
+  fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
+    nativeEvent: { actionName: "activate" },
+  });
+
+  const button = screen.getByTestId("recipe-cook-action");
+  expect(button.props.accessibilityState).toEqual({ disabled: true });
+  expect(screen.getByText("Cook Again")).toBeTruthy();
+  expect(screen.getByTestId("recipe-cook-note")).toHaveTextContent(
+    "Restock what's missing or low to cook this.",
+  );
+  expect(screen.getAllByText("Low - have 1 egg of 3 eggs")).toHaveLength(1);
+  expect(screen.getAllByText("Missing")).toHaveLength(1);
+
+  fireEvent.press(button);
+  expect(mockStart).not.toHaveBeenCalled();
+});
