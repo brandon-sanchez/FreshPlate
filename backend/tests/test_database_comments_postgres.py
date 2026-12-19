@@ -1,4 +1,4 @@
-"""Every public table and client-callable function carries a COMMENT ON."""
+"""Every public table, view and client-callable function carries a COMMENT ON."""
 
 from __future__ import annotations
 
@@ -28,11 +28,11 @@ def database():
         yield db
 
 
-def test_every_public_table_has_a_comment(database):
+def test_every_public_table_and_view_has_a_comment(database):
     missing = database.run("""
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm')
           AND obj_description(c.oid, 'pg_class') IS NULL
         ORDER BY 1;
     """)
