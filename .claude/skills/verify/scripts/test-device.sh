@@ -47,6 +47,7 @@ case "$*" in
   devices) printf 'List of devices attached\nemulator-5584\tdevice\n' ;;
   "emu avd name") printf '%s\nOK\n' "${FAKE_AVD:-FreshPlate_API_33}" ;;
   get-state) echo device ;;
+  "reverse --list") [ -n "${FAKE_REVERSE_LIST:-}" ] && echo "$FAKE_REVERSE_LIST" ;;
   "shell getprop sys.boot_completed") echo 1 ;;
   "shell dumpsys package host.exp.exponent") [ -n "${FAKE_EXPO_GO:-}" ] && echo "    versionName=$FAKE_EXPO_GO" ;;
   install*) [ -z "${FAKE_INSTALL_FAILS:-}" ] ;;
@@ -156,6 +157,23 @@ FAKE_EXPO_GO=54.0.8 android_device_start >/dev/null
 cleanup_within 20 >/dev/null
 expect "cleanup removes the Metro forward its launch set" yes "$(logged "-s emulator-5584 reverse --remove tcp:18121" "$ADB_LOG")"
 expect "cleanup removes the API forward its launch set" yes "$(logged "reverse --remove tcp:18120" "$ADB_LOG")"
+
+fresh android
+lock_by "$REPO"
+FAKE_EXPO_GO=54.0.8 FAKE_REVERSE_LIST="emulator-5584 tcp:18121 tcp:18121" android_device_start >/dev/null
+cleanup_within 20 >/dev/null
+expect "cleanup keeps a Metro forward that existed before the launch" no "$(logged "reverse --remove tcp:18121" "$ADB_LOG")"
+expect "cleanup still removes the API forward its launch added" yes "$(logged "reverse --remove tcp:18120" "$ADB_LOG")"
+
+fresh android
+lock_by "$REPO"
+background "emulator -avd $VERIFY_AVD"
+emulator=$BG_PID
+echo "$emulator emulator-5586" > "$STATE/emulator.pid"
+cleanup_within 40 >/dev/null
+expect "cleanup sends emu kill to the emulator its launch booted" yes "$(logged "-s emulator-5586 emu kill" "$ADB_LOG")"
+expect "cleanup sends no emu kill to the default emulator" no "$(logged "-s emulator-5584 emu kill" "$ADB_LOG")"
+stop_all
 
 fresh
 FAKE_AVD=Other_AVD "$VERIFY/launch.sh" refused --platform android >/dev/null 2>&1

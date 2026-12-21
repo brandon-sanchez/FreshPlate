@@ -21,7 +21,7 @@ A="$S/checkout-a"; B="$S/checkout-b"; STRANGER="$S/stranger"
 mkdir -p "$A/backend" "$A/mobile" "$B/backend" "$STRANGER"
 PIDS=()
 FAILED=0
-export VERIFY_PLATFORM=ios ANDROID_HOME="$S/no-android-sdk"
+export VERIFY_PLATFORM=ios VERIFY_SIMULATOR_APP=0 ANDROID_HOME="$S/no-android-sdk"
 
 # shellcheck source=env.sh
 source "$SCRIPTS/env.sh"

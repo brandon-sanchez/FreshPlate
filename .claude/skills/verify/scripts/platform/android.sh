@@ -101,7 +101,7 @@ device_start() {
     local pid
     pid=$(python3 -I "$SKILL_DIR/scripts/spawn.py" "$run/emulator.log" "$REPO_ROOT" \
       "$EMULATOR" -avd "$VERIFY_AVD" -port "$VERIFY_EMULATOR_PORT" -no-snapshot -no-boot-anim ${window[@]+"${window[@]}"})
-    echo "$pid" > "$STATE_DIR/emulator.pid"
+    echo "$pid $VERIFY_SERIAL" > "$STATE_DIR/emulator.pid"
     note "emulator: booting $VERIFY_AVD as $VERIFY_SERIAL (pid $pid, log $run/emulator.log)"
   fi
   local booted=""
@@ -119,8 +119,12 @@ device_start() {
   _expo_go_install_once || return 1
   # The emulator's 127.0.0.1 is the emulator itself. Reverse forwarding makes
   # exp://127.0.0.1:8081 and a localhost API URL reach this Mac's servers.
-  local port
+  local port existing
+  existing=$(adb_dev reverse --list 2>/dev/null || true)
   for port in "$METRO_PORT" "$API_PORT"; do
+    if printf '%s\n' "$existing" | grep -qE " tcp:$port tcp:$port\$"; then
+      continue
+    fi
     adb_dev reverse "tcp:$port" "tcp:$port" >/dev/null
     grep -qx "$VERIFY_SERIAL $port" "$_REVERSE_STATE" 2>/dev/null || echo "$VERIFY_SERIAL $port" >> "$_REVERSE_STATE"
   done
@@ -224,10 +228,10 @@ device_stop() {
     rm -f "$_REVERSE_STATE"
   fi
   [ -f "$STATE_DIR/emulator.pid" ] || return 0
-  local pid
-  pid=$(cat "$STATE_DIR/emulator.pid")
+  local pid booted_serial
+  read -r pid booted_serial < "$STATE_DIR/emulator.pid"
   if _pid_is_emulator "$pid"; then
-    adb_dev emu kill >/dev/null 2>&1
+    "$ADB" -s "${booted_serial:-$VERIFY_SERIAL}" emu kill >/dev/null 2>&1
     for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
     kill -0 "$pid" 2>/dev/null && kill -TERM -- "-$pid" 2>/dev/null
     echo "emulator: shut down $VERIFY_AVD"
