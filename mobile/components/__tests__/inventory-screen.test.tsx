@@ -92,7 +92,7 @@ function renderScreen() {
 }
 
 async function chooseTab(name: string) {
-  fireEvent.press(screen.getByRole("tab", { name }));
+  fireEvent.press(screen.getByRole("button", { name }));
   for (let frame = 0; frame < 20; frame++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 16)));
   }
@@ -305,12 +305,16 @@ it("opens on Location, with the tabs in Location, Category, Urgency order", asyn
   renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual([
+  expect(
+    screen
+      .getAllByRole("button", { name: /^(Location|Category|Urgency)$/ })
+      .map((tab) => tab.props.accessibilityLabel),
+  ).toEqual([
     "Location",
     "Category",
     "Urgency",
   ]);
-  expect(screen.getByRole("tab", { name: "Location", selected: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Location", selected: true })).toBeTruthy();
 });
 
 async function openMenu() {
@@ -350,7 +354,7 @@ it("reopens with the grouping and sort chosen last time", async () => {
   renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  expect(screen.getByRole("tab", { name: "Category", selected: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Category", selected: true })).toBeTruthy();
   expect(screen.getByText("Amount, most first · all 2 items")).toBeTruthy();
 });
 
@@ -360,7 +364,7 @@ it("filters by place from the menu as each option is checked, and clears from th
 
   await openMenu();
   expect(screen.queryByRole("checkbox", { name: "Freezer" })).toBeNull();
-  fireEvent.press(screen.getByRole("button", { name: "Location" }));
+  fireEvent.press(screen.getByRole("button", { name: "Location", expanded: false }));
   fireEvent.press(screen.getByRole("checkbox", { name: "Freezer" }));
 
   expect(rowNames()).toEqual(["Milk"]);
@@ -444,9 +448,9 @@ it("moves the tab at once and regroups the rows once the old ones fade out", asy
   renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  fireEvent.press(screen.getByRole("tab", { name: "Urgency" }));
+  fireEvent.press(screen.getByRole("button", { name: "Urgency" }));
 
-  expect(screen.getByRole("tab", { name: "Urgency", selected: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Urgency", selected: true })).toBeTruthy();
   expect(screen.queryByText("This week")).toBeNull();
   expect(await screen.findByText("This week")).toBeTruthy();
 });
@@ -455,7 +459,7 @@ it("never says nothing matches while the rows regroup", async () => {
   renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  fireEvent.press(screen.getByRole("tab", { name: "Category" }));
+  fireEvent.press(screen.getByRole("button", { name: "Category" }));
   for (let frame = 0; frame < 20; frame++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 16)));
     expect(screen.queryByText(/No matches/)).toBeNull();

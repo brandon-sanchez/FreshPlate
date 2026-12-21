@@ -42,6 +42,7 @@ import { RecipeScreenHeader } from "@/components/recipe-screen-header";
 import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { TAB_ROLE } from "@/lib/accessibility";
 
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
@@ -480,7 +481,7 @@ function SavedRecipeRow({ recipe, photoEnabled, onRemove, disabled, onOpen }: { 
 function RecipeTabs({ tab, onChange }: { tab: "for-you" | "saved"; onChange: (tab: "for-you" | "saved") => void }) {
   const { colors, fonts } = useTheme();
   return <View style={[styles.tabs, { backgroundColor: colors.surfaceAlt }]}>
-    {(["for-you", "saved"] as const).map((value) => <RecipePressable key={value} onPress={() => onChange(value)} accessibilityRole="tab" accessibilityLabel={value === "for-you" ? "For you recipes" : "Saved recipes"} accessibilityState={{ selected: tab === value }} style={[styles.tab, tab === value && { backgroundColor: colors.surface }]}><Text style={[styles.tabText, { color: tab === value ? colors.accent : colors.textMuted, fontFamily: fonts.bodyStrong }]}>{value === "for-you" ? "For you" : "Saved"}</Text></RecipePressable>)}
+    {(["for-you", "saved"] as const).map((value) => <RecipePressable key={value} onPress={() => onChange(value)} accessibilityRole={TAB_ROLE} accessibilityLabel={value === "for-you" ? "For you recipes" : "Saved recipes"} accessibilityState={{ selected: tab === value }} style={[styles.tab, tab === value && { backgroundColor: colors.surface }]}><Text style={[styles.tabText, { color: tab === value ? colors.accent : colors.textMuted, fontFamily: fonts.bodyStrong }]}>{value === "for-you" ? "For you" : "Saved"}</Text></RecipePressable>)}
   </View>;
 }
 

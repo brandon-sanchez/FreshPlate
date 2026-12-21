@@ -64,11 +64,11 @@ it("selects nothing when the value matches no segment", () => {
   jest.useRealTimers();
 });
 
-it("announces tabs with a selected state when used as a view switcher", () => {
+it("reads view-switching segments as buttons with a selected state on iOS", () => {
   render(
     <SegmentedControl options={STORAGE} selected="Pantry" onSelect={jest.fn()} role="tab" />,
   );
 
-  expect(screen.getByRole("tab", { name: "Pantry" })).toBeSelected();
-  expect(screen.getByRole("tab", { name: "Fridge" })).not.toBeSelected();
+  expect(screen.getByRole("button", { name: "Pantry" })).toBeSelected();
+  expect(screen.getByRole("button", { name: "Fridge" })).not.toBeSelected();
 });
