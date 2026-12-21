@@ -1,5 +1,6 @@
-import { AccessibilityInfo } from "react-native";
-import { render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Text } from "react-native";
+import { isHiddenFromAccessibility, render, screen } from "@testing-library/react-native";
+import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 
@@ -23,6 +24,22 @@ it("announces again when the error changes", () => {
 
   expect(announce).toHaveBeenLastCalledWith("Error. Couldn't delete. Try again.", { queue: true });
   expect(announce).toHaveBeenCalledTimes(2);
+});
+
+it("hides the empty-state icon from screen readers", () => {
+  render(
+    <EmptyState
+      icon={
+        <EmptyStateIcon>
+          <Text>glyph</Text>
+        </EmptyStateIcon>
+      }
+      title="Nothing saved yet"
+    />,
+  );
+
+  expect(isHiddenFromAccessibility(screen.getByText("glyph", { includeHiddenElements: true }))).toBe(true);
+  expect(screen.getByRole("header", { name: "Nothing saved yet" })).toBeOnTheScreen();
 });
 
 it("reads the loading label as one progress element", () => {
