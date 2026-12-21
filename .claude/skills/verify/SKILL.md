@@ -41,7 +41,7 @@ A server already on a port is reused only if it runs from this repo. If an earli
 
 It boots FreshPlate's own AVD, `FreshPlate_API_33` (Pixel 6, Android 13, Google APIs image, 4 GB of RAM), as `emulator-5584`, creating the AVD on first use. With less RAM, Expo Go stops responding under memory pressure. It never boots another AVD: the others on this Mac belong to other projects. The emulator window opens so Brandon can watch; set `VERIFY_EMULATOR_HEADLESS=1` to hide it. Then it:
 
-- installs Expo Go 54.0.8 from `~/.expo/android-apk-cache/Expo-Go-54.0.8.apk` if the AVD doesn't have it, after checking the file's SHA-256. If the APK is missing, launch stops and names the download. It's 177 MB, so ask before fetching it.
+- installs Expo Go 54.0.8 from `~/.expo/android-apk-cache/Expo-Go-54.0.8.apk` if the AVD doesn't have it, after checking the file's SHA-256. If the APK is missing, launch stops and names the download. It's 177 MB, so ask before fetching it. If the AVD has another Expo Go version, launch stops instead of replacing it, because uninstalling Expo Go deletes the signed-in session.
 - runs `adb reverse` for the Metro and API ports, so `exp://127.0.0.1:<metro port>` and a localhost API URL reach this Mac. App code and `mobile/.env` stay as they are.
 - marks Expo Go's first-run tour as seen before each cold open. Otherwise its dev-menu backdrop covers the app and swallows every tap.
 - starts or reuses the servers, cold-opens the project in Expo Go, waits for Metro to log `Android Bundled`, and saves `00-launch.png`. On a cold boot that shot can still show the splash screen, so take `shot.sh` a few seconds later before judging it.

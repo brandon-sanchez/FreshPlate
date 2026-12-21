@@ -51,6 +51,10 @@ _expo_go_install_once() {
   version=$(_expo_go_version)
   case "$version" in
     54.*) note "expo go: $version installed"; return 0 ;;
+    ?*)
+      note "expo go: $VERIFY_SERIAL has Expo Go $version, not 54.x. Replacing it deletes its data, including the signed-in session; ask before running adb.sh uninstall $EXPO_GO_PACKAGE, then launch again."
+      return 1
+      ;;
   esac
   if [ ! -f "$EXPO_GO_APK" ]; then
     note "expo go: $EXPO_GO_APK is missing. It is a 177 MB download from $EXPO_GO_APK_URL; ask before fetching it, then save it at that path and launch again."
@@ -60,16 +64,17 @@ _expo_go_install_once() {
     note "expo go: $EXPO_GO_APK does not match sha256 $EXPO_GO_APK_SHA256; delete it and fetch it again"
     return 1
   fi
-  if [ -n "$version" ]; then
-    adb_dev uninstall "$EXPO_GO_PACKAGE" >/dev/null
+  if ! adb_dev install "$EXPO_GO_APK" >/dev/null; then
+    note "expo go: adb install $EXPO_GO_APK failed on $VERIFY_SERIAL"
+    return 1
   fi
-  adb_dev install "$EXPO_GO_APK" >/dev/null
-  note "expo go: installed $EXPO_GO_ANDROID_VERSION${version:+ (replaced $version)}"
+  note "expo go: installed $EXPO_GO_ANDROID_VERSION"
 }
 
 # device_start <run-dir>: boots the FreshPlate AVD (creating it on first use),
 # logging to <run-dir>/emulator.log, or reuses it if it's already running.
-# Installs Expo Go 54 and forwards the app's ports.
+# Installs Expo Go 54 if the AVD has none, and fails without touching it if
+# the AVD has another version. Forwards the app's ports.
 device_start() {
   local run=$1 serial
   for serial in $("$ADB" devices | awk '/^emulator-/ {print $1}'); do
