@@ -179,10 +179,12 @@ _record_remote_path() {
 # Starts recording the screen into the MP4 $1, logging to $2, in the
 # background, and prints the recorder's PID once screenrecord is running.
 record_start() {
-  adb_dev shell screenrecord --bit-rate 8000000 "$(_record_remote_path "$1")" >"$2" 2>&1 &
+  local remote
+  remote=$(_record_remote_path "$1")
+  adb_dev shell "echo \$\$ > '$remote.pid' && exec screenrecord --bit-rate 8000000 '$remote'" >"$2" 2>&1 &
   local pid=$!
   for _ in $(seq 1 50); do
-    adb_dev shell pidof screenrecord >/dev/null 2>&1 && break
+    adb_dev shell "kill -0 \$(cat '$remote.pid' 2>/dev/null) 2>/dev/null" && break
     sleep 0.1
   done
   echo "$pid"
@@ -192,10 +194,10 @@ record_start() {
 record_stop() {
   local remote
   remote=$(_record_remote_path "$2")
-  adb_dev shell pkill -INT screenrecord 2>/dev/null || true
+  adb_dev shell "kill -INT \$(cat '$remote.pid' 2>/dev/null) 2>/dev/null" || true
   for _ in $(seq 1 50); do kill -0 "$1" 2>/dev/null || break; sleep 0.2; done
   adb_dev pull "$remote" "$2" >/dev/null 2>&1
-  adb_dev shell rm -f "$remote"
+  adb_dev shell rm -f "'$remote'" "'$remote.pid'"
   [ -s "$2" ]
 }
 
