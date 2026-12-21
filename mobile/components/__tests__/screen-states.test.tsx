@@ -26,6 +26,13 @@ it("announces again when the error changes", () => {
   expect(announce).toHaveBeenCalledTimes(2);
 });
 
+it("shows no eyebrow label above the error title", () => {
+  render(<ErrorState title="Couldn't load your fridge" />);
+
+  expect(screen.queryByText(/^error$/i)).toBeNull();
+  expect(screen.getByRole("header", { name: "Couldn't load your fridge" })).toBeOnTheScreen();
+});
+
 it("hides the empty-state icon from screen readers", () => {
   render(
     <EmptyState
