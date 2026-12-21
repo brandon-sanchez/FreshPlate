@@ -7,9 +7,11 @@ source "$(dirname "$0")/env.sh"
 
 if [ -f "$STATE_DIR/record.pid" ]; then
   pid=$(cat "$STATE_DIR/record.pid")
-  if kill -0 "$pid" 2>/dev/null && run=$(run_dir 2>/dev/null); then
-    record_stop "$pid" "$run/$(cat "$STATE_DIR/record.name" 2>/dev/null || echo abandoned).mp4"
-    echo "recording: stopped pid $pid"
+  if kill -0 "$pid" 2>/dev/null; then
+    clips=$(run_dir 2>/dev/null) || clips=$RUNS_DIR
+    mkdir -p "$clips"
+    record_stop "$pid" "$clips/$(cat "$STATE_DIR/record.name" 2>/dev/null || echo abandoned).mp4"
+    kill -0 "$pid" 2>/dev/null || echo "recording: stopped pid $pid"
   fi
   rm -f "$STATE_DIR/record.pid" "$STATE_DIR/record.name"
 fi

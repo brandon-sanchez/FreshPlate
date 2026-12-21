@@ -61,10 +61,15 @@ record_start() {
 }
 
 # Stops the recorder with PID $1 so the MP4 $2 is complete and playable.
+# Fails, leaving it running, if it hasn't exited 10 seconds after SIGINT.
 record_stop() {
   # simctl finalizes the file only on SIGINT; SIGTERM leaves an unplayable mp4.
   kill -INT "$1" 2>/dev/null || true
-  while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+  for _ in $(seq 1 50); do kill -0 "$1" 2>/dev/null || break; sleep 0.2; done
+  if kill -0 "$1" 2>/dev/null; then
+    echo "recording: pid $1 still running 10s after SIGINT; left it running" >&2
+    return 1
+  fi
   [ -s "$2" ]
 }
 
