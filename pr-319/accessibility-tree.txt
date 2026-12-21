@@ -1,0 +1,36 @@
+Accessibility tree read with the iOS Simulator tool's inspect action (the same tree VoiceOver reads),
+iPhone 17 Pro Max simulator, demo household, PR #319 at 059123c. Format: role, (traits), "label", ="value".
+The Profile name and email lines are left out.
+
+Profile
+  Heading (Header) "Profile"
+  Button "Edit name"
+  Heading (Header) "KITCHEN BASICS"
+  StaticText "Recipes can always use these. Cooking deducts one only when your kitchen also tracks it."
+  TextField (TextEntry) "New kitchen basic" ="Add a basic, like butter"
+  Button disabled (NotEnabled) "Add kitchen basic"
+  Heading (Header) "APP"
+  GenericElement disabled (NotEnabled) "Appearance, Matches your device"
+  Button "Sign out"
+  Button "Delete account"
+  StaticText "FreshPlate · v0.1"
+
+Inventory
+  Heading (Header) "Inventory"
+  Link "11 expired. Review expired batches"
+  TextField (TextEntry) "Search your fridge"
+  StaticText ""                      (search icon, unlabeled)
+  GenericElement "Location" / (Selected) "Category" / "Urgency"
+  Button "Sort and filter"
+  Button "Expiry date, soonest first · all 33 items"
+  Button "Dairy & Eggs, 6 items" ="expanded"
+  Button "Sour cream, 180 g, expired"
+  Button "Milk, 1.89 L, 2 batches, expires in 5 days, 1 expired"
+  Button "Produce, 10 items" ="expanded"
+
+Food detail (Eggs)
+  Button (BackButton) "Back"
+  StaticText "Eggs"
+  StaticText "Dairy & Eggs · 7 eggs"
+  Heading (Header) "BATCHES"
+  Button "7 eggs, Fridge, Opened, Expires in 10 days, use first"

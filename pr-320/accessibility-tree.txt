@@ -1,0 +1,27 @@
+Accessibility tree read with the iOS Simulator tool's inspect action (the same tree VoiceOver reads),
+iPhone 17 Pro Max simulator, demo household, PR #320 at 2683ca9. Format: role, (traits), "label".
+The error announcement is an event, not part of the tree, so it does not show here.
+
+Not-found screen (deep link to a route that doesn't exist)
+  Button (BackButton) "Back"
+  Heading (Header) "Not found"
+  StaticText ""                      (EmptyStateIcon, unlabeled)
+  Heading (Header) "This page doesn't exist"
+  StaticText "The link may be out of date. Head back to your kitchen."
+  Button "Go to Home"
+
+Recipes, Saved tab with nothing saved (EmptyState)
+  StaticText ""                      (EmptyStateIcon, unlabeled)
+  Heading (Header) "Nothing saved yet"
+  StaticText "Tap the bookmark on any recipe to keep it in your household cookbook"
+
+Scan review with the local API stopped (ErrorState)
+  Button (BackButton) "Scan"
+  Heading (Header) "Review item"
+  StaticText "ERROR"
+  Heading (Header) "Couldn't reach lookup service"
+  StaticText "The barcode service is offline or unreachable. Check your connection and try again, or add the item manually."
+  Button "Try again"
+  StaticText "Lookup failed"                                      (toast)
+  StaticText ""                                                   (toast icon, unlabeled)
+  StaticText "We couldn't reach the barcode service. Pull to retry."  (toast)
