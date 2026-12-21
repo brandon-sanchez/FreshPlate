@@ -33,6 +33,12 @@ it("is not a button without onPress", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
+it("does not read a display-only row as dimmed", () => {
+  render(<ListRow label="Appearance" value="Matches your device" />);
+
+  expect(screen.getByLabelText("Appearance, Matches your device")).not.toBeDisabled();
+});
+
 it("colors the label for destructive rows", () => {
   render(<ListRow label="Delete account" tone="crit" onPress={jest.fn()} />);
 

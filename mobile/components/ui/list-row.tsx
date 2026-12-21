@@ -46,7 +46,6 @@ export function ListRow({
     <Pressable
       testID={testID}
       onPress={onPress}
-      disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel ?? [label, detail, value].filter(Boolean).join(", ")}
       hitSlop={4}
