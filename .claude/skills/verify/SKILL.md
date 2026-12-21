@@ -73,7 +73,7 @@ There is no Claude tool for the emulator, so drive it with adb through `adb.sh`,
 
 ```bash
 .claude/skills/verify/scripts/ui.sh find "Inventory"             # "x y  text | label" per match, from the accessibility tree
-.claude/skills/verify/scripts/ui.sh tap "Search your fridge"     # taps the first match, exact matches first
+.claude/skills/verify/scripts/ui.sh tap "Search your fridge"     # taps the first element whose whole text or label matches
 .claude/skills/verify/scripts/adb.sh shell input tap 540 1200
 .claude/skills/verify/scripts/adb.sh shell input text 'verify-inv-1'          # no spaces; use %s for a space
 .claude/skills/verify/scripts/adb.sh shell input keyevent KEYCODE_BACK

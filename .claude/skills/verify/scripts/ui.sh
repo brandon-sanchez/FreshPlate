@@ -5,7 +5,8 @@
 #   ui.sh find <text>   print "x y  text | label" for each element whose text or
 #                       label contains <text> (case-insensitive), x y = center;
 #                       exact matches come first
-#   ui.sh tap <text>    tap the center of the first match
+#   ui.sh tap <text>    tap the center of the first element whose whole text
+#                       or label is <text> (case-insensitive)
 # Coordinates are screen pixels, the same as shot.sh's PNG pixels.
 set -euo pipefail
 export VERIFY_PLATFORM=android
@@ -30,7 +31,7 @@ fi
 matches=$(python3 -I -c '
 import re, sys
 import xml.etree.ElementTree as ET
-query = sys.argv[1].lower()
+query, mode = sys.argv[1].lower(), sys.argv[2]
 exact, partial = [], []
 for node in ET.parse(sys.stdin).iter("node"):
     text, label = node.get("text", ""), node.get("content-desc", "")
@@ -39,8 +40,8 @@ for node in ET.parse(sys.stdin).iter("node"):
         line = f"{(x1 + x2) // 2} {(y1 + y2) // 2}  {text} | {label}"
         is_exact = query in (text.lower(), label.lower())
         (exact if is_exact else partial).append(line)
-print("\n".join(exact + partial))
-' "$query" <<<"$tree")
+print("\n".join(exact if mode == "tap" else exact + partial))
+' "$query" "$mode" <<<"$tree")
 
 case "$mode" in
   find)
@@ -48,7 +49,7 @@ case "$mode" in
     echo "$matches"
     ;;
   tap)
-    [ -n "$matches" ] || { echo "no element matches '$query'" >&2; exit 1; }
+    [ -n "$matches" ] || { echo "no element is exactly '$query'; ui.sh find '$query' lists partial matches" >&2; exit 1; }
     read -r x y _ <<<"$(head -1 <<<"$matches")"
     adb_dev shell input tap "$x" "$y"
     echo "tapped $x $y  $(head -1 <<<"$matches" | cut -d' ' -f3-)"
