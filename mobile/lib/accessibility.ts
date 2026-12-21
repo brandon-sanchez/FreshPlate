@@ -10,3 +10,11 @@ import { Platform, type AccessibilityRole } from "react-native";
  */
 export const TAB_ROLE: AccessibilityRole = Platform.OS === "ios" ? "button" : "tab";
 
+/**
+ * Props that hide a decorative element, such as an icon beside a label, from
+ * VoiceOver and TalkBack. Spread them onto the element.
+ */
+export const DECORATIVE = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;

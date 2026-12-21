@@ -130,6 +130,7 @@ export default function FoodDetailScreen() {
           />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
+              accessibilityRole="header"
               style={{
                 fontFamily: fonts.display,
                 fontSize: fontSize.title,

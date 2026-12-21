@@ -1,5 +1,10 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  isHiddenFromAccessibility,
+  render,
+  screen,
+} from "@testing-library/react-native";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,7 +16,12 @@ jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: () => new Promise(() => {}),
 }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
+jest.mock("@expo/vector-icons/Feather", () => {
+  const { createElement } = jest.requireActual("react");
+  const { Text } = jest.requireActual("react-native");
+  return ({ name, ...props }: { name: string }) =>
+    createElement(Text, { ...props, testID: `icon-${name}` });
+});
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -240,6 +250,42 @@ describe("RecipesScreen header", () => {
 });
 
 describe("RecipesScreen for screen readers", () => {
+  it("reads the prompt as one heading with a space at the line break", () => {
+    renderState(states["idle prompt"]);
+
+    expect(screen.getByRole("header", { name: "Recipes" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("header", { name: "What sounds good today?" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("names the ask button without its icons and hides the decorative feather", () => {
+    renderState(states["idle prompt"]);
+
+    expect(
+      screen.getByRole("button", { name: "Ask me questions first" }),
+    ).toHaveProp("accessibilityLabel", "Ask me questions first");
+    expect(
+      isHiddenFromAccessibility(
+        screen.getByTestId("icon-feather", { includeHiddenElements: true }),
+      ),
+    ).toBe(true);
+  });
+
+  it("names the feed's ask button without its icons", () => {
+    renderState(states["ready feed"]);
+
+    expect(screen.getByRole("button", { name: "Ask me questions" })).toHaveProp(
+      "accessibilityLabel",
+      "Ask me questions",
+    );
+    expect(
+      isHiddenFromAccessibility(
+        screen.getByTestId("icon-feather", { includeHiddenElements: true }),
+      ),
+    ).toBe(true);
+  });
+
   it("reads For you and Saved as buttons with a selected state on iOS", () => {
     renderState(states["idle prompt"]);
 

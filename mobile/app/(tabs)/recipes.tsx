@@ -42,7 +42,7 @@ import { RecipeScreenHeader } from "@/components/recipe-screen-header";
 import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
-import { TAB_ROLE } from "@/lib/accessibility";
+import { DECORATIVE, TAB_ROLE } from "@/lib/accessibility";
 
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
@@ -317,6 +317,11 @@ export default function RecipesScreen() {
     );
   }
 
+  const askLabel =
+    countAnsweredPreferences(preferences) > 0
+      ? "Edit session answers"
+      : "Ask me questions first";
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -332,7 +337,7 @@ export default function RecipesScreen() {
 
         <View style={[styles.promptCard, { borderColor: colors.border }]}>
           <View style={styles.kitchenLabel}>
-            <Feather name="feather" size={15} color={colors.accent} />
+            <Feather name="feather" size={15} color={colors.accent} {...DECORATIVE} />
             <Text
               style={[
                 styles.kitchenLabelText,
@@ -344,6 +349,8 @@ export default function RecipesScreen() {
             </Text>
           </View>
           <Text
+            accessibilityRole="header"
+            accessibilityLabel="What sounds good today?"
             style={[
               styles.promptTitle,
               { color: colors.text, fontFamily: fonts.display },
@@ -391,6 +398,7 @@ export default function RecipesScreen() {
           <RecipePressable
             onPress={() => setFlowOpen(true)}
             accessibilityRole="button"
+            accessibilityLabel={askLabel}
             style={styles.secondaryAction}
           >
             <Feather name="sliders" size={15} color={colors.accent} />
@@ -400,9 +408,7 @@ export default function RecipesScreen() {
                 { color: colors.text, fontFamily: fonts.bodyStrong },
               ]}
             >
-              {countAnsweredPreferences(preferences) > 0
-                ? "Edit session answers"
-                : "Ask me questions first"}
+              {askLabel}
             </Text>
             <Feather name="arrow-right" size={15} color={colors.accent} />
           </RecipePressable>

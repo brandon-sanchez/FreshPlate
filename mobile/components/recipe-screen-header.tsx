@@ -7,6 +7,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
 import type { RecipePreferences } from "@/types/recipes";
 import { fontSize, radius } from "@/constants/theme";
+import { DECORATIVE } from "@/lib/accessibility";
 
 const HEADER_TOP_GAP = 16;
 
@@ -24,6 +25,7 @@ export function RecipeScreenHeader() {
       style={[styles.topBar, { paddingTop: insets.top + HEADER_TOP_GAP }]}
     >
       <Text
+        accessibilityRole="header"
         style={[
           styles.screenTitle,
           { color: colors.text, fontFamily: fonts.display },
@@ -36,19 +38,28 @@ export function RecipeScreenHeader() {
   );
 }
 
+/**
+ * Renders the feed's context line, which counts the ingredients or the
+ * preferences that tune the feed, beside a button that opens the session
+ * questions.
+ */
 export function RecipeContextBar({
   itemCount,
   preferences,
   onAsk,
 }: {
+  /** How many usable foods the feed draws on. */
   itemCount: number;
+  /** The session answers; any answer turns the button into Edit answers. */
   preferences: RecipePreferences;
+  /** Opens the session questions. */
   onAsk: () => void;
 }) {
   const { colors, fonts } = useTheme();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > 1.2;
-  const hasAnswers = countAnsweredPreferences(preferences) > 0;
+  const askLabel =
+    countAnsweredPreferences(preferences) > 0 ? "Edit answers" : "Ask me questions";
 
   return (
     <View
@@ -61,7 +72,7 @@ export function RecipeContextBar({
       <View
         style={[styles.contextCopy, largeText && styles.stackedContextCopy]}
       >
-        <Feather name="feather" size={15} color={colors.accent} />
+        <Feather name="feather" size={15} color={colors.accent} {...DECORATIVE} />
         <Text
           key={fontScale}
           style={[
@@ -75,6 +86,7 @@ export function RecipeContextBar({
       <RecipePressable
         onPress={onAsk}
         accessibilityRole="button"
+        accessibilityLabel={askLabel}
         style={[
           styles.askButton,
           largeText && styles.stackedAskButton,
@@ -89,7 +101,7 @@ export function RecipeContextBar({
             { color: colors.accent, fontFamily: fonts.bodyStrong },
           ]}
         >
-          {hasAnswers ? "Edit answers" : "Ask me questions"}
+          {askLabel}
         </Text>
       </RecipePressable>
     </View>

@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
+import { DECORATIVE } from "@/lib/accessibility";
 
 type InventoryListHeaderProps = {
   /** How many foods the household has. */
@@ -80,7 +81,7 @@ function SearchField({
         backgroundColor: colors.surfaceAlt,
       }}
     >
-      <FontAwesome name="search" size={14} color={colors.textMuted} />
+      <FontAwesome name="search" size={14} color={colors.textMuted} {...DECORATIVE} />
       <TextInput
         defaultValue={initialValue}
         onChangeText={onChange}
@@ -193,6 +194,7 @@ export function TopBar({
       }}
     >
       <Text
+        accessibilityRole="header"
         style={{
           fontFamily: fonts.display,
           fontSize: fontSize.largeTitle,
