@@ -5,7 +5,10 @@ import { useTheme } from "@/hooks/useTheme";
 const ICON_CIRCLE = 56;
 
 type EmptyStateProps = {
-  /** Drawn above the title as given; wrap a glyph in {@link EmptyStateIcon} for the standard circle. */
+  /**
+   * Decoration drawn above the title as given and hidden from screen readers.
+   * Wrap a glyph in {@link EmptyStateIcon} for the standard circle.
+   */
   icon?: ReactNode;
   /** Bold line saying what's missing. */
   title: string;
@@ -59,7 +62,15 @@ function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStatePr
         gap: 10,
       }}
     >
-      {icon ? <View style={{ marginBottom: spacing.xs }}>{icon}</View> : null}
+      {icon ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ marginBottom: spacing.xs }}
+        >
+          {icon}
+        </View>
+      ) : null}
       <Text
         accessibilityRole="header"
         style={{
