@@ -11,6 +11,7 @@ name=run
 while [ $# -gt 0 ]; do
   case $1 in
     --platform) export VERIFY_PLATFORM="${2:?--platform needs ios or android}"; shift 2 ;;
+    -*) echo "unknown option '$1'; usage: launch.sh [run-name] [--platform ios|android]" >&2; exit 2 ;;
     *) name=$1; shift ;;
   esac
 done
