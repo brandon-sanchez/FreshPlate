@@ -137,7 +137,7 @@ The create-pr skill decides how many images a PR gets and how to post them. This
 .claude/skills/verify/scripts/cleanup.sh
 ```
 
-It stops only the API and Metro process groups that `launch.sh` started, and shuts down the simulator or emulator only if `launch.sh` booted it. On Android it also removes the `adb reverse` rules. It releases the lock for both platforms. It never deletes `.verify/runs/`. Remove any `verify-…` items the run created through the app's own delete flow before cleanup, and capture that too. Run cleanup after every failed attempt as well, so retries start clean.
+It stops only the API and Metro process groups that `launch.sh` started, and shuts down the simulator or emulator only if `launch.sh` booted it. On Android it also removes the `adb reverse` rules that `launch.sh` set. If another checkout holds the lock, it leaves the emulator and its forwarding alone. It releases the lock for both platforms. It never deletes `.verify/runs/`. Remove any `verify-…` items the run created through the app's own delete flow before cleanup, and capture that too. Run cleanup after every failed attempt as well, so retries start clean.
 
 ## Feature map
 

@@ -22,6 +22,7 @@ EXPO_GO_APK_URL="https://github.com/expo/expo-go-releases/releases/download/Expo
 EXPO_GO_APK_SHA256="d72ed2cec15bf029c942d1cb70c933976ec83048e00d130bbfa6bad8cf22331a"
 
 METRO_BUNDLED_LINE="Android Bundled"
+_REVERSE_STATE="$STATE_DIR/adb-reverse"
 
 adb_dev() {
   "$ADB" -s "$VERIFY_SERIAL" "$@"
@@ -74,7 +75,8 @@ _expo_go_install_once() {
 # device_start <run-dir>: boots the FreshPlate AVD (creating it on first use),
 # logging to <run-dir>/emulator.log, or reuses it if it's already running.
 # Installs Expo Go 54 if the AVD has none, and fails without touching it if
-# the AVD has another version. Forwards the app's ports.
+# the AVD has another version. Forwards the app's ports and saves each
+# forward so device_stop removes only those.
 device_start() {
   local run=$1 serial
   for serial in $("$ADB" devices | awk '/^emulator-/ {print $1}'); do
@@ -117,8 +119,11 @@ device_start() {
   _expo_go_install_once || return 1
   # The emulator's 127.0.0.1 is the emulator itself. Reverse forwarding makes
   # exp://127.0.0.1:8081 and a localhost API URL reach this Mac's servers.
-  adb_dev reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null
-  adb_dev reverse "tcp:$API_PORT" "tcp:$API_PORT" >/dev/null
+  local port
+  for port in "$METRO_PORT" "$API_PORT"; do
+    adb_dev reverse "tcp:$port" "tcp:$port" >/dev/null
+    grep -qx "$VERIFY_SERIAL $port" "$_REVERSE_STATE" 2>/dev/null || echo "$VERIFY_SERIAL $port" >> "$_REVERSE_STATE"
+  done
   note "emulator: forwarding :$METRO_PORT and :$API_PORT to this Mac"
 }
 
@@ -198,11 +203,24 @@ _pid_is_emulator() {
   kill -0 "$1" 2>/dev/null && ps -o command= -p "$1" | grep -qF -- "-avd $VERIFY_AVD"
 }
 
-# Removes the port forwarding and shuts down the emulator only if
-# device_start booted it.
+# Removes the port forwarding device_start set and shuts down the emulator
+# only if device_start booted it. Leaves both alone, and forgets them, while
+# another checkout holds the verify lock, since that run may have reused them.
 device_stop() {
-  adb_dev reverse --remove "tcp:$METRO_PORT" >/dev/null 2>&1
-  adb_dev reverse --remove "tcp:$API_PORT" >/dev/null 2>&1
+  if [ -d "$LOCK_DIR" ] && [ "$(lock_holder)" != "$REPO_ROOT" ]; then
+    if [ -f "$_REVERSE_STATE" ] || [ -f "$STATE_DIR/emulator.pid" ]; then
+      echo "emulator: left as is; another checkout holds the verify lock: $(lock_holder)"
+    fi
+    rm -f "$_REVERSE_STATE" "$STATE_DIR/emulator.pid"
+    return 0
+  fi
+  local serial port
+  if [ -f "$_REVERSE_STATE" ]; then
+    while read -r serial port; do
+      "$ADB" -s "$serial" reverse --remove "tcp:$port" >/dev/null 2>&1
+    done < "$_REVERSE_STATE"
+    rm -f "$_REVERSE_STATE"
+  fi
   [ -f "$STATE_DIR/emulator.pid" ] || return 0
   local pid
   pid=$(cat "$STATE_DIR/emulator.pid")
