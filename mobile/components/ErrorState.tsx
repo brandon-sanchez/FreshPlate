@@ -12,10 +12,10 @@ type ErrorStateProps = {
 };
 
 /**
- * Renders the app's one full-area error: a red "Error" label, a display-face
- * title, a muted message and an optional Try again button. Fills and centers
- * in its parent. Screen readers hear "Error", the title and the message when it
- * appears or either one changes.
+ * Renders the app's one full-area error: a display-face title, a muted message
+ * and an optional Try again button. Fills and centers in its parent. Screen
+ * readers hear "Error", the title and the message when it appears or either
+ * one changes.
  */
 function ErrorState({
   title = "Something went wrong",
@@ -42,18 +42,6 @@ function ErrorState({
         gap: spacing.sm,
       }}
     >
-      <Text
-        style={{
-          color: colors.crit,
-          fontFamily: fonts.bodyStrong,
-          fontSize: fontSize.caption,
-          letterSpacing: 0.7,
-          textTransform: "uppercase",
-          marginBottom: spacing.xs,
-        }}
-      >
-        Error
-      </Text>
       <Text
         accessibilityRole="header"
         style={{
