@@ -24,7 +24,7 @@ import ReadinessPill from "@/components/recipe-readiness-pill";
 import {
   cookButton,
   readinessByLine,
-  type CookAgainGate,
+  type CookGate,
 } from "@/lib/cook-readiness";
 import { formatIngredientAmount, formatIngredientName } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
@@ -47,9 +47,7 @@ export function cookFooterTop(bottomInset: number) {
   return bottomInset + FOOTER_BOTTOM_GAP + COOK_BUTTON_HEIGHT + FOOTER_TOP_PADDING;
 }
 
-type RecipeViewProps = {
-  /** The recipe to show. */
-  recipe: RecipeSuggestion;
+type RecipeActionProps = {
   /** Whether the household has saved this recipe, which fills the bookmark. */
   isSaved: boolean;
   /** Disables the bookmark while a save or unsave is in flight. */
@@ -58,22 +56,31 @@ type RecipeViewProps = {
   onToggleSave: (recipe: RecipeSuggestion, saved: boolean) => void;
   /** Called when the close button is pressed. */
   onClose: () => void;
-  /** True when this recipe is the active cook, which pins "Done cooking". */
-  cooking: boolean;
   /** Disables the pinned cook button while a start or finish is in flight. */
   cookPending: boolean;
   /** Called by "Cook this" when `cooking` is false. */
   onCook: (recipe: RecipeSuggestion) => void;
   /** Called by "Done cooking" when `cooking` is true. */
   onDoneCooking: () => void;
-  /**
-   * Gates "Cook this" on stock for a saved recipe and marks ingredients the
-   * kitchen doesn't fully cover. Omit for feed recipes, which aren't gated.
-   */
-  cookAgain?: CookAgainGate;
 };
 
-type RecipeDetailProps = Omit<RecipeViewProps, "recipe"> & {
+type GatedCookProps = {
+  /** True when this recipe is the active cook, which pins "Done cooking". */
+  cooking: boolean;
+  /**
+   * Disables the cook button while a tracked ingredient is missing or low,
+   * and marks each ingredient the kitchen doesn't clearly cover.
+   */
+  cookGate: CookGate;
+};
+
+type RecipeViewProps = RecipeActionProps & {
+  /** The recipe to show. */
+  recipe: RecipeSuggestion;
+} & (GatedCookProps | { cooking: true; cookGate?: undefined });
+
+type RecipeDetailProps = RecipeActionProps & GatedCookProps & {
+  /** The recipe to show; `null` hides the modal. */
   recipe: RecipeSuggestion | null;
   /** Called on iOS once the modal has finished sliding away. */
   onDismiss?: () => void;
@@ -119,14 +126,14 @@ export function RecipeView({
   cookPending,
   onCook,
   onDoneCooking,
-  cookAgain,
+  cookGate,
 }: RecipeViewProps) {
   const { colors, fonts } = useTheme();
   const button = cooking
     ? { label: "Done cooking", enabled: true, note: null }
-    : cookButton(cookAgain);
-  const byLine = cookAgain?.readiness
-    ? readinessByLine(cookAgain.readiness)
+    : cookButton(cookGate);
+  const byLine = cookGate?.readiness
+    ? readinessByLine(cookGate.readiness)
     : null;
   const disabled = cookPending || !button.enabled;
   const insets = useSafeAreaInsets();

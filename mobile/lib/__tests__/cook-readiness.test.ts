@@ -78,11 +78,7 @@ describe("cookedLabel", () => {
 });
 
 describe("cookButton", () => {
-  it("leaves feed recipes ungated", () => {
-    expect(cookButton(undefined)).toEqual({ label: "Cook this", enabled: true, note: null });
-  });
-
-  it("enables Cook Again only when every food is ready", () => {
+  it("follows the readiness check", () => {
     const ready = { ready: true, foods: [oil] };
 
     expect(cookButton({ readiness: ready, failed: false, cookedCount: 2 })).toEqual({

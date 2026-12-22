@@ -4,7 +4,7 @@ import { useAuthStore } from "@/stores/auth";
 import type { RecipeSuggestion } from "@/types/recipes";
 
 /**
- * Returns whether a saved recipe can be cooked again, from
+ * Returns whether a recipe can be cooked with the current stock, from
  * `POST /api/cook/readiness`, cached under
  * `['recipe-readiness', householdId, recipeId]`.
  *
@@ -13,7 +13,7 @@ import type { RecipeSuggestion } from "@/types/recipes";
  * stock is checked again rather than a stale answer. A confirmed cook
  * invalidates `['recipe-readiness']`.
  *
- * @param recipe - The saved recipe to check, or `null` when none is shown.
+ * @param recipe - The recipe to check, or `null` when none is shown.
  */
 export function useRecipeReadiness(recipe: RecipeSuggestion | null) {
   const householdId = useAuthStore((state) => state.householdId);

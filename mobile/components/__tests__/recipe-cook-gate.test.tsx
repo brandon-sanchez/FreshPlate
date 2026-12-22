@@ -27,11 +27,17 @@ jest.mock("@/hooks/useActiveCook", () => ({
   useActiveCook: () => ({ start: mockStart, finish: jest.fn(), pending: false }),
   useIsActiveCook: () => false,
 }));
+const mockInventoryError = { current: false };
 jest.mock("@/hooks/useInventoryItems", () => ({
-  useInventoryItems: () => ({ data: [], isPending: false, isError: false }),
+  useInventoryItems: () => ({
+    data: [{ id: "eggs" }],
+    isPending: false,
+    isError: mockInventoryError.current,
+  }),
 }));
+const mockFeed = { current: {} as Record<string, unknown> };
 jest.mock("@/hooks/useRecipeFeed", () => ({
-  useRecipeFeed: () => ({ recipes: [], status: "idle", isRestoring: false }),
+  useRecipeFeed: () => mockFeed.current,
 }));
 const mockSaved = { current: {} as Record<string, unknown> };
 jest.mock("@/hooks/useSavedRecipes", () => ({
@@ -56,6 +62,7 @@ jest.mock("@/hooks/useRecipeReadiness", () => ({
 }));
 
 import RecipesScreen from "@/app/(tabs)/recipes";
+import { colors } from "@/constants/theme";
 
 const shakshuka: RecipeSuggestion = {
   recipe_id: "recipe-1",
@@ -87,7 +94,28 @@ const ready: CookReadiness = {
   ],
 };
 
-function openSaved({ count, readiness }: { count: number; readiness: CookReadiness | undefined }) {
+const uncheckable: CookReadiness = {
+  ready: true,
+  foods: [
+    { food_id: "eggs", name: "Eggs", lines: [0], state: "unknown", available: 6, needed: null, unit: "egg" },
+    ready.foods[1],
+  ],
+};
+
+type Kitchen = { count: number; readiness: CookReadiness | undefined };
+
+function renderRecipes({ count, readiness }: Kitchen) {
+  mockFeed.current = {
+    recipes: [shakshuka],
+    status: "ready",
+    isRestoring: false,
+    isBootstrapping: false,
+    isPrefetching: false,
+    prefetchError: null,
+    isExhausted: false,
+    ending: { kind: "empty", dish: "meal" },
+    maybePrefetch: jest.fn(),
+  };
   mockSaved.current = {
     data: [
       {
@@ -107,8 +135,11 @@ function openSaved({ count, readiness }: { count: number; readiness: CookReadine
   };
   mockCounts.current = new Map(count ? [[shakshuka.recipe_id, count]] : []);
   mockReadiness.current = { data: readiness, isError: false };
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  const recipesTab = () => (
+    <QueryClientProvider client={client}>
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -117,12 +148,27 @@ function openSaved({ count, readiness }: { count: number; readiness: CookReadine
       >
         <RecipesScreen />
       </SafeAreaProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  fireEvent.press(screen.getByText("Saved"));
+  const { rerender } = render(recipesTab());
+  return () => rerender(recipesTab());
 }
 
-beforeEach(() => jest.clearAllMocks());
+function openSaved(kitchen: Kitchen) {
+  renderRecipes(kitchen);
+  fireEvent.press(screen.getByLabelText("Saved recipes"));
+}
+
+function openFullRecipe() {
+  fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
+    nativeEvent: { actionName: "activate" },
+  });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockInventoryError.current = false;
+});
 
 it("shows how many times a saved recipe was cooked", () => {
   openSaved({ count: 2, readiness: undefined });
@@ -174,9 +220,7 @@ it("keeps Cook Again disabled while the check loads", () => {
 it("gates Cook Again in the full recipe and marks each short ingredient", () => {
   openSaved({ count: 1, readiness: notReady });
   fireEvent.press(screen.getByLabelText("Open Shakshuka"));
-  fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
-    nativeEvent: { actionName: "activate" },
-  });
+  openFullRecipe();
 
   const button = screen.getByTestId("recipe-cook-action");
   expect(button.props.accessibilityState).toEqual({ disabled: true });
@@ -189,4 +233,68 @@ it("gates Cook Again in the full recipe and marks each short ingredient", () => 
 
   fireEvent.press(button);
   expect(mockStart).not.toHaveBeenCalled();
+});
+
+describe("a recipe opened from For you", () => {
+  it("isn't checked against the kitchen until it is opened", () => {
+    renderRecipes({ count: 0, readiness: notReady });
+    expect(mockReadinessFor).not.toHaveBeenCalledWith("recipe-1");
+
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    expect(mockReadinessFor).toHaveBeenLastCalledWith("recipe-1");
+  });
+
+  it("marks short ingredients and disables Cook this in the preview", () => {
+    renderRecipes({ count: 0, readiness: notReady });
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+
+    expect(screen.getByText("Low - have 1 egg of 3 eggs")).toBeTruthy();
+    expect(screen.getByText("Missing")).toBeTruthy();
+    expect(screen.getByText("Restock what's missing or low to cook this.")).toBeTruthy();
+    fireEvent.press(screen.getByText("Cook this"));
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it("marks short ingredients and disables Cook this in the full recipe", () => {
+    renderRecipes({ count: 0, readiness: notReady });
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    openFullRecipe();
+
+    expect(screen.getByText("Missing")).toBeTruthy();
+    expect(screen.getByText("Restock what's missing or low to cook this.")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("recipe-cook-action"));
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it("closes the preview and starts the cook when everything is in stock", () => {
+    renderRecipes({ count: 0, readiness: ready });
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    fireEvent.press(screen.getByTestId("recipe-preview-cook"));
+
+    expect(mockStart).toHaveBeenCalledWith(shakshuka);
+    expect(screen.queryByTestId("recipe-preview-cook")).toBeNull();
+  });
+
+  it("says an amount can't be checked and still lets the cook start", () => {
+    renderRecipes({ count: 0, readiness: uncheckable });
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+
+    expect(screen.getByText("Can't check this one")).toHaveStyle({
+      color: colors.light.textMuted,
+    });
+    fireEvent.press(screen.getByTestId("recipe-preview-cook"));
+    expect(mockStart).toHaveBeenCalledWith(shakshuka);
+  });
+
+  it("keeps the preview open while the inventory reload behind it fails", () => {
+    const refresh = renderRecipes({ count: 0, readiness: ready });
+    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    mockInventoryError.current = true;
+    refresh();
+    expect(screen.getByText("Shakshuka")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("recipe-ingredients-close"));
+    fireEvent.press(screen.getByLabelText("Saved recipes"));
+    expect(screen.queryByTestId("recipe-preview-cook")).toBeNull();
+  });
 });

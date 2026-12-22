@@ -29,7 +29,7 @@ import {
   buildRecipeFeedSessionRequest,
   countAnsweredPreferences,
 } from "@/lib/recipes";
-import { cookedLabel, type CookAgainGate } from "@/lib/cook-readiness";
+import { cookedLabel, type CookGate } from "@/lib/cook-readiness";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
@@ -46,7 +46,94 @@ import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
+/**
+ * The Recipes tab: a feed generated for this kitchen, and the household's
+ * saved recipes. The recipe opened from either one is checked against the
+ * kitchen before it can be cooked.
+ */
 export default function RecipesScreen() {
+  const router = useRouter();
+  const saved = useSavedRecipes();
+  const cook = useActiveCook();
+  const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
+  const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
+  const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
+  const cookCounts = useCookCounts();
+  const openRecipe = previewRecipe ?? detailRecipe;
+  const readiness = useRecipeReadiness(openRecipe);
+  const cookGate: CookGate = {
+    readiness: readiness.data,
+    failed: readiness.isError,
+    cookedCount: openRecipe ? (cookCounts.data?.get(openRecipe.recipe_id) ?? 0) : 0,
+  };
+  const toggleSave = (recipe: RecipeSuggestion, isSaved: boolean) => {
+    void saved.toggle({ recipe, saved: isSaved }).catch(() => {
+      Toast.show({
+        type: "error",
+        text1: "Couldn't update saved recipes",
+        text2: "Check your connection and try again.",
+      });
+    });
+  };
+  const startCook = async (recipe: RecipeSuggestion) => {
+    if (await cook.start(recipe)) setDetailRecipe(recipe);
+  };
+  const checklistAfterDismiss = useRef(false);
+  const openChecklist = () =>
+    router.push({ pathname: "/cook", params: { stage: "checklist" } });
+  return (
+    <>
+      <RecipesContent
+        saved={saved}
+        cookCounts={cookCounts.data}
+        onToggleSave={toggleSave}
+        onPreview={setPreviewRecipe}
+        onCook={(recipe) => void startCook(recipe)}
+      />
+      <RecipeIngredientsSheet
+        recipe={previewRecipe}
+        onClose={() => setPreviewRecipe(null)}
+        onOpenDetail={setDetailRecipe}
+        onCook={(recipe) => void startCook(recipe)}
+        cookGate={cookGate}
+      />
+      <RecipeDetail
+        recipe={detailRecipe}
+        isSaved={detailRecipe !== null && saved.savedIds.has(detailRecipe.recipe_id)}
+        isSavePending={saved.isToggling}
+        onToggleSave={toggleSave}
+        onClose={() => setDetailRecipe(null)}
+        cooking={detailCooking}
+        cookPending={cook.pending}
+        onCook={(recipe) => void startCook(recipe)}
+        cookGate={cookGate}
+        onDoneCooking={() => {
+          setDetailRecipe(null);
+          // iOS drops a screen presented while this modal is still sliding
+          // away, so the checklist opens once it has dismissed. Android's
+          // Modal has no onDismiss and needs no wait.
+          if (Platform.OS === "ios") checklistAfterDismiss.current = true;
+          else openChecklist();
+        }}
+        onDismiss={() => {
+          if (!checklistAfterDismiss.current) return;
+          checklistAfterDismiss.current = false;
+          openChecklist();
+        }}
+      />
+    </>
+  );
+}
+
+type RecipesContentProps = {
+  saved: ReturnType<typeof useSavedRecipes>;
+  cookCounts: Map<string, number> | undefined;
+  onToggleSave: (recipe: RecipeSuggestion, saved: boolean) => void;
+  onPreview: (recipe: RecipeSuggestion) => void;
+  onCook: (recipe: RecipeSuggestion) => void;
+};
+
+function RecipesContent({ saved, cookCounts, onToggleSave, onPreview, onCook }: RecipesContentProps) {
   const { colors, fonts } = useTheme();
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
@@ -54,23 +141,8 @@ export default function RecipesScreen() {
   const householdId = useAuthStore((s) => s.householdId);
   const [preferences, setPreferences] = useState<RecipePreferences>({});
   const feed = useRecipeFeed({ onSessionRestored: setPreferences });
-  const saved = useSavedRecipes();
-  const cook = useActiveCook();
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
-  const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
-  const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
-  const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
-  const cookCounts = useCookCounts();
-  const gatedRecipe = tab === "saved" ? (previewRecipe ?? detailRecipe) : null;
-  const readiness = useRecipeReadiness(gatedRecipe);
-  const cookAgain: CookAgainGate | undefined = gatedRecipe
-    ? {
-        readiness: readiness.data,
-        failed: readiness.isError,
-        cookedCount: cookCounts.data?.get(gatedRecipe.recipe_id) ?? 0,
-      }
-    : undefined;
   const items = useMemo(() => inventory.data ?? [], [inventory.data]);
   const ingredientCount = useMemo(() => countUsableFoods(items), [items]);
   const generate = useCallback(
@@ -120,48 +192,6 @@ export default function RecipesScreen() {
     preferences,
   ]);
 
-  const toggleSave = (recipe: RecipeSuggestion, isSaved: boolean) => {
-    void saved.toggle({ recipe, saved: isSaved }).catch(() => {
-      Toast.show({
-        type: "error",
-        text1: "Couldn't update saved recipes",
-        text2: "Check your connection and try again.",
-      });
-    });
-  };
-  const startCook = async (recipe: RecipeSuggestion) => {
-    if (await cook.start(recipe)) setDetailRecipe(recipe);
-  };
-  const checklistAfterDismiss = useRef(false);
-  const openChecklist = () =>
-    router.push({ pathname: "/cook", params: { stage: "checklist" } });
-  const detail = (
-    <RecipeDetail
-      recipe={detailRecipe}
-      isSaved={detailRecipe !== null && saved.savedIds.has(detailRecipe.recipe_id)}
-      isSavePending={saved.isToggling}
-      onToggleSave={toggleSave}
-      onClose={() => setDetailRecipe(null)}
-      cooking={detailCooking}
-      cookPending={cook.pending}
-      onCook={(recipe) => void startCook(recipe)}
-      cookAgain={cookAgain}
-      onDoneCooking={() => {
-        setDetailRecipe(null);
-        // iOS drops a screen presented while this modal is still sliding
-        // away, so the checklist opens once it has dismissed. Android's
-        // Modal has no onDismiss and needs no wait.
-        if (Platform.OS === "ios") checklistAfterDismiss.current = true;
-        else openChecklist();
-      }}
-      onDismiss={() => {
-        if (!checklistAfterDismiss.current) return;
-        checklistAfterDismiss.current = false;
-        openChecklist();
-      }}
-    />
-  );
-
   const header = (
     <>
       <RecipeScreenHeader />
@@ -172,9 +202,7 @@ export default function RecipesScreen() {
   if (tab === "saved") {
     return <View style={[styles.stateContainer, { backgroundColor: colors.bg, paddingBottom: tabBarHeight }]}>
       {header}
-      <SavedRecipesContent saved={saved} cookCounts={cookCounts.data} onOpen={setPreviewRecipe} />
-      <RecipeIngredientsSheet recipe={previewRecipe} onClose={() => setPreviewRecipe(null)} onOpenDetail={setDetailRecipe} onCook={(recipe) => void startCook(recipe)} cookAgain={cookAgain} />
-      {detail}
+      <SavedRecipesContent saved={saved} cookCounts={cookCounts} onOpen={onPreview} />
     </View>;
   }
 
@@ -300,7 +328,6 @@ export default function RecipesScreen() {
 
   if (feed.status === "ready") {
     return (
-      <>
       <RecipeFeed
         header={header}
         recipes={feed.recipes}
@@ -320,13 +347,11 @@ export default function RecipesScreen() {
         onAddItems={() => router.push("/(tabs)/inventory")}
         onEditAnswers={() => setFlowOpen(true)}
         savedIds={saved.savedIds}
-        onToggleSave={toggleSave}
+        onToggleSave={onToggleSave}
         isSavePending={saved.isToggling}
-        onOpenDetail={setDetailRecipe}
-        onCook={(recipe) => void startCook(recipe)}
+        onPreview={onPreview}
+        onCook={onCook}
       />
-      {detail}
-      </>
     );
   }
 

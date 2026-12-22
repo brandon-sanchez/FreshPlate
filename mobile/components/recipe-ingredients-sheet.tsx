@@ -16,7 +16,7 @@ import ReadinessPill from "@/components/recipe-readiness-pill";
 import {
   cookButton,
   readinessByLine,
-  type CookAgainGate,
+  type CookGate,
 } from "@/lib/cook-readiness";
 import { formatIngredientAmount } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
@@ -36,25 +36,25 @@ type RecipeIngredientsSheetProps = {
    */
   onCook: (recipe: RecipeSuggestion) => void;
   /**
-   * Gates "Cook this" on stock for a saved recipe and marks ingredients the
-   * kitchen doesn't fully cover. Omit for feed recipes, which aren't gated.
+   * Disables the cook button while a tracked ingredient is missing or low,
+   * and marks each ingredient the kitchen doesn't clearly cover.
    */
-  cookAgain?: CookAgainGate;
+  cookGate: CookGate;
 };
 
 /**
  * A bottom sheet that previews a recipe: its photo, title and stats, then
  * its ingredients and steps, in the order the full recipe shows them. Its
  * primary button starts a cook, or continues it when the recipe is the active cook.
- * With `cookAgain`, the button stays disabled until every tracked ingredient
- * is in stock in full. Dragging the handle up opens the full recipe.
+ * The button stays disabled until `cookGate` shows no tracked ingredient
+ * missing or low. Dragging the handle up opens the full recipe.
  */
 export default function RecipeIngredientsSheet({
   recipe,
   onClose,
   onOpenDetail,
   onCook,
-  cookAgain,
+  cookGate,
 }: RecipeIngredientsSheetProps) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
@@ -62,9 +62,9 @@ export default function RecipeIngredientsSheet({
   const cooking = useIsActiveCook(recipe?.recipe_id);
   const button = cooking
     ? { label: "Continue cooking", enabled: true, note: null }
-    : cookButton(cookAgain);
-  const byLine = cookAgain?.readiness
-    ? readinessByLine(cookAgain.readiness)
+    : cookButton(cookGate);
+  const byLine = cookGate.readiness
+    ? readinessByLine(cookGate.readiness)
     : null;
   const startY = useRef(0);
   const recipeRef = useRef(recipe);
@@ -282,7 +282,7 @@ export default function RecipeIngredientsSheet({
               accessibilityLabel={
                 cooking
                   ? `Continue cooking ${recipe.title}`
-                  : `Cook ${recipe.title}${cookAgain?.cookedCount ? " again" : ""}`
+                  : `Cook ${recipe.title}${cookGate.cookedCount ? " again" : ""}`
               }
               testID="recipe-preview-cook"
               style={{

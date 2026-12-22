@@ -25,9 +25,8 @@ export async function fetchCookPlan(body: CookPlanRequest): Promise<CookPlan> {
 }
 
 /**
- * Returns whether a saved recipe can be cooked again with the household's
- * current stock, calling `POST /api/cook/readiness` with the session JWT.
- * Changes nothing.
+ * Returns whether a recipe can be cooked with the household's current stock,
+ * calling `POST /api/cook/readiness` with the session JWT. Changes nothing.
  *
  * @throws {@link ApiError} with status 503 when the household's foods or cook
  * history can't be read.

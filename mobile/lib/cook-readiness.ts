@@ -42,8 +42,8 @@ export function cookedLabel(count: number): string | null {
   return count > 0 ? `Cooked ${count}×` : null;
 }
 
-/** Cook Again state for a saved recipe, which gates its cook button on stock. */
-export type CookAgainGate = {
+/** What decides whether a recipe's cook button is enabled, and its label. */
+export type CookGate = {
   /** The readiness check; `undefined` while it loads or after it fails. */
   readiness: CookReadiness | undefined;
   /** True when the readiness check failed. */
@@ -55,16 +55,14 @@ export type CookAgainGate = {
 /**
  * Returns the cook button of a recipe that isn't the active cook: its label,
  * whether it is enabled, and a note to show beside it, or `null` for none.
- * Without a gate (a feed recipe) the button is "Cook this" and always
- * enabled. With one, it reads "Cook Again" once the recipe has been cooked,
- * and is enabled only when every tracked ingredient is in stock in full.
+ * It reads "Cook Again" once the recipe has been cooked, else "Cook this",
+ * and is enabled only when no tracked ingredient is missing or low.
  */
-export function cookButton(gate: CookAgainGate | undefined): {
+export function cookButton(gate: CookGate): {
   label: string;
   enabled: boolean;
   note: string | null;
 } {
-  if (!gate) return { label: "Cook this", enabled: true, note: null };
   const label = gate.cookedCount > 0 ? "Cook Again" : "Cook this";
   if (gate.failed) {
     return { label, enabled: false, note: "Couldn't check your kitchen. Try again in a moment." };
