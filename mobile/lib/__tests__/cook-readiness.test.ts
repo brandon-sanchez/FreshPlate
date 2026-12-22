@@ -2,7 +2,7 @@ import {
   cookButton,
   cookedLabel,
   readinessByLine,
-  readinessPillLabel,
+  readinessPill,
 } from "@/lib/cook-readiness";
 import type { CookReadiness, ReadinessFood } from "@/types/cook";
 
@@ -46,20 +46,27 @@ describe("readinessByLine", () => {
   });
 });
 
-describe("readinessPillLabel", () => {
+describe("readinessPill", () => {
   it("names a missing food", () => {
-    expect(readinessPillLabel(butter)).toBe("Missing");
+    expect(readinessPill(butter)).toEqual({ label: "Missing", blocksCooking: true });
   });
 
   it("shows what is left of what is needed for a low food", () => {
-    expect(readinessPillLabel(eggs)).toBe("Low - have 1 egg of 3 eggs");
+    expect(readinessPill(eggs)).toEqual({ label: "Low - have 1 egg of 3 eggs", blocksCooking: true });
     expect(
-      readinessPillLabel({ ...oil, state: "low", available: 12, needed: 29.6 }),
+      readinessPill({ ...oil, state: "low", available: 12, needed: 29.6 })?.label,
     ).toBe("Low - have 12 ml of 30 ml");
   });
 
+  it("says without blocking the cook that a food's amount can't be compared", () => {
+    expect(readinessPill({ ...eggs, state: "unknown", needed: null })).toEqual({
+      label: "Can't check this one",
+      blocksCooking: false,
+    });
+  });
+
   it("shows nothing for a covered food", () => {
-    expect(readinessPillLabel(oil)).toBeNull();
+    expect(readinessPill(oil)).toBeNull();
   });
 });
 

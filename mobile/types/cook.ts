@@ -97,20 +97,22 @@ export type CookConfirmationRequest = {
 /** Body of `POST /api/cook/readiness`. */
 export type CookReadinessRequest = {
   household_id: string;
-  /** The saved recipe; its cook history joins on this id. */
+  /** The recipe; its cook history joins on this id. */
   recipe_id: string;
   ingredients: RecipeIngredient[];
 };
 
 /**
- * Whether the kitchen covers one food a saved recipe needs:
+ * Whether the kitchen covers one food a recipe needs:
  * - `ready`: the stock covers the whole amount.
  * - `low`: some stock is left, but less than the amount.
  * - `missing`: no food in stock matches the ingredient.
+ * - `unknown`: some stock is left, but an amount can't be compared with it,
+ *   such as 2 cups of a food counted in eggs. It doesn't block cooking.
  */
-export type ReadinessState = "ready" | "low" | "missing";
+export type ReadinessState = "ready" | "low" | "missing" | "unknown";
 
-/** One food a saved recipe needs, as `POST /api/cook/readiness` returns it. */
+/** One food a recipe needs, as `POST /api/cook/readiness` returns it. */
 export type ReadinessFood = {
   /** The matched food; `null` when `state` is `missing`. */
   food_id: string | null;
@@ -122,7 +124,7 @@ export type ReadinessFood = {
   available: number;
   /**
    * The amount the recipe takes in `unit`: the last cook's confirmed amount,
-   * else the recipe's own estimate. `null` when missing.
+   * else the recipe's own estimate. `null` when missing or unknown.
    */
   needed: number | null;
   /** The food's stock unit, such as "g" or "egg"; `null` when missing. */
@@ -131,7 +133,7 @@ export type ReadinessFood = {
 
 /** Data of `POST /api/cook/readiness`. */
 export type CookReadiness = {
-  /** True when every food is `ready`, which enables Cook Again. */
+  /** True when no food is `low` or `missing`, which enables the cook button. */
   ready: boolean;
   /** One entry per food the recipe draws on; kitchen basics are left out. */
   foods: ReadinessFood[];

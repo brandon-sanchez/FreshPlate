@@ -15,17 +15,26 @@ export function readinessByLine(
   );
 }
 
+type ReadinessPillContent = {
+  label: string;
+  blocksCooking: boolean;
+};
+
 /**
- * Returns the pill text for a food the kitchen doesn't fully cover:
- * "Missing", or "Low - have 1 egg of 3 eggs". Returns `null` for a covered
- * food, which shows no pill.
+ * Returns the pill for a food: "Missing", "Low - have 1 egg of 3 eggs", or
+ * "Can't check this one" when the recipe's amount can't be compared with
+ * stock. Returns `null` for a covered food, which shows no pill.
  */
-export function readinessPillLabel(food: ReadinessFood): string | null {
-  if (food.state === "missing") return "Missing";
+export function readinessPill(food: ReadinessFood): ReadinessPillContent | null {
+  if (food.state === "missing") return { label: "Missing", blocksCooking: true };
+  if (food.state === "unknown") return { label: "Can't check this one", blocksCooking: false };
   if (food.state === "ready" || food.unit === null || food.needed === null) {
     return null;
   }
-  return `Low - have ${formatAmount(food.available, food.unit, false)} of ${formatAmount(food.needed, food.unit, false)}`;
+  return {
+    label: `Low - have ${formatAmount(food.available, food.unit, false)} of ${formatAmount(food.needed, food.unit, false)}`,
+    blocksCooking: true,
+  };
 }
 
 /** Returns "Cooked 3×" for a recipe cooked at least once, else `null`. */

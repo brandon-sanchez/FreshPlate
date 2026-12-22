@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import Pill from "@/components/Pill";
 import { useTheme } from "@/hooks/useTheme";
-import { readinessPillLabel } from "@/lib/cook-readiness";
+import { readinessPill } from "@/lib/cook-readiness";
 import type { ReadinessFood } from "@/types/cook";
 
 type ReadinessPillProps = {
@@ -9,14 +9,21 @@ type ReadinessPillProps = {
   food: ReadinessFood | undefined;
 };
 
-/** Shows "Missing" or "Low - have X of Y" on an ingredient the kitchen doesn't fully cover. */
+/**
+ * Shows "Missing" or "Low - have X of Y" in the critical color on an
+ * ingredient that blocks cooking, or "Can't check this one" in muted colors.
+ */
 export default function ReadinessPill({ food }: ReadinessPillProps) {
   const { colors } = useTheme();
-  const label = food ? readinessPillLabel(food) : null;
-  if (!label) return null;
+  const pill = food ? readinessPill(food) : null;
+  if (!pill) return null;
   return (
     <View style={{ alignSelf: "flex-start" }}>
-      <Pill label={label} color={colors.crit} border={colors.crit} />
+      <Pill
+        label={pill.label}
+        color={pill.blocksCooking ? colors.crit : colors.textMuted}
+        border={pill.blocksCooking ? colors.crit : colors.border}
+      />
     </View>
   );
 }
