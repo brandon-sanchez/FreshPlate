@@ -148,6 +148,7 @@ const defaultProps = {
   ending: { kind: "empty", dish: "meal" } as RecipeFeedEnding,
   onPreview: jest.fn(),
   onCook: jest.fn(),
+  onCancelSwipe: jest.fn(),
   onRestore: jest.fn(),
 };
 

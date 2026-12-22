@@ -38,6 +38,8 @@ type RecipeCardSwipeProps = {
   reducedMotion: boolean;
   /** Called on a committed right swipe, after the card starts springing back. */
   onCook: () => void;
+  /** Called on a committed left swipe, as the card starts to leave. */
+  onDiscardStart: () => void;
   /** Called on a committed left swipe, once the card has left the screen. */
   onDiscard: () => void;
   /** The card. */
@@ -49,17 +51,18 @@ type RecipeCardSwipeProps = {
  * with a slight tilt while vertical drags stay with the feed's scroll.
  *
  * A swipe commits when it is released past its commit distance, or flicked
- * the way it moved. A committed left swipe throws the card off the screen,
- * then calls `onDiscard`, and ignores any touch on the card until then. A
- * committed right swipe springs the card back with a short press pulse and
- * calls `onCook`. Any other swipe springs back and does nothing. "Cook this"
- * and "Not this" panels fade in behind the card as it moves, and a light
- * haptic marks the point where letting go commits.
+ * the way it moved. A committed left swipe calls `onDiscardStart`, throws the
+ * card off the screen, then calls `onDiscard`, and ignores any touch on the
+ * card until then. A committed right swipe springs the card back with a short
+ * press pulse and calls `onCook`. Any other swipe springs back and does
+ * nothing. "Cook this" and "Not this" panels fade in behind the card as it
+ * moves, and a light haptic marks the point where letting go commits.
  */
 export default function RecipeCardSwipe({
   testKey,
   reducedMotion,
   onCook,
+  onDiscardStart,
   onDiscard,
   children,
 }: RecipeCardSwipeProps) {
@@ -73,13 +76,16 @@ export default function RecipeCardSwipe({
   // keeps one gesture for the card's life, so a render mid-drag never swaps
   // the handler under the finger.
   const onCookRef = useRef(onCook);
+  const onDiscardStartRef = useRef(onDiscardStart);
   const onDiscardRef = useRef(onDiscard);
   useLayoutEffect(() => {
     onCookRef.current = onCook;
+    onDiscardStartRef.current = onDiscardStart;
     onDiscardRef.current = onDiscard;
-  }, [onCook, onDiscard]);
+  }, [onCook, onDiscardStart, onDiscard]);
   const pan = useMemo(() => {
     const cook = () => onCookRef.current();
+    const startDiscard = () => onDiscardStartRef.current();
     const discard = () => onDiscardRef.current();
     return Gesture.Pan()
       .withTestId(`recipe-card-swipe-${testKey}`)
@@ -95,6 +101,7 @@ export default function RecipeCardSwipe({
           : null;
         if (direction === "left") {
           leaving.value = true;
+          runOnJS(startDiscard)();
           const done = (finished?: boolean) => {
             if (finished) runOnJS(discard)();
           };

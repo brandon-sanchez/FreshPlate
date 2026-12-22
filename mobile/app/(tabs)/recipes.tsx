@@ -13,6 +13,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
 import Toast from "@/lib/toast";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useIsFocused } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
@@ -29,7 +30,7 @@ import {
   buildRecipeFeedSessionRequest,
   countAnsweredPreferences,
 } from "@/lib/recipes";
-import { cookedLabel, type CookGate } from "@/lib/cook-readiness";
+import { cookButton, cookedLabel, type CookGate } from "@/lib/cook-readiness";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
@@ -46,20 +47,32 @@ import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
+type OpenRecipe = {
+  recipe: RecipeSuggestion;
+  stage: "checkingSwipe" | "previewSheet" | "fullRecipe";
+};
+
+const SWIPE_CHECK_LIMIT_MS = 1000;
+
 /**
  * The Recipes tab: a feed generated for this kitchen, and the household's
- * saved recipes. The recipe opened from either one is checked against the
- * kitchen before it can be cooked.
+ * saved recipes. A recipe opened from either one, or swiped right in the feed,
+ * is checked against the kitchen before it can be cooked. A swipe starts the
+ * cook only if the check passes within `SWIPE_CHECK_LIMIT_MS`; otherwise it
+ * opens the preview, where the cook button takes over.
  */
 export default function RecipesScreen() {
   const router = useRouter();
   const saved = useSavedRecipes();
   const cook = useActiveCook();
-  const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
-  const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
+  const isFocused = useIsFocused();
+  const [opened, setOpened] = useState<OpenRecipe | null>(null);
+  const openRecipe = opened?.recipe ?? null;
+  const swipedRecipe = opened?.stage === "checkingSwipe" ? opened.recipe : null;
+  const previewRecipe = opened?.stage === "previewSheet" ? opened.recipe : null;
+  const detailRecipe = opened?.stage === "fullRecipe" ? opened.recipe : null;
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
   const cookCounts = useCookCounts();
-  const openRecipe = previewRecipe ?? detailRecipe;
   const readiness = useRecipeReadiness(openRecipe);
   const cookGate: CookGate = {
     readiness: readiness.data,
@@ -75,9 +88,50 @@ export default function RecipesScreen() {
       });
     });
   };
-  const startCook = async (recipe: RecipeSuggestion) => {
-    if (await cook.start(recipe)) setDetailRecipe(recipe);
+  const startCook = useCallback(
+    async (recipe: RecipeSuggestion) => {
+      if (await cook.start(recipe)) setOpened({ recipe, stage: "fullRecipe" });
+    },
+    [cook],
+  );
+  const cookFromSwipe = (recipe: RecipeSuggestion) => {
+    if (cook.activeCook?.recipe.recipe_id === recipe.recipe_id) {
+      void startCook(recipe);
+    } else {
+      setOpened({ recipe, stage: "checkingSwipe" });
+    }
   };
+  const cancelSwipe = useCallback(
+    () => setOpened((current) => (current?.stage === "checkingSwipe" ? null : current)),
+    [],
+  );
+  const previewSwiped = useCallback(
+    () =>
+      setOpened((current) =>
+        current?.stage === "checkingSwipe"
+          ? { ...current, stage: "previewSheet" }
+          : current,
+      ),
+    [],
+  );
+  const checkAnswered = readiness.data !== undefined || readiness.isError;
+  const canCook = cookButton(cookGate).enabled;
+  useEffect(() => {
+    if (!swipedRecipe) return;
+    if (!isFocused) {
+      cancelSwipe();
+    } else if (checkAnswered && canCook) {
+      cancelSwipe();
+      void startCook(swipedRecipe);
+    } else if (checkAnswered) {
+      previewSwiped();
+    }
+  }, [swipedRecipe, isFocused, checkAnswered, canCook, cancelSwipe, previewSwiped, startCook]);
+  useEffect(() => {
+    if (!swipedRecipe) return;
+    const limit = setTimeout(previewSwiped, SWIPE_CHECK_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, [swipedRecipe, previewSwiped]);
   const checklistAfterDismiss = useRef(false);
   const openChecklist = () =>
     router.push({ pathname: "/cook", params: { stage: "checklist" } });
@@ -87,13 +141,14 @@ export default function RecipesScreen() {
         saved={saved}
         cookCounts={cookCounts.data}
         onToggleSave={toggleSave}
-        onPreview={setPreviewRecipe}
-        onCook={(recipe) => void startCook(recipe)}
+        onPreview={(recipe) => setOpened({ recipe, stage: "previewSheet" })}
+        onCook={cookFromSwipe}
+        onCancelSwipe={cancelSwipe}
       />
       <RecipeIngredientsSheet
         recipe={previewRecipe}
-        onClose={() => setPreviewRecipe(null)}
-        onOpenDetail={setDetailRecipe}
+        onClose={() => setOpened(null)}
+        onOpenDetail={(recipe) => setOpened({ recipe, stage: "fullRecipe" })}
         onCook={(recipe) => void startCook(recipe)}
         cookGate={cookGate}
       />
@@ -102,13 +157,13 @@ export default function RecipesScreen() {
         isSaved={detailRecipe !== null && saved.savedIds.has(detailRecipe.recipe_id)}
         isSavePending={saved.isToggling}
         onToggleSave={toggleSave}
-        onClose={() => setDetailRecipe(null)}
+        onClose={() => setOpened(null)}
         cooking={detailCooking}
         cookPending={cook.pending}
         onCook={(recipe) => void startCook(recipe)}
         cookGate={cookGate}
         onDoneCooking={() => {
-          setDetailRecipe(null);
+          setOpened(null);
           // iOS drops a screen presented while this modal is still sliding
           // away, so the checklist opens once it has dismissed. Android's
           // Modal has no onDismiss and needs no wait.
@@ -131,9 +186,11 @@ type RecipesContentProps = {
   onToggleSave: (recipe: RecipeSuggestion, saved: boolean) => void;
   onPreview: (recipe: RecipeSuggestion) => void;
   onCook: (recipe: RecipeSuggestion) => void;
+  /** Drops a right swipe still waiting for its kitchen check, if there is one. */
+  onCancelSwipe: () => void;
 };
 
-function RecipesContent({ saved, cookCounts, onToggleSave, onPreview, onCook }: RecipesContentProps) {
+function RecipesContent({ saved, cookCounts, onToggleSave, onPreview, onCook, onCancelSwipe }: RecipesContentProps) {
   const { colors, fonts } = useTheme();
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
@@ -192,10 +249,21 @@ function RecipesContent({ saved, cookCounts, onToggleSave, onPreview, onCook }: 
     preferences,
   ]);
 
+  const openQuestions = () => {
+    onCancelSwipe();
+    setFlowOpen(true);
+  };
+
   const header = (
     <>
       <RecipeScreenHeader />
-      <RecipeTabs tab={tab} onChange={setTab} />
+      <RecipeTabs
+        tab={tab}
+        onChange={(nextTab) => {
+          onCancelSwipe();
+          setTab(nextTab);
+        }}
+      />
     </>
   );
 
@@ -338,19 +406,20 @@ function RecipesContent({ saved, cookCounts, onToggleSave, onPreview, onCook }: 
         isExhausted={feed.isExhausted}
         ending={feed.ending}
         bottomInset={tabBarHeight + 28}
-        onAsk={() => setFlowOpen(true)}
+        onAsk={openQuestions}
         onDismiss={feed.dismiss}
         onRestore={feed.restore}
         onSteer={feed.steer}
         onNearEnd={feed.maybePrefetch}
         onRetryMore={feed.retryPrefetch}
         onAddItems={() => router.push("/(tabs)/inventory")}
-        onEditAnswers={() => setFlowOpen(true)}
+        onEditAnswers={openQuestions}
         savedIds={saved.savedIds}
         onToggleSave={onToggleSave}
         isSavePending={saved.isToggling}
         onPreview={onPreview}
         onCook={onCook}
+        onCancelSwipe={onCancelSwipe}
       />
     );
   }
