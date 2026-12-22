@@ -250,10 +250,85 @@ def test_kitchen_basics_are_left_out_and_lines_sharing_a_food_are_summed(make_cl
     ] == [(OIL_ID, [1, 2], 34.5)]
 
 
-def test_seasoning_and_unconvertible_amounts_need_only_some_stock(make_client):
-    data = data_of(check(make_client, ingredient("Salt", SALT_ID, 1, "pinch")))
+@pytest.mark.parametrize(
+    ("amount", "unit"), [(1, "pinch"), (0, "to taste"), (0, "cup"), (None, "cup")]
+)
+def test_seasoning_and_zero_amounts_need_only_some_stock(make_client, amount, unit):
+    data = data_of(check(make_client, ingredient("Salt", SALT_ID, amount, unit)))
 
-    assert (data["ready"], data["foods"][0]["needed"]) == (True, 0.0)
+    assert data["ready"] is True
+    assert (data["foods"][0]["state"], data["foods"][0]["needed"]) == ("ready", 0.0)
+
+
+def test_an_amount_that_cannot_convert_is_unknown_and_does_not_block(make_client):
+    data = data_of(
+        check(
+            make_client,
+            ingredient("Eggs", EGGS_ID, 2, "cup"),
+            ingredient("Olive oil", OIL_ID, 2, "tbsp"),
+        )
+    )
+
+    assert data["ready"] is True
+    assert data["foods"][0] == {
+        "food_id": EGGS_ID,
+        "name": "Eggs",
+        "lines": [0],
+        "state": "unknown",
+        "available": 4.0,
+        "needed": None,
+        "unit": "egg",
+    }
+
+
+def test_an_unknown_food_does_not_hide_another_food_running_short(make_client):
+    data = data_of(
+        check(
+            make_client,
+            ingredient("Eggs", EGGS_ID, 2, "cup"),
+            ingredient("Rice", NEW_RICE_ID, 400, "g"),
+        )
+    )
+
+    assert data["ready"] is False
+    assert [food["state"] for food in data["foods"]] == ["unknown", "low"]
+
+
+@pytest.mark.parametrize(
+    ("eggs", "state", "needed", "ready"),
+    [(5, "low", 5.0, False), (4, "unknown", None, True)],
+)
+def test_a_partly_convertible_food_is_low_only_when_that_part_exceeds_stock(
+    make_client, eggs, state, needed, ready
+):
+    data = data_of(
+        check(
+            make_client,
+            ingredient("Eggs", EGGS_ID, eggs, "egg"),
+            ingredient("Beaten eggs", EGGS_ID, 1, "cup"),
+        )
+    )
+
+    assert data["ready"] is ready
+    food = data["foods"][0]
+    assert (food["lines"], food["state"], food["needed"]) == ([0, 1], state, needed)
+
+
+@pytest.mark.parametrize(("confirmed", "state"), [(3, "ready"), (6, "low")])
+def test_a_confirmed_amount_settles_an_ingredient_that_cannot_convert(
+    make_client, confirmed, state
+):
+    data = data_of(
+        check(
+            make_client,
+            ingredient("Eggs", EGGS_ID, 2, "cup"),
+            history=FakeHistory({EGGS_ID: confirmed}),
+        )
+    )
+
+    food = data["foods"][0]
+    assert (food["state"], food["needed"]) == (state, float(confirmed))
+    assert data["ready"] is (state == "ready")
 
 
 def test_unreadable_foods_or_history_are_unavailable(make_client):

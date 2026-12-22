@@ -17,7 +17,7 @@ class CookHistoryError(RuntimeError):
 
 
 class CookHistorySource(Protocol):
-    """Where Cook Again reads a recipe's last cook."""
+    """Where the readiness check reads a recipe's last cook."""
 
     async def last_confirmed_amounts(
         self, household_id: UUID, recipe_id: UUID

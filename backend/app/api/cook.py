@@ -1,4 +1,4 @@
-"""Cook endpoints: plan the checklist, check Cook Again readiness, confirm a cook."""
+"""Cook endpoints: plan the checklist, check readiness, confirm a cook."""
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -93,13 +93,13 @@ async def check_cook_readiness(
     foods: FoodLineSource = Depends(get_cook_food_source),
     history: CookHistorySource = Depends(get_cook_history_source),
 ) -> CookReadinessResponse:
-    """Check whether a saved recipe can be cooked again with current stock.
+    """Check whether a recipe can be cooked with current stock.
 
     Reads the household's foods with unexpired stock and the recipe's latest
     cook as the caller. Changes nothing.
 
     Args:
-        payload: The household and the saved recipe.
+        payload: The household and the recipe.
         _user_id: The authenticated caller. Supabase reads it again from the
             JWT.
         foods: Where the household's foods are read from.

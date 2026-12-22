@@ -123,14 +123,14 @@ class CookPlanResponse(BaseModel):
 
 
 class CookReadinessRequest(BaseModel):
-    """Request body for checking whether a saved recipe can be cooked now.
+    """Request body for checking whether a recipe can be cooked now.
 
     Attributes:
         household_id: The caller's household. Its foods and cook history are
             read as the caller, so a household the caller is not in reads as
             an empty kitchen with no history.
-        recipe_id: The saved recipe. Its cook history joins on this id.
-        ingredients: The saved recipe's ingredients, in recipe order.
+        recipe_id: The recipe. Its cook history joins on this id.
+        ingredients: The recipe's ingredients, in recipe order.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -141,23 +141,26 @@ class CookReadinessRequest(BaseModel):
     )
 
 
-ReadinessState = Literal["ready", "low", "missing"]
-"""Whether a food covers the recipe: fully, partly, or not at all."""
+ReadinessState = Literal["ready", "low", "missing", "unknown"]
+"""Whether a food covers the recipe: fully, partly, not at all, or can't be told."""
 
 
 class ReadinessFood(BaseModel):
-    """One food a saved recipe needs, and whether the kitchen covers it.
+    """One food a recipe needs, and whether the kitchen covers it.
 
     Attributes:
         food_id: The matched food, or None when no food in stock matches.
         name: The matched food's name, else the first ingredient's name.
         lines: Indexes of the ingredients this food covers, in recipe order.
         state: ``ready`` when ``available`` covers ``needed``, ``low`` when
-            some stock is left but not enough, ``missing`` when none is.
+            some stock is left but not enough, ``missing`` when none is, and
+            ``unknown`` when some is left but an amount can't be converted
+            into ``unit`` to compare, such as 2 cups of egg.
         available: Unexpired stock in ``unit``. 0 when ``missing``.
         needed: The amount the recipe takes, in ``unit``: the last cook's
             confirmed amount, else the recipe's converted estimate. 0 when
-            nothing converts, such as a pinch of salt. None when ``missing``.
+            the recipe draws nothing, such as a pinch of salt. None when
+            ``missing`` or ``unknown``.
         unit: The food's stock unit, such as "g", "ml" or "egg". None when
             ``missing``.
     """
@@ -172,10 +175,11 @@ class ReadinessFood(BaseModel):
 
 
 class CookReadinessData(BaseModel):
-    """Whether a saved recipe can be cooked with the current stock.
+    """Whether a recipe can be cooked with the current stock.
 
     Attributes:
-        ready: True when every food is ``ready``, so Cook Again is enabled.
+        ready: True when no food is ``low`` or ``missing``, which enables the
+            app's cook button.
         foods: One entry per food the recipe draws on, ordered by its first
             ingredient. Kitchen basics are left out.
     """

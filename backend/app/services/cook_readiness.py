@@ -1,4 +1,4 @@
-"""Decide whether a saved recipe can be cooked again with the current stock."""
+"""Decide whether a recipe can be cooked with the current stock."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from app.ai.agents.models import RecipeIngredient
-from app.inventory.cook_plan import CookLine, FoodStock, plan_cook
+from app.inventory.cook_plan import CookLine, FoodPlan, FoodStock, plan_cook
 from app.inventory.food_facts import FoodLine
 from app.inventory.food_names import food_name_key
-from app.models.cook import CookReadinessData, ReadinessFood
+from app.models.cook import CookReadinessData, ReadinessFood, ReadinessState
 
 
 def assess_readiness(
@@ -18,22 +18,24 @@ def assess_readiness(
     foods: Sequence[FoodLine],
     last_confirmed: Mapping[str, Decimal],
 ) -> CookReadinessData:
-    """Compare what a saved recipe needs with the household's stock.
+    """Compare what a recipe needs with the household's stock.
 
     Each tracked ingredient matches a food in stock by its food id, else by
     its name, compared as ``food_name_key`` does. A food needs the amount the
     last cook of this recipe confirmed for it, else the recipe's amounts
-    converted into the food's stock base. Kitchen basics are left out.
+    converted into the food's stock base. A food with an amount that can't be
+    converted is ``unknown``, unless the amounts that do convert already
+    exceed its stock. Kitchen basics are left out.
 
     Args:
-        ingredients: The saved recipe's ingredients, in recipe order.
+        ingredients: The recipe's ingredients, in recipe order.
         foods: The household's foods with unexpired stock.
         last_confirmed: The last cook's confirmed amount per food id, in the
             food's stock base. Empty when the recipe was never cooked.
 
     Returns:
-        One entry per food the recipe uses, and ``ready`` when all of them
-        are covered.
+        One entry per food the recipe uses, and ``ready`` when none of them
+        is ``low`` or ``missing``.
     """
     by_id = {food.id: food for food in foods}
     by_name = {food_name_key(food.name): food for food in foods}
@@ -50,9 +52,9 @@ def assess_readiness(
         else:
             matched.setdefault(food.id, []).append(index)
 
-    estimates = _recipe_draws_by_food(ingredients, matched, by_id)
+    plans = _plans_by_food(ingredients, matched, by_id)
     entries = [
-        _matched(by_id[food_id], lines, last_confirmed.get(food_id, estimates[food_id]))
+        _matched(by_id[food_id], lines, plans[food_id], last_confirmed.get(food_id))
         for food_id, lines in matched.items()
     ] + [
         ReadinessFood(
@@ -68,15 +70,16 @@ def assess_readiness(
     ]
     entries.sort(key=lambda entry: entry.lines[0])
     return CookReadinessData(
-        ready=all(entry.state == "ready" for entry in entries), foods=entries
+        ready=all(entry.state in ("ready", "unknown") for entry in entries),
+        foods=entries,
     )
 
 
-def _recipe_draws_by_food(
+def _plans_by_food(
     ingredients: Sequence[RecipeIngredient],
     matched: Mapping[str, list[int]],
     by_id: Mapping[str, FoodLine],
-) -> dict[str, Decimal]:
+) -> dict[str, FoodPlan]:
     lines = [
         CookLine(
             UUID(food_id),
@@ -95,17 +98,28 @@ def _recipe_draws_by_food(
             for food_id in matched
         },
     )
-    return {str(food.food_id): food.draw for food in plan.foods}
+    return {str(food.food_id): food for food in plan.foods}
 
 
-def _matched(food: FoodLine, lines: list[int], needed: Decimal) -> ReadinessFood:
-    available = Decimal(str(food.available))
+def _matched(
+    food: FoodLine, lines: list[int], plan: FoodPlan, confirmed: Decimal | None
+) -> ReadinessFood:
+    needed = plan.draw if confirmed is None else confirmed
+    state: ReadinessState = "ready"
+    if needed > Decimal(str(food.available)):
+        state = "low"
+    elif confirmed is None and _has_unconverted_amount(plan):
+        state = "unknown"
     return ReadinessFood(
         food_id=food.id,
         name=food.name,
         lines=lines,
-        state="ready" if available >= needed else "low",
+        state=state,
         available=food.available,
-        needed=float(needed),
+        needed=None if state == "unknown" else float(needed),
         unit=food.stock_unit,
     )
+
+
+def _has_unconverted_amount(plan: FoodPlan) -> bool:
+    return any(ask.amount > 0 for ask in plan.asks)
