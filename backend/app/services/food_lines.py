@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any, Protocol
 from uuid import UUID
@@ -65,26 +66,28 @@ class SupabaseFoodLineSource:
     async def list_food_lines(self, household_id: UUID) -> list[FoodLine]:
         """Return one line for each of the household's foods with unexpired stock.
 
-        Makes two PostgREST reads. Expired batches count only toward
+        Makes two PostgREST reads at once. Expired batches count only toward
         ``food_stock.expired_quantity``, so they never reach ``available``.
-        A food deleted between the two reads is left out.
+        A food added or deleted between the two reads is left out.
 
         Raises:
             FoodLinesError: When Supabase is not configured, a read fails or
                 times out, or a row is malformed.
         """
-        stock_rows = await self._get(
-            "food_stock",
-            {
-                "select": _STOCK_COLUMNS,
-                "household_id": f"eq.{household_id}",
-                "available": "gt.0",
-                "order": "name.asc",
-            },
-        )
-        fact_rows = await self._get(
-            "food_facts",
-            {"select": _FACT_COLUMNS, "household_id": f"eq.{household_id}"},
+        stock_rows, fact_rows = await asyncio.gather(
+            self._get(
+                "food_stock",
+                {
+                    "select": _STOCK_COLUMNS,
+                    "household_id": f"eq.{household_id}",
+                    "available": "gt.0",
+                    "order": "name.asc",
+                },
+            ),
+            self._get(
+                "food_facts",
+                {"select": _FACT_COLUMNS, "household_id": f"eq.{household_id}"},
+            ),
         )
         facts_by_id = {row.get("id"): row for row in fact_rows}
         try:

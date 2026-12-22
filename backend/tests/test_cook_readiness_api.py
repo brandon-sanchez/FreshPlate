@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -106,6 +107,31 @@ def check(make_client, *ingredients: dict[str, Any], foods=None, history=None):
 def data_of(response) -> dict[str, Any]:
     assert response.status_code == 200, response.text
     return response.json()["data"]
+
+
+def test_foods_and_the_last_cook_are_read_at_the_same_time(make_client):
+    both_reading = asyncio.Barrier(2)
+
+    class Foods(FakeFoodLineSource):
+        async def list_food_lines(self, household_id: Any) -> list[Any]:
+            await asyncio.wait_for(both_reading.wait(), timeout=1)
+            return await super().list_food_lines(household_id)
+
+    class History(FakeHistory):
+        async def last_confirmed_amounts(
+            self, household_id: UUID, recipe_id: UUID
+        ) -> dict[str, Decimal]:
+            await asyncio.wait_for(both_reading.wait(), timeout=1)
+            return await super().last_confirmed_amounts(household_id, recipe_id)
+
+    response = check(
+        make_client,
+        ingredient("Eggs", EGGS_ID, 2, "egg"),
+        foods=Foods([EGGS]),
+        history=History(),
+    )
+
+    assert data_of(response)["ready"] is True
 
 
 def test_a_recipe_never_cooked_needs_its_own_converted_amounts(make_client):
