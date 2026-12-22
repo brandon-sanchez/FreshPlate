@@ -1,4 +1,4 @@
-import { eatersFor, formatServings, parseServings, stepServings } from "@/lib/who-ate";
+import { NOT_EATEN, SMALLEST_EATEN, eatersFor, formatServings, parseServings, stepServings } from "@/lib/who-ate";
 
 describe("stepServings", () => {
   it("moves by halves and stays between 0 and 99", () => {
@@ -17,14 +17,17 @@ describe("parseServings", () => {
     ["2.", 2],
     ["0.755", 0.76],
     ["150", 99],
-    ["0", 0.01],
-    ["0.001", 0.01],
   ])("reads %p as %p", (text, servings) => {
-    expect(parseServings(text)).toBe(servings);
+    expect(parseServings(text, NOT_EATEN)).toBe(servings);
+  });
+
+  it.each(["0", "0.001"])("raises %p to the row's minimum", (text) => {
+    expect(parseServings(text, SMALLEST_EATEN)).toBe(0.01);
+    expect(parseServings(text, NOT_EATEN)).toBe(0);
   });
 
   it.each(["", ".", "abc", "1.2.3", "-1"])("refuses %p", (text) => {
-    expect(parseServings(text)).toBeNull();
+    expect(parseServings(text, NOT_EATEN)).toBeNull();
   });
 });
 

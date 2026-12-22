@@ -17,7 +17,15 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSetCookEaters } from "@/hooks/useSetCookEaters";
 import { NoConnectionError } from "@/lib/cook-api";
 import { useTheme } from "@/hooks/useTheme";
-import { MAX_SERVINGS, eatersFor, formatServings, parseServings, stepServings } from "@/lib/who-ate";
+import {
+  MAX_SERVINGS,
+  NOT_EATEN,
+  SMALLEST_EATEN,
+  eatersFor,
+  formatServings,
+  parseServings,
+  stepServings,
+} from "@/lib/who-ate";
 import { useAuthStore } from "@/stores/auth";
 import { card, fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
@@ -122,13 +130,15 @@ export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) 
               title="Myself"
               hint="Servings I ate"
               servings={myself}
+              minTyped={SMALLEST_EATEN}
               onChange={setMyself}
             />
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <ServingsRow
               title="Guests"
-              hint="People outside your household. Not counted in anyone's stats."
+              hint="Servings guests ate. Not counted in anyone's stats."
               servings={guests}
+              minTyped={NOT_EATEN}
               onChange={setGuests}
             />
           </View>
@@ -164,17 +174,18 @@ type ServingsRowProps = {
   title: string;
   hint: string;
   servings: number;
+  minTyped: number;
   onChange: (servings: number) => void;
 };
 
-function ServingsRow({ title, hint, servings, onChange }: ServingsRowProps) {
+function ServingsRow({ title, hint, servings, minTyped, onChange }: ServingsRowProps) {
   const { colors, fonts } = useTheme();
   const [draft, setDraft] = useState<string | null>(null);
   const shown = formatServings(servings);
 
   const type = (text: string) => {
     setDraft(text);
-    const typed = parseServings(text);
+    const typed = parseServings(text, minTyped);
     if (typed !== null) onChange(typed);
   };
 

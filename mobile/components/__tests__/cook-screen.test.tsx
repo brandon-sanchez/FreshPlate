@@ -316,6 +316,29 @@ it("snaps a typed amount outside 0.01 to 99 to the nearest edge", async () => {
   expect(screen.getByRole("button", { name: "Guests, 99 servings" })).toBeTruthy();
 });
 
+it("saves no guests after 0 is typed over a guest amount", async () => {
+  renderCookScreen();
+  await confirmCook();
+  expect(
+    screen.getByText("Servings guests ate. Not counted in anyone's stats."),
+  ).toBeTruthy();
+
+  fireEvent.press(screen.getByRole("button", { name: "More servings for Guests" }));
+  fireEvent.press(screen.getByRole("button", { name: "Guests, 0.5 servings" }));
+  fireEvent.changeText(screen.getByLabelText("Guests servings"), "0");
+  fireEvent(screen.getByLabelText("Guests servings"), "blur");
+  expect(screen.getByRole("button", { name: "Guests, 0 servings" })).toBeTruthy();
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+  });
+
+  expect(mockRpc).toHaveBeenCalledWith("set_cook_eaters", {
+    p_cook_event_id: "event-1",
+    p_members: [{ user_id: "u1", servings: 1 }],
+    p_guest_servings: 0,
+  });
+});
+
 it("sends one save when Save is tapped twice in one frame", async () => {
   let finish: (value: unknown) => void = () => {};
   mockRpc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
