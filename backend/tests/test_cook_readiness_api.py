@@ -204,6 +204,20 @@ def test_green_requires_the_full_amount(make_client):
     assert (low["ready"], low["foods"][0]["state"]) == (False, "low")
 
 
+@pytest.mark.parametrize("confirmed", [{}, {NEW_RICE_ID: 205.6}])
+def test_using_all_of_a_finely_measured_food_is_ready(make_client, confirmed):
+    data = data_of(
+        check(
+            make_client,
+            ingredient("Rice", NEW_RICE_ID, 205.55, "g"),
+            foods=FakeFoodLineSource([{**RICE, "available": 205.55}]),
+            history=FakeHistory(confirmed),
+        )
+    )
+
+    assert (data["ready"], data["foods"][0]["state"]) == (True, "ready")
+
+
 def test_a_food_with_no_stock_left_is_missing(make_client):
     data = data_of(
         check(

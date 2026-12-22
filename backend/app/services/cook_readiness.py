@@ -7,7 +7,13 @@ from decimal import Decimal
 from uuid import UUID
 
 from app.ai.agents.models import RecipeIngredient
-from app.inventory.cook_plan import CookLine, FoodPlan, FoodStock, plan_cook
+from app.inventory.cook_plan import (
+    CookLine,
+    FoodPlan,
+    FoodStock,
+    plan_cook,
+    round_to_stock_precision,
+)
 from app.inventory.food_facts import FoodLine
 from app.inventory.food_names import food_name_key
 from app.models.cook import CookReadinessData, ReadinessFood, ReadinessState
@@ -105,8 +111,9 @@ def _matched(
     food: FoodLine, lines: list[int], plan: FoodPlan, confirmed: Decimal | None
 ) -> ReadinessFood:
     needed = plan.draw if confirmed is None else confirmed
+    available = round_to_stock_precision(Decimal(str(food.available)), plan.stock_base)
     state: ReadinessState = "ready"
-    if needed > Decimal(str(food.available)):
+    if needed > available:
         state = "low"
     elif confirmed is None and _has_unconverted_amount(plan):
         state = "unknown"
