@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import Animated, { type EntryExitAnimationFunction } from "react-native-reanimated";
 import InventoryRow from "@/components/InventoryRow";
 import LotOutcomeSwipe from "@/components/LotOutcomeSwipe";
+import NewItemGlow from "@/components/NewItemGlow";
 import type { FoodRow } from "@/lib/foodRows";
 
 const ROW_GAP = 6;
@@ -9,8 +10,6 @@ const ROW_GAP = 6;
 type InventoryListRowProps = {
   /** The food to show. */
   row: FoodRow;
-  /** When true, the row pulses once to draw the eye. */
-  highlight: boolean;
   /** Whether the row may request the food's photo. See {@link InventoryRow}. */
   photoEnabled: boolean;
   /** Called with `row` on tap. Keep it stable so unchanged rows skip rendering. */
@@ -23,11 +22,11 @@ type InventoryListRowProps = {
 
 /**
  * One row of the inventory list: an {@link InventoryRow} that swipes left to
- * record its counted batches as used up or tossed.
+ * record its counted batches as used up or tossed, and that glows once when
+ * the food was just added.
  */
 function InventoryListRow({
   row,
-  highlight,
   photoEnabled,
   onPress,
   entering,
@@ -41,12 +40,8 @@ function InventoryListRow({
       style={{ paddingHorizontal: 16, paddingBottom: ROW_GAP }}
     >
       <LotOutcomeSwipe lotIds={lotIds} name={row.name}>
-        <InventoryRow
-          row={row}
-          highlight={highlight}
-          photoEnabled={photoEnabled}
-          onPress={onPress}
-        />
+        <InventoryRow row={row} photoEnabled={photoEnabled} onPress={onPress} />
+        <NewItemGlow row={row} />
       </LotOutcomeSwipe>
     </Animated.View>
   );
