@@ -1,5 +1,5 @@
 import React from "react";
-import { Keyboard, Modal, StyleSheet, Text, type KeyboardEvent } from "react-native";
+import { Keyboard, StyleSheet, Text, type KeyboardEvent } from "react-native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Sheet, SheetFooter } from "@/components/sheet";
@@ -9,7 +9,7 @@ import Toast from "@/lib/toast";
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 const FOOTER_TOP = 34 + 48 + 8;
-const FOOTER_TOP_OVER_KEYBOARD = 336 + 12 + 48 + 8;
+const FOOTER_TOP_OVER_KEYBOARD = 12 + 48 + 8;
 const GAP = 12;
 
 function sheet(open: boolean) {
@@ -28,8 +28,8 @@ function sheet(open: boolean) {
   );
 }
 
-const modal = () => within(screen.UNSAFE_getByType(Modal));
-const toastBottom = () => StyleSheet.flatten(modal().getByTestId("toast").props.style).bottom;
+const panel = () => within(screen.UNSAFE_getAllByProps({ accessibilityViewIsModal: true })[0]);
+const toastBottom = () => StyleSheet.flatten(panel().getByTestId("toast").props.style).bottom;
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
@@ -44,11 +44,11 @@ it("shows a toast above its own footer, with an Undo that works", () => {
   act(() => showUndoToast({ text1: "Moved Dried herbs", onUndo }));
 
   expect(toastBottom()).toBe(FOOTER_TOP + GAP);
-  fireEvent.press(modal().getByRole("button", { name: "Undo" }));
+  fireEvent.press(panel().getByRole("button", { name: "Undo" }));
   expect(onUndo).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the toast above the footer while the keyboard is open", () => {
+it("measures the toast from the sheet, which already sits above the keyboard", () => {
   const showKeyboard: ((event: KeyboardEvent) => void)[] = [];
   jest.spyOn(Keyboard, "addListener").mockImplementation((event, callback) => {
     if (event === "keyboardWillShow") showKeyboard.push(callback);
