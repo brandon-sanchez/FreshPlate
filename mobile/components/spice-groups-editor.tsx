@@ -242,6 +242,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
             list={list}
             basic={basic}
             onSave={(name, groupId) => saveBasic(basic, name, groupId)}
+            onStep={(direction) => stepItem(basic.id, direction)}
             onRemove={() =>
               changeOrExplain((now) => removeBasic(now, basic.id), `Removed ${basic.name}`)
             }

@@ -2,11 +2,14 @@ import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { Sheet, SheetButton, SheetError, SheetField, SheetFooter } from "@/components/sheet";
+import type { StepDirection } from "@/components/spice-edit-card";
 import SpiceGroupChoice from "@/components/spice-group-choice";
+import SpiceMoveButtons from "@/components/spice-move-buttons";
 import {
   findBasic,
   MAX_NAME_LENGTH,
   renameBasic,
+  stepBasic,
   type KitchenBasic,
   type KitchenBasicsList,
 } from "@/lib/kitchen-basics";
@@ -22,13 +25,18 @@ type SpiceItemSheetProps = {
   basic: KitchenBasic;
   /** Called after `onClose` with a name the list accepts and the chosen group. */
   onSave: (name: string, groupId: string) => void;
+  /**
+   * Called when the item should move one place, into the next group at the end
+   * of its own. The sheet stays open.
+   */
+  onStep: (direction: StepDirection) => void;
   /** Called after `onClose` when the item should leave the list. */
   onRemove: () => void;
 };
 
 /**
- * Renders the "Edit item" sheet: rename an item, put it in another group, or
- * remove it from the list.
+ * Renders the "Edit item" sheet: rename an item, move it one place at a time,
+ * put it in another group, or remove it from the list.
  */
 export default function SpiceItemSheet({ open, onClose, ...form }: SpiceItemSheetProps) {
   return (
@@ -52,6 +60,7 @@ function ItemForm({
   list,
   basic,
   onSave,
+  onStep,
   onRemove,
 }: Omit<SpiceItemSheetProps, "open" | "onClose">) {
   const [name, setName] = useState(basic.name);
@@ -89,6 +98,11 @@ function ItemForm({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        <SpiceMoveButtons
+          canMoveUp={stepBasic(list, basic.id, "up").ok}
+          canMoveDown={stepBasic(list, basic.id, "down").ok}
+          onStep={onStep}
+        />
         <SpiceGroupChoice title="Group" groups={list} chosenId={groupId} onChoose={setPickedId} />
         <SheetButton
           label="Remove from my list"

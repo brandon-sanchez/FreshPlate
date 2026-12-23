@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react-native";
+import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import {
   Sheet,
   SheetButton,
@@ -10,6 +10,7 @@ import {
   SheetNote,
 } from "@/components/sheet";
 import { countItems, type StepDirection } from "@/components/spice-edit-card";
+import SpiceMoveButtons from "@/components/spice-move-buttons";
 import {
   canKeepItems,
   MAX_NAME_LENGTH,
@@ -92,24 +93,11 @@ function GroupForm({
         }
       />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.pair}>
-          <SheetButton
-            label="Move up"
-            icon={ArrowUp}
-            filled
-            disabled={index <= 0}
-            onPress={() => onStep("up")}
-            style={styles.half}
-          />
-          <SheetButton
-            label="Move down"
-            icon={ArrowDown}
-            filled
-            disabled={isGone || index === list.length - 1}
-            onPress={() => onStep("down")}
-            style={styles.half}
-          />
-        </View>
+        <SpiceMoveButtons
+          canMoveUp={index > 0}
+          canMoveDown={!isGone && index < list.length - 1}
+          onStep={onStep}
+        />
         <SheetButton
           label="Remove group"
           icon={Trash2}
@@ -146,8 +134,6 @@ function GroupForm({
 
 const styles = StyleSheet.create({
   body: { paddingBottom: 12 },
-  pair: { flexDirection: "row", gap: 10, paddingTop: 8, paddingHorizontal: 16 },
-  half: { flex: 1, marginHorizontal: 0 },
   remove: { marginTop: 14 },
   choice: { marginTop: 8 },
 });

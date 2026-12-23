@@ -778,6 +778,32 @@ describe("editing groups", () => {
     expect(mockServer.current.writes).toHaveLength(1);
   });
 
+  it("moves an item from its sheet, into the next group at the end of its own", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    expect(isDisabled("Move up")).toBe(true);
+    fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
+
+    fireEvent.press(button("Move down"));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+
+    fireEvent.press(button("Move down"));
+    await settle();
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Cumin, Oregano, Thyme",
+    ]);
+    expect(screen.getByRole("radio", { name: "Dried herbs" }).props.accessibilityState.checked).toBe(
+      true,
+    );
+    expect(screen.getByLabelText("Name").props.value).toBe("Ground cumin");
+
+    fireEvent.press(openSheet().getByRole("button", { name: "Undo" }));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+  });
+
   it("removes an item", async () => {
     await edit(LIST, "Everyday spices");
     fireEvent.press(button("Cumin"));
