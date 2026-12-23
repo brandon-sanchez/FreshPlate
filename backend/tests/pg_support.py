@@ -81,14 +81,15 @@ FOODS_MIGRATIONS = (
     "20261107120000_add_foods_and_lots.sql",
 )
 
-KITCHEN_BASICS_MIGRATIONS = (
+UNGROUPED_BASICS_MIGRATIONS = (
     *FOODS_MIGRATIONS,
     "20260804220854_recipe_feed_sessions.sql",
     "20260805190000_recipe_feed_retrieval_cursor.sql",
     "20260905063603_secure_atomic_recipe_feed_refills.sql",
     "20261116140000_add_kitchen_basics.sql",
-    "20261223120000_add_kitchen_basic_groups.sql",
 )
+BASIC_GROUPS_MIGRATION = "20261223120000_add_kitchen_basic_groups.sql"
+KITCHEN_BASICS_MIGRATIONS = (*UNGROUPED_BASICS_MIGRATIONS, BASIC_GROUPS_MIGRATION)
 
 
 _HOSTED_TABLES_NO_MIGRATION_CREATES = """

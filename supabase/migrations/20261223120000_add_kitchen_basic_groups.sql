@@ -40,7 +40,7 @@ ALTER TABLE public.kitchen_basics
 COMMENT ON TABLE public.kitchen_basics IS
     'One seasoning or cooking staple on a household''s list, such as cumin or olive oil. While it is on hand, recipes may use it without it being in inventory. Cooking never deducts it.';
 COMMENT ON COLUMN public.kitchen_basics.on_hand IS
-    'Whether the household has the basic. At most 30 per household, enforced by limit_kitchen_basics.';
+    'Whether the household has the basic. limit_kitchen_basics caps how many it can have on hand.';
 COMMENT ON COLUMN public.kitchen_basics.group_id IS
     'The group the basic is listed in, always one of the same household. NULL means it is in no group.';
 COMMENT ON COLUMN public.kitchen_basics.position IS
@@ -242,7 +242,7 @@ never undoes a tick.
 
 Saves everything or nothing. Errors, by message:
 - KITCHEN_BASICS_CHANGED (55000): p_revision is not the current one. Reload the list first.
-- KITCHEN_BASICS_FULL (23514): more than 200 basics, 30 groups or 30 basics on hand.
+- KITCHEN_BASICS_FULL (23514): more than 30 groups, or more basics than limit_kitchen_basics allows.
 - KITCHEN_BASICS_DUPLICATE (22023): two groups, or two basics, share a food_name_key.
 - KITCHEN_BASICS_INVALID (22023): a missing or malformed field, a name that is not 1 to 40 characters, a repeated id, or an id from another household.
 - 28000 or 42501: the caller is signed out or is not a member of the household.
