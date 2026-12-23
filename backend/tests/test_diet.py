@@ -181,6 +181,38 @@ def test_a_safe_phrase_clears_only_the_words_it_covers(
     assert _diet(diet).allows(food) is allowed
 
 
+@pytest.mark.parametrize(
+    ("diet", "foods", "allowed"),
+    [
+        ("Vegetarian", "Hot dogs, Hotdogs, Hot-dog", False),
+        ("Vegetarian", "Corn dogs, Corndogs", False),
+        ("Vegetarian", "Fish sticks, Fishsticks", False),
+        ("Vegetarian", "Crab meat, Crabmeat", False),
+        ("Vegetarian", "Beef burgers, Beefburgers", False),
+        ("Vegetarian", "Rock fish, Rockfish", False),
+        ("Vegetarian", "Veggie burger, Veggieburgers", True),
+        ("Gluten-free", "Pot stickers, Potstickers", False),
+        ("Gluten-free", "Pierogi, Pierogies", False),
+        ("Gluten-free", "Cheez-It, Cheez-Its", False),
+        ("Gluten-free", "Couscous, Cous cous", False),
+        ("Gluten-free", "Doughnuts, Donuts", False),
+        ("Gluten-free", "Loaf, Loaves", False),
+        ("Keto", "Hash browns, Hashbrowns", False),
+        ("Keto", "Barbecue sauce, Barbeque sauce", False),
+        ("Keto", "Passion fruit, Passionfruit", False),
+        ("Keto", "Monk fruit, Monkfruit", True),
+        ("Vegan", "Soy milk, Soymilk, Soya milk", True),
+        ("Vegan", "Coconut milk, Coconutmilk", True),
+        ("Vegan", "Coconut yogurt, Coconut yoghurt", True),
+        ("Vegan", "Greek yogurt, Greek yoghurt", False),
+    ],
+)
+def test_every_spelling_of_a_food_gets_the_same_answer(
+    diet: str, foods: str, allowed: bool
+) -> None:
+    assert {_diet(diet).allows(food) for food in foods.split(",")} == {allowed}
+
+
 @pytest.mark.parametrize("answer", ["vegan", " Vegan ", "VEGAN"])
 def test_the_diet_answer_ignores_case_and_spacing(answer: str) -> None:
     assert _diet(answer).name == "Vegan"
