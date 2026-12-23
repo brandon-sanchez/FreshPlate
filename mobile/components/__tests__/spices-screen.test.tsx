@@ -183,6 +183,25 @@ describe("the pictures", () => {
     await settle();
   });
 
+  it("makes room under a picture for the widest word of its name", async () => {
+    await openScreen([
+      {
+        id: "sauces",
+        name: "Sauces",
+        basics: [
+          { id: "one", name: "Worcestershire", onHand: true },
+          { id: "two", name: "Worcestershire sauce", onHand: true },
+        ],
+      },
+    ]);
+    const label = (id: string) => within(screen.getByTestId(`spice-name-${id}`));
+    const hidden = { includeHiddenElements: true };
+
+    expect(label("one").getByText("Worcestershire").props.numberOfLines).toBe(1);
+    expect(label("two").getByText("Worcestershire sauce").props.numberOfLines).toBe(2);
+    expect(label("two").getByText("Worcestershire\nsauce", { ...hidden, normalizer: String })).toBeTruthy();
+  });
+
   it("asks for a picture only once it is on screen", async () => {
     await openScreen();
     expect(mockFetchImage).not.toHaveBeenCalled();
