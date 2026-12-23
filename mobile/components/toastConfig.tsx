@@ -219,11 +219,16 @@ function useToastSlide(
 
 type ToastHostProps = {
   /**
-   * Points from the bottom of the screen that the toast must stay above while
+   * Points from the bottom of the parent that the toast must stay above while
    * the keyboard is closed: the top of the tab bar on tab screens, so the
    * toast never covers it, or the bottom safe-area inset elsewhere.
    */
   bottomInset: number;
+  /**
+   * Whether the parent stays above the keyboard by itself, so the toast keeps
+   * to `bottomInset` while the keyboard is open.
+   */
+  aboveKeyboard?: boolean;
 };
 
 /**
@@ -234,7 +239,7 @@ type ToastHostProps = {
  * Mount one under the root navigator. A `Modal` covers the root, so a screen
  * that shows toasts inside one mounts its own host there too.
  */
-export function ToastHost({ bottomInset }: ToastHostProps) {
+export function ToastHost({ bottomInset, aboveKeyboard = false }: ToastHostProps) {
   const { toast, visible } = useToastState();
   const keyboardHeight = useKeyboardHeight();
   const { width: windowWidth } = useWindowDimensions();
@@ -280,7 +285,7 @@ export function ToastHost({ bottomInset }: ToastHostProps) {
       style={{
         position: "absolute",
         left,
-        bottom: Math.max(keyboardHeight, bottomInset) + STACK_GAP,
+        bottom: Math.max(aboveKeyboard ? 0 : keyboardHeight, bottomInset) + STACK_GAP,
         width,
         opacity,
         transform: [{ translateX }],

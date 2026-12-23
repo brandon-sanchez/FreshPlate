@@ -49,7 +49,6 @@ export function Sheet({ open, onClose, title, closeLabel, size, children }: Shee
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const keyboardHeight = useKeyboardHeight();
   const footerHeight = FOOTER_TOP_PADDING + FOOTER_BUTTON_HEIGHT + useFooterBottomPadding();
   return (
     <Modal
@@ -98,9 +97,9 @@ export function Sheet({ open, onClose, title, closeLabel, size, children }: Shee
           </View>
           {children}
           <View style={[styles.underKeyboard, { backgroundColor: colors.bg }]} />
+          {open ? <ToastHost bottomInset={footerHeight} aboveKeyboard /> : null}
         </View>
       </KeyboardAvoidingView>
-      {open ? <ToastHost bottomInset={keyboardHeight + footerHeight} /> : null}
     </Modal>
   );
 }

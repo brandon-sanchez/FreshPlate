@@ -17,6 +17,7 @@ import { fontSize, lineHeight, radius } from "@/constants/theme";
 /** Side of one round picture, in points. */
 export const SPICE_PICTURE_SIZE = 64;
 
+const PICTURE_GAP = 16;
 const VIEWABILITY = { itemVisiblePercentThreshold: 15 };
 
 type SpicePicturesProps = {
@@ -93,7 +94,7 @@ function SpicePicture({ basic, enabled }: { basic: KitchenBasic; enabled: boolea
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 16, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 26 },
+  row: { gap: PICTURE_GAP, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 26 },
   item: { alignItems: "center", gap: 6 },
   picture: {
     width: SPICE_PICTURE_SIZE,
@@ -101,5 +102,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  name: { fontSize: fontSize.label, lineHeight: lineHeight.label, textAlign: "center" },
+  name: {
+    marginHorizontal: -PICTURE_GAP / 2,
+    fontSize: fontSize.label,
+    lineHeight: lineHeight.label,
+    textAlign: "center",
+  },
 });
