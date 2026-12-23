@@ -797,6 +797,31 @@ describe("editing groups", () => {
     expect(mockServer.current.writes).toHaveLength(1);
   });
 
+  it("leaves a renamed item where another phone moved it", async () => {
+    await edit(LIST, "Everyday spices");
+    const release = mockServer.current.hold();
+    mockServer.current.changeElsewhere(([spices, herbs]) => [
+      { ...spices, basics: spices.basics.filter((b) => b.id !== "cumin") },
+      { ...herbs, basics: [...herbs.basics, spices.basics[0]] },
+    ]);
+    const rename = async (from: string, to: string) => {
+      fireEvent.press(button(from));
+      fireEvent.changeText(screen.getByLabelText("Name"), to);
+      fireEvent.press(button("Save"));
+      await settle();
+    };
+    await rename("Red pepper flakes", "Chili flakes");
+    await rename("Cumin", "Ground cumin");
+
+    await act(async () => release());
+    await settle();
+
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Oregano, Thyme, Ground cumin",
+    ]);
+  });
+
   it("moves an item from its sheet, into the next group at the end of its own", async () => {
     await edit(LIST, "Everyday spices");
     fireEvent.press(button("Cumin"));

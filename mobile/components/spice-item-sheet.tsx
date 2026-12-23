@@ -23,8 +23,11 @@ type SpiceItemSheetProps = {
   list: KitchenBasicsList;
   /** The item to edit, as it was when the sheet opened. */
   basic: KitchenBasic;
-  /** Called after `onClose` with a name the list accepts and the chosen group. */
-  onSave: (name: string, groupId: string) => void;
+  /**
+   * Called after `onClose` with a name the list accepts, and the group to move
+   * the item to, or `null` to leave it where it is.
+   */
+  onSave: (name: string, newGroupId: string | null) => void;
   /**
    * Called when the item should move one place. Past the first or last place in
    * its group, it goes into the neighboring group. The sheet stays open.
@@ -43,9 +46,9 @@ export default function SpiceItemSheet({ open, onClose, ...form }: SpiceItemShee
     <Sheet open={open} onClose={onClose} title="Edit item" closeLabel="Close" size="tall">
       <ItemForm
         {...form}
-        onSave={(name, groupId) => {
+        onSave={(name, newGroupId) => {
           onClose();
-          form.onSave(name, groupId);
+          form.onSave(name, newGroupId);
         }}
         onRemove={() => {
           onClose();
@@ -79,7 +82,7 @@ function ItemForm({
           ? "The group you picked was removed. Choose another."
           : null;
   const save = () => {
-    if (check.ok && groupId) onSave(name, groupId);
+    if (check.ok) onSave(name, groupId === homeId ? null : groupId);
   };
   return (
     <>

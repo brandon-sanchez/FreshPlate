@@ -142,11 +142,12 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
       return removeGroup(now, target.id, { basics: "drop" });
     }, text);
   };
-  const saveBasic = (target: KitchenBasic, name: string, groupId: string) => {
+  const saveBasic = (target: KitchenBasic, name: string, newGroupId: string | null) => {
     changeOrExplain((now) => {
       const renamed = renameBasic(now, target.id, name);
-      if (!renamed.ok || homeOf(now, target.id)?.id === groupId) return renamed;
-      return moveBasic(renamed.list, target.id, { groupId, index: Infinity });
+      const staysPut = newGroupId === null || homeOf(now, target.id)?.id === newGroupId;
+      if (!renamed.ok || staysPut) return renamed;
+      return moveBasic(renamed.list, target.id, { groupId: newGroupId, index: Infinity });
     }, "Saved");
   };
 
