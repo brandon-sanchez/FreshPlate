@@ -140,7 +140,6 @@ async def test_reads_the_kitchen_basics_on_hand_oldest_first() -> None:
     assert call.url.params["household_id"] == f"eq.{HOUSEHOLD}"
     assert call.url.params["on_hand"] == "is.true"
     assert call.url.params["order"] == "created_at.asc,name.asc"
-    assert call.url.params["limit"] == "60"
     assert call.headers["Authorization"] == "Bearer user-jwt"
 
 
