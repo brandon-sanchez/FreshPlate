@@ -262,7 +262,7 @@ describe("changing the arrangement", () => {
       [
         {
           type: "error",
-          text1: "Couldn't save your changes",
+          text1: "Couldn't save 2 of your changes",
           text2: "Check your connection and try again.",
         },
       ],
@@ -355,6 +355,88 @@ describe("an edit made before the list reloads", () => {
     await settle();
     expect(stored()).toEqual(["Everyday spices: Paprika", "Herbs: Thyme"]);
     expect(errorToasts()).toHaveLength(1);
+  });
+});
+
+describe("losing several edits at once", () => {
+  const NO_CONNECTION = "Network request failed";
+  const RETRY = "Check your connection and try again.";
+
+  it("names no number for a single move", async () => {
+    const { editor } = await setup();
+    mockServer.current.failNext(NO_CONNECTION, 2);
+
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+
+    expect(errorToasts()).toEqual([
+      { type: "error", text1: "Couldn't save your changes", text2: RETRY },
+    ]);
+  });
+
+  it("counts every tick dropped when neither the save nor the reload gets through", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.failNext(NO_CONNECTION, 2);
+
+    await tap(() => {
+      editor().setOnHand("cumin", false);
+      editor().setOnHand("paprika", true);
+      editor().setOnHand("thyme", true);
+    });
+    await settle();
+
+    expect(errorToasts()).toEqual([
+      { type: "error", text1: "Couldn't save 3 of your changes", text2: RETRY },
+    ]);
+    expect(shown()).toEqual(outline(LIST));
+  });
+
+  it("counts a rename dropped behind a tick", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.failNext(NO_CONNECTION, 2);
+
+    await tap(() => {
+      editor().setOnHand("paprika", true);
+      editor().change((list) => renameGroup(list, "herbs", "Leaves"), "Saved");
+    });
+    await settle();
+
+    expect(errorToasts()).toEqual([
+      { type: "error", text1: "Couldn't save 2 of your changes", text2: RETRY },
+    ]);
+    expect(shown()).toEqual(outline(LIST));
+  });
+
+  it("counts only the edits it drops, not one that is saved after them", async () => {
+    const { editor } = await setup();
+    mockServer.current.failNext(NO_CONNECTION);
+
+    await tap(() => {
+      editor().change((list) => renameGroup(list, "herbs", "Leaves"), "Saved");
+      editor().change(remove("cumin"), "Removed Cumin");
+      editor().setOnHand("paprika", true);
+    });
+    await settle();
+
+    expect(errorToasts()).toEqual([
+      { type: "error", text1: "Couldn't save 2 of your changes", text2: RETRY },
+    ]);
+    expect(stored()).toEqual(["Everyday spices: ✓Cumin, ✓Paprika", "Dried herbs: Thyme"]);
+  });
+
+  it("counts them when another phone's change drops them", async () => {
+    const { editor } = await setup();
+    mockServer.current.changeElsewhere((list) => [list[0]]);
+
+    await tap(() => {
+      editor().change((list) => renameGroup(list, "herbs", "Leaves"), "Saved");
+      editor().change(remove("cumin"), "Removed Cumin");
+    });
+    await settle();
+
+    expect(errorToasts()).toEqual([
+      { ...CHANGED, text2: "This is the latest. Try your 2 changes again." },
+    ]);
   });
 });
 
