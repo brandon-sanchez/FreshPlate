@@ -585,6 +585,15 @@ describe("editing groups", () => {
     ]);
   });
 
+  it("says an item moved when it is dragged within its group", async () => {
+    await edit(LIST, "Everyday spices");
+
+    await drag(itemHandle, HEADER + 20, HEADER + ROW + 40);
+
+    expect(toastText("Moved Cumin")).toBeTruthy();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+  });
+
   it("drops a dragged item at the end of a closed group", async () => {
     await edit(LIST, "Dried herbs");
     const firstHerb = HEADER + GAP + HEADER + 20;
@@ -828,11 +837,17 @@ describe("editing groups", () => {
     expect(isDisabled("Move up")).toBe(true);
     fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
 
+    const toast = () => within(openSheet().getByTestId("toast"));
     fireEvent.press(button("Move down"));
+    expect(toast().getByText("Moved Cumin")).toBeTruthy();
     await settle();
     expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
 
+    fireEvent.press(button("Move up"));
+    expect(toast().getByText("Moved Cumin")).toBeTruthy();
     fireEvent.press(button("Move down"));
+    fireEvent.press(button("Move down"));
+    expect(toast().getByText("Cumin is in Dried herbs")).toBeTruthy();
     await settle();
     expect(saved()).toEqual([
       "Everyday spices: Red pepper flakes",

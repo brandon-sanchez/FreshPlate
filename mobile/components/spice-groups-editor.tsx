@@ -82,7 +82,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
   );
   const drop = useCallback(
     (lifted: Lifted) => {
-      changeOrExplain((now) => withMove(now, lifted), describeMove(withMove(list, lifted), lifted.id));
+      changeOrExplain((now) => withMove(now, lifted), describeMove(list, withMove(list, lifted), lifted.id));
     },
     [changeOrExplain, list],
   );
@@ -103,7 +103,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
     (id: string, direction: StepDirection) => {
       const step = (now: KitchenBasicsList) =>
         moveGroup(now, id, now.findIndex((g) => g.id === id) + (direction === "up" ? -1 : 1));
-      change(step, describeMove(step(list), id));
+      change(step, describeMove(list, step(list), id));
     },
     [change, list],
   );
@@ -113,7 +113,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
       const stepped = step(list);
       if (!stepped.ok) return;
       openGroup(homeOf(stepped.list, id)!.id);
-      change(step, describeMove(stepped, id));
+      change(step, describeMove(list, stepped, id));
     },
     [change, list, openGroup],
   );
@@ -290,12 +290,13 @@ function homeOf(list: KitchenBasicsList, basicId: string) {
   return list.find((g) => g.basics.some((b) => b.id === basicId));
 }
 
-function describeMove(moved: Edit, id: string): string {
+function describeMove(before: KitchenBasicsList, moved: Edit, id: string): string {
   if (!moved.ok) return "";
   const group = moved.list.find((g) => g.id === id);
   if (group) return `Moved ${group.name}`;
   const home = homeOf(moved.list, id);
-  return `${home?.basics.find((b) => b.id === id)?.name} is in ${home?.name}`;
+  const name = home?.basics.find((b) => b.id === id)?.name;
+  return homeOf(before, id)?.id === home?.id ? `Moved ${name}` : `${name} is in ${home?.name}`;
 }
 
 const styles = StyleSheet.create({
