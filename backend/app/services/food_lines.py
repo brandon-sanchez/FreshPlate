@@ -16,9 +16,6 @@ _STOCK_COLUMNS = (
     "id,name,available,next_expiry:soonest_expiry,lot_count,"
     "category:food_categories(name)"
 )
-# A backstop only: the limit_kitchen_basics trigger lets a household have at
-# most this many basics on hand.
-_BASICS_READ_LIMIT = 60
 _FACT_COLUMNS = (
     "id,stock_base,each_label,whole_units_only,grams_per_each,ml_per_each,g_per_ml,"
     "household_units,profile_key,profile_g_per_ml,profile_unit_grams"
@@ -119,7 +116,6 @@ class SupabaseFoodLineSource:
                 "household_id": f"eq.{household_id}",
                 "on_hand": "is.true",
                 "order": "created_at.asc,name.asc",
-                "limit": str(_BASICS_READ_LIMIT),
             },
         )
         names = [row.get("name") for row in rows]
