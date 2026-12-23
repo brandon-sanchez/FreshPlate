@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ from app.api.recipes import (
     get_recipe_retriever,
 )
 from app.main import create_app
-from app.services.food_lines import FoodLinesError
+from app.services.food_lines import FoodLinesError, SupabaseFoodLineSource
 from app.services.image_service import ImageService
 from app.services.recipe_feed_store import RecipeFeedSession, RecipeFeedStoreError
 from tests.conftest import HOUSEHOLD_ID, FakeFoodLineSource, SigningKey
@@ -504,6 +505,50 @@ def test_feed_session_is_unavailable_when_the_kitchen_cannot_be_read(
     assert response.status_code == 503
     assert response.json()["code"] == "RECIPE_FEED_UNAVAILABLE"
     assert store.sessions == {}
+
+
+def test_a_basic_that_is_not_on_hand_never_reaches_a_recipe_request(
+    signing_key: SigningKey,
+    patch_jwks,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    patch_jwks([signing_key])
+    settings = "app.services.food_lines.settings"
+    monkeypatch.setattr(f"{settings}.supabase_url", "https://project.supabase.co")
+    monkeypatch.setattr(f"{settings}.supabase_publishable_key", "publishable")
+
+    def postgrest(request: httpx.Request) -> httpx.Response:
+        rows = [{"name": "Salt", "on_hand": True}, {"name": "Cumin", "on_hand": False}]
+        only_on_hand = request.url.params.get("on_hand") == "is.true"
+        return httpx.Response(
+            200, json=[row for row in rows if row["on_hand"] or not only_on_hand]
+        )
+
+    class Kitchen(SupabaseFoodLineSource):
+        async def list_food_lines(self, household_id: UUID) -> list[Any]:
+            return await FakeFoodLineSource(_inventory()).list_food_lines(household_id)
+
+    transport = httpx.MockTransport(postgrest)
+    kitchen = Kitchen("user-jwt", http_client=httpx.AsyncClient(transport=transport))
+    provider = MealFakeProvider(
+        batch_responses(*(_recipe(f"Recipe {index}") for index in range(1, 6)))
+    )
+    store = InMemoryRecipeFeedStore()
+    app = create_app()
+    _install_dependencies(app, provider, StubRetriever(), store)
+    app.dependency_overrides[get_food_line_source] = lambda: kitchen
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/recipes/sessions",
+            headers=_auth_headers(signing_key),
+            json={"household_id": HOUSEHOLD_ID, "preferences": {}},
+        )
+
+    session_id = UUID(response.json()["data"]["session_id"])
+    assert store.sessions[session_id].kitchen_basics == KitchenBasics(["Salt"])
+    assert any("Salt" in call["prompt"] for call in provider.calls)
+    assert not any("Cumin" in call["prompt"] for call in provider.calls)
 
 
 def test_feed_refills_season_with_the_basics_the_session_started_with(
