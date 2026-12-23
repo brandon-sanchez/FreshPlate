@@ -47,7 +47,7 @@ ALLOWED = {
         aminos, Cauliflower rice, Eggs, Salmon, Cheddar cheese, Corned beef, Rice
         vinegar, Brown rice pasta, Nutritional yeast, Baking powder, Rice paper,
         Buckwheat flour, Gluten-free beer, Millet, Wine, Everything bagel seasoning,
-        100% buckwheat soba
+        100% buckwheat soba, 100% buckwheat soba noodles, Cream of Rice hot cereal
     """,
     "Keto": """
         Chicken thighs, Salmon, Eggs, Cheddar cheese, Heavy cream, Olive oil, Butter,
@@ -69,7 +69,7 @@ NOT_ALLOWED = {
         Gravy, Hot dogs, Pepperoni pizza, Prosciutto, Jell-O, Bonito flakes, Caesar
         dressing, Chicken & vegetable stock, Imitation crab, Turkey burgers, Pâté,
         Jamón, Vegetable beef soup, Pork dumplings, Refried beans, Bone broth,
-        Liverwurst, Cockles, Nam pla
+        Liverwurst, Cockles, Nam pla, Rice Krispies Treats, Lucky Charms
     """,
     "Vegan": """
         Milk, Eggs, Egg noodles, Honey, Mayonnaise, Butter, Greek yogurt, Cheddar
@@ -89,7 +89,7 @@ NOT_ALLOWED = {
         Croutons, Udon, Hamburger buns, Dinner rolls, Granola, Imitation crab, Chicken
         nuggets, Orzo, Potato gnocchi, Semolina, Pie crust, Cream of mushroom soup,
         Wheat germ, Rice & pasta blend, Rice and pasta blend, Black bean sauce,
-        Butterbread
+        Butterbread, Rice-A-Roni, SpaghettiOs, Budweiser, Guinness, Twizzlers, Kit Kat
     """,
     "Keto": """
         Bread, Spaghetti, Jasmine rice, Potatoes, Sweet potatoes, Corn, Frozen corn,

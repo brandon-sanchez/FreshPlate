@@ -195,7 +195,8 @@ _MADE_FROM_MEAT_OR_FISH = _phrases(
     stock, broth, bouillon, consomme, demi glace, gravy, aspic, gelatin, gelatine,
     jello, jell o, marshmallow, gummy, lard, tallow, suet, schmaltz, dripping, collagen,
     worcestershire, worcester sauce, caesar, nam pla, dashi, furikake, xo sauce,
-    clamato, tom yum, thai curry paste, red curry paste, green curry paste
+    clamato, tom yum, thai curry paste, red curry paste, green curry paste,
+    rice krispy treat, lucky charm
     """
 )
 _DISHES_USUALLY_WITH_MEAT_OR_FISH = _phrases(
@@ -377,7 +378,7 @@ _BREADS_AND_CRACKERS = _phrases(
     bagel, baguette, bun, roll, ciabatta, focaccia, sourdough, brioche, challah, naan,
     roti, chapati, paratha, pita, lavash, flatbread, crispbread, saltine, matzo, matzah,
     crouton, stuffing, tortilla, wrap, cracker, pretzel, phyllo, filo, oreo, ritz,
-    triscuit, goldfish, cheez it, pop tart, butterbread
+    triscuit, goldfish, cheez it, pop tart, butterbread, kit kat, twix
     """
 )
 _NOODLES_AND_FILLED_DOUGHS = _phrases(
@@ -390,7 +391,8 @@ _DISHES_USUALLY_WITH_FLOUR = _phrases(
     """
     pizza, calzone, sandwich, burrito, quesadilla, nugget, fish stick, fish finger,
     fish cake, crab cake, corn dog, meatball, meatloaf, imitation crab, surimi, gravy,
-    roux, bechamel, chowder, cream of mushroom, cream of chicken, cream of celery
+    roux, bechamel, chowder, cream of mushroom, cream of chicken, cream of celery,
+    spaghettio, rice a roni
     """
 )
 _WHEAT_FOODS = (
@@ -423,8 +425,9 @@ _GLUTEN = _FoodGroup(
     | _phrases("""
         gluten, seitan, malt, malted, soy sauce, shoyu, black bean sauce,
         black bean garlic sauce, teriyaki, hoisin, ponzu, oyster sauce, gochujang,
-        ssamjang, beer, ale, lager, stout, pilsner, ipa, brewers yeast, marmite,
-        vegemite, licorice
+        ssamjang, beer, ale, lager, stout, pilsner, ipa, budweiser, bud light, coors,
+        miller lite, heineken, guinness, brewers yeast, marmite, vegemite, licorice,
+        twizzler
         """)
     | _pairs("veggie, vegetarian", "burger, sausage, nugget, bacon"),
     safe=_WHEAT_LOOKALIKES
@@ -441,6 +444,7 @@ _GLUTEN = _FoodGroup(
     | _phrases("""
         rice cake, rice roll, rice paper roll, rice paper wrap, cauliflower gnocchi,
         cauliflower pizza, cauliflower pizza crust, tortilla chip, 100 buckwheat soba,
+        100 buckwheat soba noodle, cream of rice cereal, cream of rice hot cereal,
         rye whiskey, wheat free, tamari, tamari soy sauce, ginger beer, root beer,
         ginger ale, waffle fry, sushi roll
         """)
