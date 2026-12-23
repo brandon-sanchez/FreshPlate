@@ -205,6 +205,66 @@ async def test_a_banned_food_written_on_an_allowed_label_is_rewritten() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
+    ("diet", "food", "category", "written"),
+    [
+        ("Vegan", "Vegan mayo", "Condiments", "Mayonnaise"),
+        ("Vegan", "Kale", "Produce", "Kale, ribs removed"),
+        ("Gluten-free", "Gluten-free penne", "Grains & Bread", "Pasta"),
+        ("Keto", "Lemons", "Produce", "Lemon zest and juice"),
+    ],
+)
+async def test_a_kitchen_food_keeps_its_recipe_whatever_the_recipe_calls_it(
+    diet: str, food: str, category: str, written: str
+) -> None:
+    preferences = {"diet": diet}
+    kitchen = [_food(food, category), _food("Broccoli", "Produce")]
+    recipe = {
+        "title": "Broccoli Skillet",
+        "cook_time_minutes": 20,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": name,
+                "inventory_item_id": _food(name, None)["id"],
+                "use_amount": 300,
+                "unit": "g",
+            }
+            for name in (food, "Broccoli")
+        ],
+        "steps": ["Cook the broccoli.", "Stir everything together and serve."],
+    }
+    answer = model_answer(recipe, kitchen, BASICS, preferences)
+    answer["ingredients"][0]["name"] = written
+
+    result = await _cook(
+        preferences, MealFakeProvider(batch_responses(answer)), inventory=kitchen
+    )
+
+    [kept] = result["valid_recipes"]
+    assert written in [ingredient.name for ingredient in kept.ingredients]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "written", ["Pasta water", "Pasta cooking water", "Water for the pasta"]
+)
+async def test_water_may_be_named_for_the_pasta_it_cooked(written: str) -> None:
+    preferences = {"diet": "Gluten-free"}
+    water = {
+        "name": written,
+        "inventory_item_id": "k3",
+        "use_amount": 0.5,
+        "unit": "cup",
+    }
+    answer = _bean_bowl(water, preferences=preferences)
+
+    result = await _cook(preferences, MealFakeProvider(batch_responses(answer)))
+
+    assert [recipe.title for recipe in result["valid_recipes"]] == [answer["title"]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
     "diet", ["High protein", "None", "", "Pescatarian", None, 7, ["Vegan"], {"a": 1}]
 )
 async def test_an_answer_that_names_no_restricting_diet_changes_nothing(

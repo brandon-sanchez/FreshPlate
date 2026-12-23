@@ -24,7 +24,7 @@ from itertools import product
 from typing import Any, NamedTuple
 
 _Phrase = tuple[str, ...]
-_SEGMENT_BREAK = re.compile(r"[,;()]")
+_SEGMENT_BREAK = re.compile(r"[,;()]|\bfor\b")
 _WORD = re.compile(r"[^\W_]+")
 
 
@@ -41,7 +41,8 @@ def _plural_key(word: str) -> str:
 def _words(name: str) -> _Phrase:
     """Return a name's words, so its spelling variants compare equal.
 
-    "Milk (oat)" and "Milk, oat" read as "oat milk", and "&" reads as "and".
+    "Milk (oat)" and "Milk, oat" read as "oat milk", "Water for pasta" reads as
+    "pasta water", and "&" reads as "and".
     """
     plain = "".join(
         char
@@ -130,20 +131,6 @@ class Diet(NamedTuple):
         words = _words(name)
         filed_under = (category or "").strip().casefold()
         return not any(group.includes(words, filed_under) for group in self.excluded)
-
-    def allows_as(self, written: str, name: str, category: str | None = None) -> bool:
-        """Return whether a recipe may call the food ``name`` by ``written``.
-
-        A recipe may shorten an allowed food's name, so "milk" is fine for oat
-        milk. "Chicken stock" is not fine for water.
-        """
-        known = _words(name)
-        return self.allows(name, category) and all(
-            word in known
-            for group in self.excluded
-            for phrase in group.matches(_words(written)).excluded
-            for word in phrase
-        )
 
 
 _PASTA = """
@@ -404,6 +391,7 @@ _WHEAT_FOODS = (
 )
 _WHEAT_LOOKALIKES = (
     _pairs("pasta, spaghetti, pizza, lasagna, bagel", "sauce, seasoning")
+    | _pairs(_PASTA, "water, cooking water")
     | _pairs("lettuce, collard, egg", "wrap")
     | _phrases("""
         pie spice, pie filling, pie pumpkin, pancake syrup, spaghetti squash,

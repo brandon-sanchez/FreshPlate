@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from pydantic import TypeAdapter, ValidationError
 
-from app.ai.agents.diet import Diet, requested_diet
+from app.ai.agents.diet import requested_diet
 from app.ai.agents.dish import DishRequest, dish_request
 from app.ai.agents.diversity import (
     MAIN_COMPONENT_CATEGORIES,
@@ -423,8 +423,10 @@ def check_quality(state: Mapping[str, Any]) -> QualityResult:
     A recipe whose text names a seasoning its ingredients don't supply is
     rejected too, so a headnote never promises spices the cook can't find.
 
-    An ingredient whose name breaks the cook's diet, such as "Chicken stock"
-    written on the water's label, rejects the recipe.
+    A kitchen basic written as a food that breaks the cook's diet, such as
+    "Chicken stock" on the water's label, rejects the recipe. An inventory food
+    may go by any name, because ``analyze_inventory`` already matched it to the
+    diet.
 
     An ingredient that ``state["kitchen_basics"]`` supplies needs only a
     positive amount. A recipe still needs at least one inventory food. Of
@@ -454,7 +456,11 @@ def check_quality(state: Mapping[str, Any]) -> QualityResult:
 
         issues = _quality_issues(recipe, inventory_by_id, facts_by_id, basics)
         if diet is not None:
-            issues += _diet_issues(recipe, inventory_by_id, basics, diet)
+            issues += [
+                f"ingredient '{ingredient.name}' does not fit a {diet.name} diet"
+                for ingredient in recipe.ingredients
+                if basics.supplies(ingredient) and not diet.allows(ingredient.name)
+            ]
         if issues:
             failures.append(f"Recipe '{recipe.title}': {'; '.join(issues)}")
         else:
@@ -731,38 +737,6 @@ def _quality_issues(
             f"the text names {', '.join(flavors)}, which no ingredient supplies; "
             "describe only the listed ingredients"
         )
-    return issues
-
-
-def _foods_it_may_stand_for(
-    ingredient: RecipeIngredient,
-    inventory_by_id: Mapping[str, UsableItem],
-    basics: KitchenBasics,
-) -> list[tuple[str, str | None]]:
-    """Return the name and category of each food ``ingredient`` may stand for.
-
-    A kitchen basic's ingredient has no id, so it may be any of ``basics``.
-    """
-    if basics.supplies(ingredient):
-        return [(name, None) for name in basics.names]
-    item = inventory_by_id.get(ingredient.inventory_item_id or "")
-    return [] if item is None else [(item["name"], item["food"].get("category"))]
-
-
-def _diet_issues(
-    recipe: Recipe,
-    inventory_by_id: Mapping[str, UsableItem],
-    basics: KitchenBasics,
-    diet: Diet,
-) -> list[str]:
-    """Return why ``recipe`` breaks ``diet``, one reason per ingredient."""
-    issues: list[str] = []
-    for ingredient in recipe.ingredients:
-        foods = _foods_it_may_stand_for(ingredient, inventory_by_id, basics)
-        if foods and not any(diet.allows_as(ingredient.name, *food) for food in foods):
-            issues.append(
-                f"ingredient '{ingredient.name}' does not fit a {diet.name} diet"
-            )
     return issues
 
 

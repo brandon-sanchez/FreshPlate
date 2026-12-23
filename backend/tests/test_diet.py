@@ -149,25 +149,6 @@ def test_the_category_decides_when_the_name_does_not(
     assert _diet(diet).allows(food, category) is allowed
 
 
-@pytest.mark.parametrize(
-    ("diet", "written", "food", "allowed"),
-    [
-        ("Vegan", "Milk", "Oat milk", True),
-        ("Vegan", "Warm oat milk", "Oat milk", True),
-        ("Gluten-free", "Tortillas", "Corn tortillas", True),
-        ("Vegetarian", "Broth", "Vegetable broth", True),
-        ("Vegetarian", "Chicken broth", "Vegetable broth", False),
-        ("Vegetarian", "Chicken stock", "Water", False),
-        ("Vegan", "Butter", "Olive oil", False),
-        ("Vegan", "Chicken thighs", "Chicken thighs", False),
-    ],
-)
-def test_a_recipe_may_shorten_an_allowed_name_but_not_swap_the_food(
-    diet: str, written: str, food: str, allowed: bool
-) -> None:
-    assert _diet(diet).allows_as(written, food) is allowed
-
-
 @pytest.mark.parametrize("answer", ["vegan", " Vegan ", "VEGAN"])
 def test_the_diet_answer_ignores_case_and_spacing(answer: str) -> None:
     assert _diet(answer).name == "Vegan"
