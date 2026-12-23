@@ -24,7 +24,7 @@ from tests.pg_support import (
 
 pytestmark = pytest.mark.skipif(not DSN, reason="Requires disposable local PostgreSQL")
 
-ON_HAND_LIMIT = 30
+ON_HAND_LIMIT = 60
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +36,9 @@ def database():
 
 @pytest.fixture
 def home(database):
-    return household(database)
+    home = household(database)
+    database.run(f"DELETE FROM kitchen_basic_groups WHERE household_id = {q(home)}")
+    return home
 
 
 def basic(name: str, *, on_hand: bool = True, id: str | None = None) -> dict:
@@ -395,19 +397,6 @@ def test_two_phones_cannot_both_tick_the_last_free_slot(database, home):
     assert {"First", "Second"} <= on_hand
 
 
-def test_unticking_makes_room_for_a_basic_the_client_inserts(database, home):
-    ticked = numbered(ON_HAND_LIMIT, on_hand=True)
-    arrange(database, home, 0, [group("Spices", *ticked)])
-    insert = f"INSERT INTO kitchen_basics (household_id, name) VALUES ({q(home)}, 'Butter')"
-
-    full = database.run(insert, role="authenticated", user=USER, check=False)
-    tick(database, ticked[0]["id"], False)
-    database.run(insert, role="authenticated", user=USER)
-
-    assert "KITCHEN_BASICS_FULL" in full.stderr
-    assert "Butter" in basic_names(database, home)
-
-
 def test_only_a_member_ticks_and_only_the_tick_is_writable(database, home):
     cumin = basic("Cumin")
     arrange(database, home, 0, [group("Spices", cumin)])
@@ -431,19 +420,21 @@ def test_only_a_member_ticks_and_only_the_tick_is_writable(database, home):
         "INSERT INTO kitchen_basic_groups (household_id, name, position) VALUES ({home}, 'Mine', 0)",
         "UPDATE kitchen_basic_groups SET name = 'Mine' WHERE household_id = {home}",
         "DELETE FROM kitchen_basic_groups WHERE household_id = {home}",
+        "INSERT INTO kitchen_basics (household_id, name) VALUES ({home}, 'Sumac')",
+        "DELETE FROM kitchen_basics WHERE household_id = {home}",
         "UPDATE households SET kitchen_basics_revision = 9 WHERE id = {home}",
         "INSERT INTO households (id, kitchen_basics_revision) VALUES (gen_random_uuid(), 9)",
     ],
 )
-def test_clients_cannot_write_groups_or_the_revision_directly(database, home, sql):
-    arrange(database, home, 0, [group("Spices")])
+def test_clients_cannot_write_the_list_or_its_revision_directly(database, home, sql):
+    arrange(database, home, 0, [group("Spices", basic("Cumin"))])
 
     denied = database.run(
         sql.format(home=q(home)), role="authenticated", user=USER, check=False
     )
 
     assert "permission denied" in denied.stderr
-    assert listed(database, home) == [["Spices", []]]
+    assert listed(database, home) == [["Spices", [["Cumin", True]]]]
 
 
 def test_clients_create_and_rename_a_household(database):
@@ -478,6 +469,7 @@ def test_an_item_cannot_sit_in_another_households_group(database, home):
     theirs = household(database, OTHER)
     their_group = group("Spices")
     arrange(database, theirs, 0, [their_group], user=OTHER)
+    arrange(database, home, 0, [group("Mine", basic("Cumin"))])
 
     result = database.run(
         f"UPDATE kitchen_basics SET group_id = {q(their_group['id'])} WHERE household_id = {q(home)}",

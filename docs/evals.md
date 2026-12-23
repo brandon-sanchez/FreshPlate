@@ -39,7 +39,7 @@ Yes-or-no answers vary less between runs than a number a model picks on a 100-po
 | `preferences` | The cook's answers. The keys are the app's preference questions: `meal`, `time`, `mood`, `cuisine`, `diet`, and `occasion`. The values are the app's own option labels, such as `Vegan` or `<30 min`. `occasion` is free text. In every case but `date night` it names the dish the cook wants, and `date night` checks that words naming no dish leave the meal rule in force. `use it up` has no free text and two meats, so its recipes should spread them. |
 | `inventory` | The kitchen's foods, one `FoodLine` each, in the shape the recipe API reads from Supabase. |
 
-Every case also has the five kitchen basics a new household starts with: salt, black pepper, neutral oil, olive oil, and water. Kitchen basics are staples that are always on hand.
+Every case also has the five kitchen basics that a new household starts with on hand: salt, black pepper, neutral oil, olive oil, and water. A recipe may use any amount of a kitchen basic.
 
 ## The rubric
 
