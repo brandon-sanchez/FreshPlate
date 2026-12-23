@@ -74,6 +74,23 @@ export type KitchenBasicsEditor = {
  * it after its last save.
  */
 export function useKitchenBasicsList() {
+  return useCachedList((cached) => cached.shown);
+}
+
+/**
+ * Returns the saved name of each item by its id, or `undefined` while the list
+ * loads. An item missing here, or listed under another name, has an edit the
+ * server doesn't know about yet.
+ *
+ * Reads the same query as {@link useKitchenBasicsList}.
+ */
+export function useSavedBasicNames(): Record<string, string> | undefined {
+  return useCachedList((cached) =>
+    Object.fromEntries(allBasics(cached.stored.list).map((b) => [b.id, b.name])),
+  ).data;
+}
+
+function useCachedList<T>(select: (cached: CachedList) => T) {
   const householdId = useAuthStore((s) => s.householdId);
   const queryClient = useQueryClient();
   return useQuery({
@@ -84,7 +101,7 @@ export function useKitchenBasicsList() {
       const cached = queryClient.getQueryData<CachedList>(listKey(householdId));
       return keepUnsavedEdits(cached, fetched);
     },
-    select: (cached) => cached.shown,
+    select,
   });
 }
 

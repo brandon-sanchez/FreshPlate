@@ -45,3 +45,25 @@ export async function fetchFoodImage(
   );
   return response.data;
 }
+
+/**
+ * Returns the picture of a spice or staple in one of the caller's households,
+ * calling `POST /api/images/basics/{basicId}` with the session JWT.
+ *
+ * Foods and basics with the same name share one picture, so only the first
+ * request for a name may start a paid generation and wait for it. Aborting the
+ * call does not cancel that generation.
+ *
+ * @throws {@link ApiError} with status 404 when the item is not in the
+ * caller's households, and 503 when the image service is unreachable.
+ */
+export async function fetchKitchenBasicImage(
+  basicId: string,
+  signal?: AbortSignal,
+): Promise<ImageResult> {
+  const response = await apiFetch<ImageResponse>(
+    `/api/images/basics/${encodeURIComponent(basicId)}`,
+    { method: "POST", signal },
+  );
+  return response.data;
+}
