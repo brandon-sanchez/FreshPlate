@@ -75,9 +75,10 @@ export type KitchenBasicsEditor = {
    * Applies one of the edits in `lib/kitchen-basics.ts` and shows `undoText`
    * with an Undo button for five seconds.
    *
-   * @param edit - A pure function. It runs again on the stored list before it is
-   * saved, so any id or position it uses must be picked outside it.
-   * @returns Why the edit was refused, or `null` when it was applied.
+   * @param edit - A pure function. It can run again on a newer list before it is
+   * saved, so generate any new id outside it.
+   * @returns Why the edit was refused, or `null` when it was applied or changed
+   * nothing. Only an applied edit shows the toast.
    */
   change: (edit: ArrangementEdit, undoText: string) => Refusal | null;
 };
@@ -311,7 +312,7 @@ function withUndo(requested: ArrangementEdit): { edit: ArrangementEdit; undo: Ar
     undo: (list) =>
       sameArrangement(list, afterLatestRun)
         ? { ok: true, list: keepTicks(beforeLatestRun, list) }
-        : { ok: false, refusal: "missing" },
+        : { ok: false, refusal: "changed" },
   };
 }
 
