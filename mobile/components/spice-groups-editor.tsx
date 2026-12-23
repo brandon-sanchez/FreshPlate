@@ -82,7 +82,8 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
   );
   const drop = useCallback(
     (lifted: Lifted) => {
-      changeOrExplain((now) => withMove(now, lifted), describeMove(list, withMove(list, lifted), lifted.id));
+      const moved = withMove(list, lifted);
+      changeOrExplain((now) => withMove(now, lifted), describeMove(list, moved, lifted.id));
     },
     [changeOrExplain, list],
   );
@@ -242,7 +243,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
             onClose={closeSheet}
             list={list}
             basic={basic}
-            onSave={(name, groupId) => saveBasic(basic, name, groupId)}
+            onSave={(name, newGroupId) => saveBasic(basic, name, newGroupId)}
             onStep={(direction) => stepItem(basic.id, direction)}
             onRemove={() =>
               changeOrExplain((now) => removeBasic(now, basic.id), `Removed ${basic.name}`)
