@@ -135,6 +135,10 @@ function RootLayoutNav() {
                 options={{ title: "Review expired" }}
               />
               <Stack.Screen
+                name="spices"
+                options={{ title: "Spices and staples" }}
+              />
+              <Stack.Screen
                 name="set-name"
                 options={{ headerShown: false, presentation: "modal" }}
               />
