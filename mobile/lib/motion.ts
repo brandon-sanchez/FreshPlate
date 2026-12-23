@@ -20,6 +20,12 @@ export const COLLAPSE = {
   easing: Easing.out(Easing.cubic),
 } as const;
 
+/** The duration in milliseconds and the easing of a drag's slides: rows making room, and a drop landing. */
+export const SLIDE = {
+  duration: 220,
+  easing: Easing.bezier(0.2, 0.8, 0.2, 1),
+} as const;
+
 /**
  * How a just-added item's glow fades in, holds and fades out: durations in
  * milliseconds, and the easing of both fades. Nothing moves, so it plays the

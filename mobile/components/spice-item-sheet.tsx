@@ -1,0 +1,103 @@
+import { Trash2 } from "lucide-react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet } from "react-native";
+import { Sheet, SheetButton, SheetError, SheetField, SheetFooter } from "@/components/sheet";
+import SpiceGroupChoice from "@/components/spice-group-choice";
+import {
+  findBasic,
+  MAX_NAME_LENGTH,
+  renameBasic,
+  type KitchenBasic,
+  type KitchenBasicsList,
+} from "@/lib/kitchen-basics";
+
+type SpiceItemSheetProps = {
+  /** Whether the sheet shows. */
+  open: boolean;
+  /** Called when the sheet should close, whether or not something changed. */
+  onClose: () => void;
+  /** The household's list, for the item's group and the names in use. */
+  list: KitchenBasicsList;
+  /** The item to edit, as it was when the sheet opened. */
+  basic: KitchenBasic;
+  /** Called after `onClose` with a name the list accepts and the chosen group. */
+  onSave: (name: string, groupId: string) => void;
+  /** Called after `onClose` when the item should leave the list. */
+  onRemove: () => void;
+};
+
+/**
+ * Renders the "Edit item" sheet: rename an item, put it in another group, or
+ * remove it from the list.
+ */
+export default function SpiceItemSheet({ open, onClose, ...form }: SpiceItemSheetProps) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Edit item" closeLabel="Close" size="tall">
+      <ItemForm
+        {...form}
+        onSave={(name, groupId) => {
+          onClose();
+          form.onSave(name, groupId);
+        }}
+        onRemove={() => {
+          onClose();
+          form.onRemove();
+        }}
+      />
+    </Sheet>
+  );
+}
+
+function ItemForm({
+  list,
+  basic,
+  onSave,
+  onRemove,
+}: Omit<SpiceItemSheetProps, "open" | "onClose">) {
+  const [name, setName] = useState(basic.name);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const homeId = list.find((g) => g.basics.some((b) => b.id === basic.id))?.id ?? null;
+  const groupId = pickedId ?? homeId;
+  const check = renameBasic(list, basic.id, name);
+  const taken = !check.ok && check.refusal === "duplicate" ? findBasic(list, name) : null;
+  const save = () => {
+    if (check.ok && groupId) onSave(name, groupId);
+  };
+  return (
+    <>
+      <SheetField
+        value={name}
+        onChangeText={setName}
+        onSubmit={save}
+        placeholder="Name"
+        label="Name"
+        maxLength={MAX_NAME_LENGTH}
+      />
+      <SheetError
+        message={taken ? `${taken.basic.name} is already in ${taken.group.name}.` : null}
+      />
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <SpiceGroupChoice title="Group" groups={list} chosenId={groupId} onChoose={setPickedId} />
+        <SheetButton
+          label="Remove from my list"
+          icon={Trash2}
+          tone="crit"
+          onPress={onRemove}
+          style={styles.remove}
+        />
+      </ScrollView>
+      <SheetFooter label="Save" disabled={!check.ok || !groupId} onPress={save} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { flex: 1 },
+  content: { paddingBottom: 12 },
+  remove: { marginTop: 14 },
+});

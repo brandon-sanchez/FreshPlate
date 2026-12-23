@@ -97,7 +97,8 @@ function SpiceGroupCard({
   );
 }
 
-function FoldChevron({ open }: { open: boolean }) {
+/** Renders the chevron of a fold, which points down while closed and turns over to open. */
+export function FoldChevron({ open }: { open: boolean }) {
   const { colors } = useTheme();
   const turn = useSharedValue(open ? 180 : 0);
   useEffect(() => {
