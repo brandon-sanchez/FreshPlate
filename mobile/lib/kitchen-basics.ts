@@ -29,8 +29,15 @@ export type KitchenBasicsList = readonly KitchenBasicGroup[];
  * - `list-full`: the household has {@link MAX_BASICS} items.
  * - `groups-full`: the household has {@link MAX_GROUPS} groups.
  * - `missing`: the item or group is gone, or can't move further that way.
+ * - `changed`: the list no longer matches what the cook was shown.
  */
-export type Refusal = "duplicate" | "invalid-name" | "list-full" | "groups-full" | "missing";
+export type Refusal =
+  | "duplicate"
+  | "invalid-name"
+  | "list-full"
+  | "groups-full"
+  | "missing"
+  | "changed";
 
 /** The list after an edit, or why the edit was refused. */
 export type Edit = { ok: true; list: KitchenBasicsList } | { ok: false; refusal: Refusal };

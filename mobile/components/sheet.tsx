@@ -97,7 +97,7 @@ export function Sheet({ open, onClose, title, closeLabel, size, children }: Shee
           </View>
           {children}
           <View style={[styles.underKeyboard, { backgroundColor: colors.bg }]} />
-          {open ? <ToastHost bottomInset={footerHeight} aboveKeyboard /> : null}
+          {open ? <ToastHost bottomInset={footerHeight} parentAvoidsKeyboard /> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
