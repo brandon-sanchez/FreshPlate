@@ -129,8 +129,7 @@ class _Descriptions(NamedTuple):
     foods: frozenset[str]
     endings: frozenset[str]
 
-    def cover(self, phrase: str, rest: Sequence[str]) -> bool:
-        """Return whether ``phrase`` describes ``rest``, the words after it."""
+    def describes(self, phrase: str, rest: Sequence[str]) -> bool:
         return (
             phrase in self.foods
             and "and" not in rest
@@ -160,7 +159,6 @@ class _FoodGroup(NamedTuple):
     categories: frozenset[str] = frozenset()
 
     def includes(self, words: Sequence[str], category: str) -> bool:
-        """Return whether the food named by ``words`` belongs to the group."""
         listed = {
             (start, end): phrase
             for start, end in combinations(range(len(words) + 1), 2)
@@ -182,7 +180,7 @@ class _FoodGroup(NamedTuple):
         if any(
             phrase not in self.safe
             and not any(
-                description.cover(phrase, words[end:head_end])
+                description.describes(phrase, words[end:head_end])
                 for description in self.descriptions
             )
             for (_, end), phrase in found.items()
