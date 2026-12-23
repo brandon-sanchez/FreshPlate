@@ -23,11 +23,16 @@ jest.mock("@/stores/auth", () => ({
     selector({ householdId: mockHousehold.current }),
 }));
 
-import { useKitchenBasicsEditor, useKitchenBasicsList } from "@/hooks/useKitchenBasicsList";
+import {
+  useKitchenBasicsEditor,
+  useKitchenBasicsList,
+  type KitchenBasicsEditor,
+} from "@/hooks/useKitchenBasicsList";
 import {
   addGroup,
   allBasics,
   removeBasic,
+  renameBasic,
   renameGroup,
   type Edit,
   type KitchenBasicsList,
@@ -83,6 +88,8 @@ const lastToast = () => showToast.mock.calls.at(-1)?.[0];
 const undo = () => tap(() => lastToast().props.onUndo());
 const tap = (run: () => unknown) => act(async () => void run());
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+const errorToasts = () =>
+  showToast.mock.calls.map(([toast]) => toast).filter(({ type }) => type !== "undo");
 const remove = (id: string) => (list: KitchenBasicsList): Edit => removeBasic(list, id);
 const addNamed = (id: string, name: string) => (list: KitchenBasicsList): Edit =>
   addGroup(list, { id, name });
@@ -288,7 +295,143 @@ describe("changing the arrangement", () => {
   });
 });
 
+describe("an edit made before the list reloads", () => {
+  it("is kept when another phone's change makes the save before it fail", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.changeElsewhere((list) => [list[0], { ...list[1], name: "Herbs" }]);
+    const releaseReads = mockServer.current.holdAnswers("read");
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+    expect(errorToasts()).toEqual([]);
+
+    await tap(() => editor().change(addNamed("g1", "Baking"), "Added Baking"));
+    await act(async () => releaseReads());
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: ✓Cumin, Paprika", "Herbs: Thyme", "Baking: "]);
+    expect(shown()).toEqual(stored());
+    expect(errorToasts()).toEqual([CHANGED]);
+  });
+
+  it("is dropped when another phone removed what it edits", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.changeElsewhere((list) => [list[0], { ...list[1], basics: [] }]);
+    mockServer.current.storeNextWriteButReportFailure();
+    const releaseReads = mockServer.current.holdAnswers("read");
+    await tap(() => editor().setOnHand("paprika", true));
+    await settle();
+    await tap(() => editor().change((l) => renameBasic(l, "thyme", "Lemon thyme"), "Saved"));
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await act(async () => releaseReads());
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: ✓Paprika", "Dried herbs: "]);
+    expect(shown()).toEqual(stored());
+    expect(errorToasts()).toEqual([CHANGED]);
+  });
+
+  it("is kept when the save before it was stored but its answer was lost", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.storeNextWriteButReportFailure();
+    const releaseReads = mockServer.current.holdAnswers("read");
+    await tap(() => editor().change(addNamed("g1", "Baking"), "Added Baking"));
+    await settle();
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await act(async () => releaseReads());
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: Paprika", "Dried herbs: Thyme", "Baking: "]);
+    expect(shown()).toEqual(stored());
+    expect(errorToasts()).toEqual([]);
+  });
+
+  it("reloads first once the connection is back", async () => {
+    const { editor, shown } = await setup();
+    mockServer.current.failNext("offline", 3);
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+    expect(shown()).toEqual(["Everyday spices: ✓Cumin, Paprika", "Dried herbs: Thyme"]);
+    expect(errorToasts()).toHaveLength(1);
+
+    mockServer.current.changeElsewhere((list) => [list[0], { ...list[1], name: "Herbs" }]);
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: Paprika", "Herbs: Thyme"]);
+    expect(errorToasts()).toHaveLength(1);
+  });
+});
+
+describe("with as many on hand as recipes can use", () => {
+  async function setupFull() {
+    const full = [LIST[0], { ...LIST[1], basics: [{ id: "thyme", name: "Thyme", onHand: true }] }];
+    mockServer.current = fakeKitchenBasics(full, { maxOnHand: 2 });
+    return setup();
+  }
+
+  it.each<[string, (editor: KitchenBasicsEditor) => void, string]>([
+    ["tick", (e) => e.setOnHand("paprika", true), "Everyday spices: ✓Cumin, ✓Paprika"],
+    ["add", (e) => e.add("Sumac", "everyday"), "Everyday spices: ✓Cumin, Paprika, ✓Sumac"],
+  ])("saves an untick before the %s that takes its place", async (_name, edit, everyday) => {
+    const { editor } = await setupFull();
+    const release = mockServer.current.hold();
+    await tap(() => editor().change(addNamed("g1", "Baking"), "Added Baking"));
+    await settle();
+    await tap(() => editor().setOnHand("thyme", false));
+    await tap(() => edit(editor()));
+    await act(async () => release());
+    await settle();
+    expect(stored()).toEqual([everyday, "Dried herbs: Thyme", "Baking: "]);
+    expect(errorToasts()).toEqual([]);
+  });
+
+  it("drops only the add that is refused, not the edits that shared its save", async () => {
+    const { editor, shown } = await setupFull();
+    const release = mockServer.current.hold();
+    await tap(() => editor().change(addNamed("g1", "Baking"), "Added Baking"));
+    await settle();
+    await tap(() => {
+      editor().change((l) => renameGroup(l, "herbs", "Herbs"), "Saved");
+      editor().add("Sumac", "herbs");
+      editor().change(remove("paprika"), "Removed Paprika");
+    });
+    await act(async () => release());
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: ✓Cumin", "Herbs: ✓Thyme", "Baking: "]);
+    expect(shown()).toEqual(stored());
+    expect(errorToasts()).toEqual([
+      expect.objectContaining({ text1: "That's as many as recipes can use" }),
+    ]);
+  });
+});
+
 describe("reading while a save runs", () => {
+  it("keeps a tick taken back before the save answers", async () => {
+    const { editor, shown } = await setup();
+    const releaseTicks = mockServer.current.holdAnswers("tick");
+    await tap(() => editor().setOnHand("cumin", false));
+    await settle();
+    await tap(() => editor().add("Cumin", "everyday"));
+    await tap(() => client.refetchQueries());
+    await settle();
+    expect(shown()?.[0]).toBe("Everyday spices: ✓Cumin, Paprika");
+    await act(async () => releaseTicks());
+    await settle();
+    expect(stored()?.[0]).toBe("Everyday spices: ✓Cumin, Paprika");
+    expect(shown()).toEqual(stored());
+  });
+
+  it("keeps an Undo made before the save answers", async () => {
+    const { editor, shown } = await setup();
+    const releaseSaves = mockServer.current.holdAnswers("arrange");
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+    await undo();
+    await tap(() => client.refetchQueries());
+    await settle();
+    expect(shown()?.[0]).toBe("Everyday spices: ✓Cumin, Paprika");
+    await act(async () => releaseSaves());
+    await settle();
+    expect(stored()?.[0]).toBe("Everyday spices: ✓Cumin, Paprika");
+    expect(shown()).toEqual(stored());
+  });
+
   it("never goes back to the revision from before the save", async () => {
     const { editor, shown } = await setup();
     await tap(() => {
@@ -376,10 +519,10 @@ describe("adding by name", () => {
     expect(mockServer.current.writes).toEqual([]);
   });
 
-  it("refuses a name with nothing to match on", async () => {
+  it("refuses a blank name", async () => {
     const { editor } = await setup();
     let added: unknown;
-    await tap(() => (added = editor().add("''", "herbs")));
+    await tap(() => (added = editor().add("  ", "herbs")));
     expect(added).toEqual({ ok: false, refusal: "invalid-name" });
   });
 });

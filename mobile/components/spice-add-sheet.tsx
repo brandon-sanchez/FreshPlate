@@ -8,7 +8,6 @@ import { SectionHeader } from "@/components/ui/section-header";
 import {
   findBasic,
   MAX_NAME_LENGTH,
-  nameKey,
   type KitchenBasicGroup,
   type KitchenBasicsList,
 } from "@/lib/kitchen-basics";
@@ -50,7 +49,7 @@ function AddForm({ list, onAdd }: Pick<SpiceAddSheetProps, "list" | "onAdd">) {
   const [typed, setTyped] = useState("");
   const [pickedId, setPickedId] = useState<string | null>(null);
 
-  const hasName = nameKey(typed) !== "";
+  const hasName = typed.trim() !== "";
   const { exact, suggestions, isTypoMatch } = searchBasics(list, typed);
   const name = resolveName(list, typed);
   const listed = hasName ? findBasic(list, name) : null;

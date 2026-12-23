@@ -67,7 +67,22 @@ describe("adding", () => {
     });
   });
 
-  it.each(["", "   ", "'-'", "x".repeat(41)])("refuses the name %j", (name) => {
+  it.each([
+    ["तेल", "तिल"],
+    ["Five-spice", "Five spice"],
+    ["C++", "C"],
+  ])("tells %s and %s apart, as the database does", (listed, name) => {
+    const list = listOf(addBasic(LIST, { id: "listed", name: listed, groupId: "warm" }));
+    expect(outline(listOf(addBasic(list, { id: "new", name, groupId: "warm" })))[2]).toBe(
+      `Warm spices: ${listed}, ${name}`,
+    );
+  });
+
+  it("takes a name with no letter or digit", () => {
+    expect(addBasic(LIST, { id: "new", name: "🌶️", groupId: "everyday" }).ok).toBe(true);
+  });
+
+  it.each(["", "   ", "x".repeat(41)])("refuses the name %j", (name) => {
     expect(addBasic(LIST, { id: "new", name, groupId: "everyday" })).toEqual({
       ok: false,
       refusal: "invalid-name",

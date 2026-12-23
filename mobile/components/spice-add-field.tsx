@@ -4,7 +4,7 @@ import CheckRow from "@/components/check-row";
 import { useKitchenBasicsList } from "@/hooks/useKitchenBasicsList";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
 import { useTheme } from "@/hooks/useTheme";
-import { findBasic, MAX_NAME_LENGTH, nameKey, type KitchenBasicGroup } from "@/lib/kitchen-basics";
+import { findBasic, MAX_NAME_LENGTH, type KitchenBasicGroup } from "@/lib/kitchen-basics";
 import { resolveName, searchBasics, type BasicSuggestion } from "@/lib/kitchen-basics-search";
 import { fontSize, radius, spacing } from "@/constants/theme";
 
@@ -32,7 +32,7 @@ export default function SpiceAddField({ group, onAdd, scrollRef }: SpiceAddField
   const areaRef = useRef<View>(null);
   const keyboard = useScrollAboveKeyboard(scrollRef, areaRef, spacing.gap);
   const { suggestions, isTypoMatch } = searchBasics(list, draft);
-  const canAdd = nameKey(draft) !== "";
+  const canAdd = draft.trim() !== "";
 
   const add = (name: string) => {
     setDraft("");
