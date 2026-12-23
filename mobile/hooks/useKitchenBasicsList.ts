@@ -181,7 +181,7 @@ export function useKitchenBasicsEditor(): KitchenBasicsEditor {
         text1: undoText,
         onUndo: () => {
           if (undo(shown()).ok) apply({ kind: "arrangement", edit: undo });
-          else Toast.show(CHANGED_TOAST);
+          else Toast.show(LIST_CHANGED_TOAST);
         },
       });
       return null;
@@ -221,7 +221,8 @@ const REJECTED_EDIT_CODES = [
   "KITCHEN_BASICS_INVALID",
 ];
 
-const CHANGED_TOAST: ToastShowParams = {
+/** Tells the cook that an edit was dropped because another phone changed the list. */
+export const LIST_CHANGED_TOAST: ToastShowParams = {
   type: "error",
   text1: "Your list changed on another phone",
   text2: "This is the latest. Try your change again.",
@@ -322,7 +323,7 @@ async function saveUnsavedEdits(queryClient: QueryClient, householdId: string): 
     const next = applyValidEdits(stored, waiting);
     updateCache(queryClient, householdId, () => next);
     if (toast) Toast.show(toast);
-    else if (next.unsaved.length < waiting.length) Toast.show(CHANGED_TOAST);
+    else if (next.unsaved.length < waiting.length) Toast.show(LIST_CHANGED_TOAST);
   };
 
   const reload = async (stored: StoredList, batch: readonly UnsavedEdit[], error?: unknown) => {
@@ -335,7 +336,7 @@ async function saveUnsavedEdits(queryClient: QueryClient, householdId: string): 
       return;
     }
     if (isStored(batch, stored, latest)) settle(batch.length, latest);
-    else settle(batch.length, latest, latest.revision === stored.revision ? failure : CHANGED_TOAST);
+    else settle(batch.length, latest, latest.revision === stored.revision ? failure : LIST_CHANGED_TOAST);
   };
 
   let savedAlone = 0;

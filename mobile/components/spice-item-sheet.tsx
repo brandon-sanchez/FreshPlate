@@ -57,9 +57,18 @@ function ItemForm({
   const [name, setName] = useState(basic.name);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const homeId = list.find((g) => g.basics.some((b) => b.id === basic.id))?.id ?? null;
-  const groupId = pickedId ?? homeId;
+  const isPickedGone = pickedId !== null && !list.some((g) => g.id === pickedId);
+  const groupId = pickedId === null || isPickedGone ? homeId : pickedId;
   const check = renameBasic(list, basic.id, name);
   const taken = !check.ok && check.refusal === "duplicate" ? findBasic(list, name) : null;
+  const problem =
+    homeId === null
+      ? "This item isn't on your list anymore."
+      : taken
+        ? `${taken.basic.name} is already in ${taken.group.name}.`
+        : isPickedGone
+          ? "The group you picked was removed. Choose another."
+          : null;
   const save = () => {
     if (check.ok && groupId) onSave(name, groupId);
   };
@@ -73,9 +82,7 @@ function ItemForm({
         label="Name"
         maxLength={MAX_NAME_LENGTH}
       />
-      <SheetError
-        message={taken ? `${taken.basic.name} is already in ${taken.group.name}.` : null}
-      />
+      <SheetError message={problem} />
       <ScrollView
         style={styles.body}
         contentContainerStyle={styles.content}
@@ -87,11 +94,12 @@ function ItemForm({
           label="Remove from my list"
           icon={Trash2}
           tone="crit"
+          disabled={homeId === null}
           onPress={onRemove}
           style={styles.remove}
         />
       </ScrollView>
-      <SheetFooter label="Save" disabled={!check.ok || !groupId} onPress={save} />
+      <SheetFooter label="Save" disabled={!check.ok} onPress={save} />
     </>
   );
 }

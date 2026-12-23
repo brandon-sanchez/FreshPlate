@@ -1,5 +1,5 @@
 import React from "react";
-import { DeviceEventEmitter, FlatList, ScrollView } from "react-native";
+import { DeviceEventEmitter, FlatList, Modal, ScrollView } from "react-native";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
@@ -459,6 +459,15 @@ describe("editing groups", () => {
   const groupHandle = 30;
   const itemHandle = 60;
 
+  const openSheet = () =>
+    within(screen.UNSAFE_getAllByType(Modal).find((modal) => modal.props.visible)!);
+
+  async function changeElsewhere(change: (list: KitchenBasicsList) => KitchenBasicsList) {
+    mockServer.current.changeElsewhere(change);
+    await act(async () => void client.invalidateQueries());
+    await settle();
+  }
+
   async function edit(list: KitchenBasicsList = LIST, ...openGroups: string[]) {
     await openScreen(list);
     fireEvent.press(button("Edit groups"));
@@ -504,6 +513,18 @@ describe("editing groups", () => {
 
     fireEvent.press(button("Done"));
     expect(isTicked("Oregano")).toBe(true);
+  });
+
+  it("keeps Undo for its five seconds after Done", async () => {
+    await edit();
+    await drag(groupHandle, 20, 60, 100);
+
+    fireEvent.press(button("Done"));
+    expect(screen.getByTestId("toast").props.pointerEvents).toBe("box-none");
+    fireEvent.press(button("Undo"));
+
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes");
   });
 
   it("moves a dragged group past its neighbor and offers Undo", async () => {
@@ -621,6 +642,84 @@ describe("editing groups", () => {
     expect(screen.getByLabelText("Group name").props.value).toBe("Herbs");
     await settle();
     expect(saved()[0]).toBe("Dried herbs: Oregano, Thyme");
+
+    fireEvent.press(openSheet().getByRole("button", { name: "Undo" }));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes");
+  });
+
+  it("asks about items a group gained while its sheet was open", async () => {
+    await edit([...LIST, { id: "baking", name: "Baking", basics: [] }]);
+    fireEvent.press(button("Baking, 0 items"));
+    await changeElsewhere((list) =>
+      list.map((g) =>
+        g.id === "baking" ? { ...g, basics: [{ id: "vanilla", name: "Vanilla", onHand: true }] } : g,
+      ),
+    );
+
+    fireEvent.press(button("Remove group"));
+
+    expect(screen.getByText("What should happen to its 1 item?")).toBeTruthy();
+    await settle();
+    expect(saved()[2]).toBe("Baking: Vanilla");
+  });
+
+  it("keeps a group whose new items the app learns of only while removing it", async () => {
+    await edit([...LIST, { id: "baking", name: "Baking", basics: [] }]);
+    mockServer.current.changeElsewhere((list) =>
+      list.map((g) =>
+        g.id === "baking" ? { ...g, basics: [{ id: "vanilla", name: "Vanilla", onHand: true }] } : g,
+      ),
+    );
+    const release = mockServer.current.hold();
+    await drag(groupHandle, 20, 60, 100);
+    fireEvent.press(button("Baking, 0 items"));
+    fireEvent.press(button("Remove group"));
+    release();
+    await settle();
+
+    expect(saved()[2]).toBe("Baking: Vanilla");
+    expect(toastText("Your list changed on another phone")).toBeTruthy();
+  });
+
+  it("says when the group being edited is gone", async () => {
+    await edit();
+    fireEvent.press(button("Dried herbs, 2 items"));
+    await changeElsewhere((list) => [list[0]]);
+
+    expect(screen.getByText("This group isn't on your list anymore.")).toBeTruthy();
+    expect(["Move up", "Move down", "Remove group", "Save"].map(isDisabled)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("says when the group picked for an item is gone, and keeps the item where it is", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
+    fireEvent.press(screen.getByRole("radio", { name: "Dried herbs" }));
+    await changeElsewhere((list) => [list[0]]);
+
+    expect(screen.getByText("The group you picked was removed. Choose another.")).toBeTruthy();
+    expect(
+      screen.getByRole("radio", { name: "Everyday spices" }).props.accessibilityState.checked,
+    ).toBe(true);
+
+    fireEvent.press(button("Save"));
+    await settle();
+    expect(saved()).toEqual(["Everyday spices: Ground cumin, Red pepper flakes"]);
+  });
+
+  it("says when the item being edited is gone", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    await changeElsewhere((list) => [{ ...list[0], basics: [] }, list[1]]);
+
+    expect(screen.getByText("This item isn't on your list anymore.")).toBeTruthy();
+    expect(["Remove from my list", "Save"].map(isDisabled)).toEqual([true, true]);
   });
 
   it.each([

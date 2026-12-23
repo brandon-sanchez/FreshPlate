@@ -13,7 +13,7 @@ import SpiceEditCard, {
 import SpiceGroupSheet from "@/components/spice-group-sheet";
 import SpiceItemSheet from "@/components/spice-item-sheet";
 import SpiceNewGroupSheet from "@/components/spice-new-group-sheet";
-import type { useKitchenBasicsEditor } from "@/hooks/useKitchenBasicsList";
+import { LIST_CHANGED_TOAST, type KitchenBasicsEditor } from "@/hooks/useKitchenBasicsList";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSpiceDrag, type Lifted } from "@/hooks/useSpiceDrag";
 import { useTheme } from "@/hooks/useTheme";
@@ -33,6 +33,7 @@ import {
   type KitchenBasicsList,
 } from "@/lib/kitchen-basics";
 import { CARD_MARGIN } from "@/lib/spice-drag";
+import Toast from "@/lib/toast";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 const CARD_GAP = 10;
@@ -41,8 +42,8 @@ const NO_GROUPS: ReadonlySet<string> = new Set();
 type SpiceGroupsEditorProps = {
   /** The household's list. */
   list: KitchenBasicsList;
-  /** Applies an edit and offers Undo, from {@link useKitchenBasicsEditor}. */
-  change: ReturnType<typeof useKitchenBasicsEditor>["change"];
+  /** Applies an edit and offers Undo. */
+  change: KitchenBasicsEditor["change"];
   /** Adds a group with a name the list accepts and returns its id. */
   onAddGroup: (name: string) => string;
 };
@@ -59,7 +60,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
   const reducedMotion = useReducedMotion();
   const [openIds, setOpenIds] = useState(NO_GROUPS);
   const [sheet, setSheet] = useState<"group" | "basic" | "new-group" | null>(null);
-  const [group, setGroup] = useState<KitchenBasicGroup | null>(null);
+  const [editedGroup, setEditedGroup] = useState<KitchenBasicGroup | null>(null);
   const [basic, setBasic] = useState<KitchenBasic | null>(null);
   const scrollToEnd = useRef(false);
 
@@ -73,11 +74,17 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
     });
   }, []);
 
+  const changeOrExplain = useCallback(
+    (edit: (list: KitchenBasicsList) => Edit, undoText: string) => {
+      if (change(edit, undoText)) Toast.show(LIST_CHANGED_TOAST);
+    },
+    [change],
+  );
   const drop = useCallback(
     (lifted: Lifted) => {
-      change((now) => withMove(now, lifted), describeMove(withMove(list, lifted), lifted.id));
+      changeOrExplain((now) => withMove(now, lifted), describeMove(withMove(list, lifted), lifted.id));
     },
-    [change, list],
+    [changeOrExplain, list],
   );
   const drag = useSpiceDrag({
     list,
@@ -111,7 +118,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
     [change, list, openGroup],
   );
   const editGroup = useCallback((target: KitchenBasicGroup) => {
-    setGroup(target);
+    setEditedGroup(target);
     setSheet("group");
   }, []);
   const editBasic = useCallback((target: KitchenBasic) => {
@@ -119,6 +126,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
     setSheet("basic");
   }, []);
 
+  const group = list.find((g) => g.id === editedGroup?.id) ?? editedGroup;
   const closeSheet = () => setSheet(null);
   const remove = (target: KitchenBasicGroup, items: "keep" | "drop") => {
     const otherId = randomUUID();
@@ -128,14 +136,14 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
         : items === "keep"
           ? `Removed ${target.name}. Items are in Other`
           : `Removed ${target.name} and its items`;
-    change(
-      (now) =>
-        removeGroup(now, target.id, items === "keep" ? { basics: "keep", otherId } : { basics: "drop" }),
-      text,
-    );
+    changeOrExplain((now) => {
+      if (items === "keep") return removeGroup(now, target.id, { basics: "keep", otherId });
+      if (hasOtherItems(now, target)) return { ok: false, refusal: "missing" };
+      return removeGroup(now, target.id, { basics: "drop" });
+    }, text);
   };
   const saveBasic = (target: KitchenBasic, name: string, groupId: string) => {
-    change((now) => {
+    changeOrExplain((now) => {
       const renamed = renameBasic(now, target.id, name);
       if (!renamed.ok || homeOf(now, target.id)?.id === groupId) return renamed;
       return moveBasic(renamed.list, target.id, { groupId, index: Infinity });
@@ -222,7 +230,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
             onClose={closeSheet}
             list={list}
             group={group}
-            onSave={(name) => change((now) => renameGroup(now, group.id, name), "Saved")}
+            onSave={(name) => changeOrExplain((now) => renameGroup(now, group.id, name), "Saved")}
             onStep={(direction) => stepGroup(group.id, direction)}
             onRemove={(items) => remove(group, items)}
           />
@@ -234,7 +242,9 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
             list={list}
             basic={basic}
             onSave={(name, groupId) => saveBasic(basic, name, groupId)}
-            onRemove={() => change((now) => removeBasic(now, basic.id), `Removed ${basic.name}`)}
+            onRemove={() =>
+              changeOrExplain((now) => removeBasic(now, basic.id), `Removed ${basic.name}`)
+            }
           />
         ) : null}
         <SpiceNewGroupSheet
@@ -267,6 +277,11 @@ function withSlot(list: KitchenBasicsList, { id, slot }: Lifted): KitchenBasicsL
   if (landed) return list;
   const moved = slot.kind === "group" ? moveGroup(list, id, slot.index) : moveBasic(list, id, slot);
   return moved.ok ? moved.list : list;
+}
+
+function hasOtherItems(list: KitchenBasicsList, group: KitchenBasicGroup): boolean {
+  const known = new Set(group.basics.map((b) => b.id));
+  return !!list.find((g) => g.id === group.id)?.basics.some((b) => !known.has(b.id));
 }
 
 function homeOf(list: KitchenBasicsList, basicId: string) {
