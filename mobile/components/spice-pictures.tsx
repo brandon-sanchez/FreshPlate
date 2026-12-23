@@ -99,8 +99,9 @@ function SpicePicture({ basic, enabled }: { basic: KitchenBasic; enabled: boolea
 }
 
 /**
- * Renders a name on up to two lines that break only between words. The view is
- * as wide as the widest word, and a single word past the maximum is cut short.
+ * Renders a name on up to two lines, widening its item toward the item's
+ * maximum to fit the widest word. React Native breaks a word that is wider than
+ * its line, so a one-word name gets a single line and is cut short instead.
  */
 function PictureName({ id, name, fontScale }: { id: string; name: string; fontScale: number }) {
   const { colors, fonts } = useTheme();
