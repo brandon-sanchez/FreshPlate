@@ -288,6 +288,22 @@ describe("changing the arrangement", () => {
   });
 });
 
+describe("reading while a save runs", () => {
+  it("never goes back to the revision from before the save", async () => {
+    const { editor, shown } = await setup();
+    await tap(() => {
+      editor().change(addNamed("g1", "Baking"), "Added Baking");
+      void client.refetchQueries();
+    });
+    await settle();
+    await tap(() => editor().change(remove("cumin"), "Removed Cumin"));
+    await settle();
+    expect(stored()).toEqual(["Everyday spices: Paprika", "Dried herbs: Thyme", "Baking: "]);
+    expect(shown()).toEqual(stored());
+    expect(showToast.mock.calls.filter(([t]) => t.type === "error")).toEqual([]);
+  });
+});
+
 describe("Undo", () => {
   it("brings back the earlier list and keeps ticks made since", async () => {
     const { editor, shown } = await setup();

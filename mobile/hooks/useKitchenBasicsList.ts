@@ -120,7 +120,6 @@ export function useKitchenBasicsEditor(): KitchenBasicsEditor {
       queryClient.getQueryData<CachedList>(listKey(householdId))?.shown ?? [];
 
     const show = (list: KitchenBasicsList) => {
-      void queryClient.cancelQueries({ queryKey: listKey(householdId) });
       updateCache(queryClient, householdId, (cached) => ({ ...cached, shown: list }));
       save();
     };
@@ -181,11 +180,16 @@ function listKey(householdId: string | null) {
   return ["kitchen_basic_groups", householdId] as const;
 }
 
+/** Drops any read in flight, whose answer may predate the update. */
 function updateCache(
   queryClient: QueryClient,
   householdId: string | null,
   update: (cached: CachedList) => CachedList,
 ) {
+  void queryClient.cancelQueries(
+    { queryKey: listKey(householdId) },
+    { revert: false, silent: true },
+  );
   queryClient.setQueryData<CachedList>(listKey(householdId), (cached) => cached && update(cached));
 }
 
