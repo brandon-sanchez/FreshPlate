@@ -1,16 +1,15 @@
 import { Check, CircleExclamationPoint, Info } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
   Animated,
-  Keyboard,
   PanResponder,
-  Platform,
   Pressable,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import Toast, { useToastState, type ShownToast } from "@/lib/toast";
@@ -79,7 +78,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
       <View style={{ flex: 1, minWidth: 0 }}>
         {text1 ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={{
               fontFamily: fonts.bodyStrong,
               fontSize: fontSize.callout,
@@ -178,25 +177,6 @@ function rowFor(toast: ShownToast) {
     );
   }
   return <ToastRow tone={type} text1={text1} text2={text2} />;
-}
-
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      (event) => setHeight(event.endCoordinates.height),
-    );
-    const hide = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setHeight(0),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
 }
 
 function useToastSlide(
