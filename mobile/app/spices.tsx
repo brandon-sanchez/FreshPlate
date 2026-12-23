@@ -126,7 +126,6 @@ export default function SpicesScreen() {
     return id;
   };
   const showEditing = (next: boolean) => {
-    Toast.hide();
     setEditing(next);
     setPicturesOnScreen(true);
   };
