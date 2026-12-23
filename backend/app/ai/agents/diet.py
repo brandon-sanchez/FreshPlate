@@ -90,10 +90,12 @@ def _pairs(first: str, second: str) -> frozenset[str]:
     return frozenset(a + b for a, b in product(_phrases(first), _phrases(second)))
 
 
-_SHAPE_WORDS = _phrases(
+_FORM_WORDS = _phrases(
     """
-    slice, shred, block, chunk, cube, piece, half, crumble, spear, flake, powder, blend,
-    mix, snack, drink, beverage
+    slice, shred, block, chunk, cube, piece, half, crumble, spear, flake, powder, sheet,
+    strip, kernel, heart, meal, husk, pearl, groat, patty, scramble, blend, mix, snack,
+    drink, beverage, roasted, salted, unsalted, cooked, raw, whole, natural, organic,
+    plain, original, vanilla, unsweetened, firm, extra, barista, edition, and
     """
 )
 
@@ -101,12 +103,13 @@ _SHAPE_WORDS = _phrases(
 def _head_end(words: Sequence[str]) -> int:
     """Return the index just past the words that say what the food is.
 
-    "Wild rice blend" and "rice with herbs" both end at "rice".
+    "Wild rice blend" and "rice with herbs" both end at "rice", because a form
+    word such as "blend" doesn't change what the food is.
     """
     end = next(
         (i for i, word in enumerate(words) if word in _LINKING_WORDS), len(words)
     )
-    while end and words[end - 1] in _SHAPE_WORDS:
+    while end and words[end - 1] in _FORM_WORDS:
         end -= 1
     return end
 
