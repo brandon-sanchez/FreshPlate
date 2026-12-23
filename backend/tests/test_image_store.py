@@ -9,7 +9,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from app.services.image_service import ClaimLimits, ImageStoreError
+from app.services.image_service import ClaimLimits, ImageService, ImageStoreError
 from app.services.image_store import SupabaseImageStore, SupabaseImageSubjects
 from tests.image_fakes import recipe
 
@@ -41,6 +41,26 @@ def supabase(monkeypatch):
     return client, requests, responses
 
 
+def _filtering_postgrest(tables: dict[str, list[dict]]) -> httpx.AsyncClient:
+    def matches(row: dict, column: str, condition: str) -> bool:
+        if condition == "is.null":
+            return row[column] is None
+        return str(row[column]) == condition.removeprefix("eq.")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        params = dict(request.url.params)
+        columns = params.pop("select").split(",")
+        params.pop("limit", None)
+        rows = [
+            {column: row[column] for column in columns}
+            for row in tables[request.url.path.rsplit("/", 1)[-1]]
+            if all(matches(row, *condition) for condition in params.items())
+        ]
+        return httpx.Response(200, text=json.dumps(rows, default=str))
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
 async def test_feed_recipe_read_is_scoped_to_the_caller(supabase):
     client, requests, responses = supabase
     stored = recipe().model_dump(mode="json")
@@ -66,6 +86,76 @@ async def test_saved_recipe_and_food_reads_rely_on_household_rls(supabase):
     assert saved.url.path == "/rest/v1/saved_recipes"
     assert food.url.path == "/rest/v1/food_facts"
     assert {r.headers["authorization"] for r in requests} == {"Bearer user-jwt"}
+
+
+@pytest.mark.parametrize(
+    ("name", "pinned_profile", "expected_profile"),
+    [
+        ("Flour", None, "all-purpose flour"),
+        ("Za'atar", None, None),
+        ("Nana's za'atar", "za'atar blend", "za'atar blend"),
+    ],
+    ids=["shared alias", "no profile", "profile pinned to the household's food"],
+)
+async def test_a_basic_and_a_food_with_the_same_name_share_one_picture(
+    supabase, monkeypatch, name, pinned_profile, expected_profile
+):
+    aliases = {"flour": "all-purpose flour"}
+    food_id, basic_id, household_id = uuid4(), uuid4(), uuid4()
+    name_key = name.lower()
+    tables = {
+        "food_facts": [
+            {
+                "id": food_id,
+                "household_id": household_id,
+                "name": name.upper(),
+                "name_key": name_key,
+                "archived_at": None,
+                "profile_key": pinned_profile or aliases.get(name_key),
+            }
+        ],
+        "kitchen_basics": [
+            {
+                "id": basic_id,
+                "household_id": household_id,
+                "name": name,
+                "name_key": name_key,
+            }
+        ],
+        "food_profile_aliases": [
+            {"alias_key": alias, "profile_key": profile}
+            for alias, profile in aliases.items()
+        ],
+    }
+    subjects = SupabaseImageSubjects(_filtering_postgrest(tables), "user-jwt")
+
+    food = await subjects.find_food(food_id)
+    basic = await subjects.find_basic(basic_id)
+    tables["food_facts"].clear()
+    without_the_food = await subjects.find_basic(basic_id)
+
+    assert food.profile_key == basic.profile_key == expected_profile
+    assert ImageService.food_key(basic) == ImageService.food_key(food)
+    if pinned_profile is None:
+        assert ImageService.food_key(without_the_food) == ImageService.food_key(food)
+
+
+async def test_a_basic_the_caller_cannot_read_is_none(supabase):
+    client, requests, responses = supabase
+    responses.append(httpx.Response(200, json=[]))
+
+    assert await SupabaseImageSubjects(client, "user-jwt").find_basic(uuid4()) is None
+
+    [basic] = requests
+    assert basic.url.path == "/rest/v1/kitchen_basics"
+    assert basic.headers["authorization"] == "Bearer user-jwt"
+
+
+async def test_a_malformed_basic_is_a_store_error(supabase):
+    client, _, responses = supabase
+    responses.append(httpx.Response(200, json=[{"name": "Salt"}]))
+    with pytest.raises(ImageStoreError):
+        await SupabaseImageSubjects(client, "jwt").find_basic(uuid4())
 
 
 async def test_invalid_stored_recipe_is_a_store_error(supabase):

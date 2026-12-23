@@ -1,8 +1,8 @@
 """Authenticated endpoints that return recipe photos and ingredient thumbnails.
 
-A request may trigger one paid generation, so both endpoints are POST. Each
-loads its subject with the caller's JWT first: a recipe or food the caller's
-households cannot read is a 404 and never reaches the spend ledger.
+A request may trigger one paid generation, so every endpoint is POST. Each
+loads its subject with the caller's JWT first: a recipe, food or kitchen basic
+the caller's households cannot read is a 404 and never reaches the spend ledger.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def get_image_service(request: Request) -> ImageService:
 
 
 def get_image_subjects(request: Request) -> ImageSubjects:
-    """Return caller-scoped recipe and food reads using the request's JWT."""
+    """Return caller-scoped reads of image subjects using the request's JWT."""
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() != "bearer":
         token = ""
@@ -99,5 +99,33 @@ async def food_image(
         if food is None:
             raise HTTPException(status_code=404, detail=_NOT_FOUND)
         return {"data": await images.food_image(food, user_id)}
+    except ImageStoreError as exc:
+        raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc
+
+
+@router.post("/basics/{basic_id}")
+async def basic_image(
+    basic_id: UUID,
+    user_id: CurrentUserId,
+    subjects: ImageSubjects = Depends(get_image_subjects),
+    images: ImageService = Depends(get_image_service),
+) -> dict[str, ImageResult]:
+    """Return the thumbnail for a kitchen basic in one of the caller's households.
+
+    A basic shares its thumbnail with the household's food of the same name.
+
+    Returns:
+        `{"data": ImageResult}`, as for recipe photos.
+
+    Raises:
+        HTTPException: 401 for a missing or invalid JWT. 404
+            `IMAGE_SUBJECT_NOT_FOUND` when the basic is not in the caller's
+            households. 503 `IMAGE_UNAVAILABLE` when Supabase cannot be reached.
+    """
+    try:
+        basic = await subjects.find_basic(basic_id)
+        if basic is None:
+            raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        return {"data": await images.food_image(basic, user_id)}
     except ImageStoreError as exc:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc
