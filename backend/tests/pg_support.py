@@ -102,15 +102,18 @@ _HOSTED_TABLES_NO_MIGRATION_CREATES = """
     updated_at timestamptz NOT NULL DEFAULT now()
   );
   ALTER TABLE public.households ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "Clients can create households" ON public.households
-    FOR INSERT TO authenticated WITH CHECK (true);
-  CREATE POLICY "Clients can change households" ON public.households
-    FOR UPDATE TO authenticated USING (true);
+  CREATE POLICY "Authenticated users can create households" ON public.households
+    FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+  CREATE POLICY "Creator can update household" ON public.households
+    FOR UPDATE USING (created_by = auth.uid());
   CREATE TABLE public.household_members(
     household_id uuid references public.households(id) on delete cascade,
     user_id uuid references public.profiles(id) on delete cascade,
     role text NOT NULL DEFAULT 'member'
   );
+  CREATE POLICY "Users can read own households" ON public.households
+    FOR SELECT USING (id IN (
+      SELECT household_id FROM public.household_members WHERE user_id = auth.uid()));
 """
 
 

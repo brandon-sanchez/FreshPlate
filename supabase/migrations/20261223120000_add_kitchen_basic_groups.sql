@@ -269,6 +269,7 @@ GRANT SELECT,
 
 ALTER TABLE public.kitchen_basic_groups ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can read own households" ON public.households;
 DROP POLICY IF EXISTS "Household members can view their household" ON public.households;
 CREATE POLICY "Household members can view their household"
     ON public.households FOR SELECT TO authenticated

@@ -148,6 +148,21 @@ def test_only_members_read_the_revision_that_the_list_was_saved_at(database, hom
     assert database.run(read, role="authenticated", user=OTHER) == ""
 
 
+def test_a_member_reads_only_their_own_household_through_one_policy():
+    for db in disposable_database(UNGROUPED_BASICS_MIGRATIONS):
+        homes = {USER: household(db), OTHER: household(db, OTHER)}
+
+        db.apply((BASIC_GROUPS_MIGRATION,))
+
+        for user, home in homes.items():
+            read = "SELECT json_agg(id) FROM households"
+            assert db.json(read, role="authenticated", user=user) == [home]
+        assert db.json(
+            "SELECT json_agg(policyname) FROM pg_policies "
+            "WHERE tablename = 'households' AND cmd IN ('SELECT', 'ALL')"
+        ) == ["Household members can view their household"]
+
+
 def test_an_arrangement_save_keeps_ticks_made_meanwhile(database, home):
     cumin, sumac = basic("Cumin"), basic("Sumac", on_hand=False)
     spices = group("Spices", cumin, sumac)
