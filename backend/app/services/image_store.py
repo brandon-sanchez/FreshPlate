@@ -2,12 +2,13 @@
 
 `SupabaseImageStore` uses the backend secret key for the spend ledger RPCs and
 the private `generated-images` Storage bucket. `SupabaseImageSubjects` reads
-recipes and foods with the caller's JWT, so row level security decides which
-household data the caller may request an image for.
+recipes, foods and kitchen basics with the caller's JWT, so row level security
+decides which household data the caller may request an image for.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
@@ -154,7 +155,7 @@ class SupabaseImageStore:
 
 
 class SupabaseImageSubjects:
-    """Recipe and food reads made with the caller's JWT, so RLS applies."""
+    """Recipe, food and basic reads made with the caller's JWT, so RLS applies."""
 
     def __init__(self, http_client: httpx.AsyncClient, user_token: str) -> None:
         self._http = http_client
@@ -196,6 +197,47 @@ class SupabaseImageSubjects:
             return FoodIdentity.model_validate(rows[0])
         except ValidationError as exc:
             raise ImageStoreError("Stored food is invalid") from exc
+
+    async def find_basic(self, basic_id: UUID) -> FoodIdentity | None:
+        """Return a kitchen basic from one of the caller's households, else None.
+
+        Its profile is that of the household's active food with the same name,
+        otherwise the shared alias for the name.
+        """
+        rows = await self._get(
+            "kitchen_basics",
+            {
+                "id": f"eq.{basic_id}",
+                "select": "household_id,name,name_key",
+                "limit": "1",
+            },
+        )
+        if not rows:
+            return None
+        try:
+            basic = rows[0]
+            name_key = basic["name_key"]
+            foods, aliases = await asyncio.gather(
+                self._get(
+                    "food_facts",
+                    {
+                        "household_id": f"eq.{basic['household_id']}",
+                        "name_key": f"eq.{name_key}",
+                        "archived_at": "is.null",
+                        "select": "profile_key",
+                    },
+                ),
+                self._get(
+                    "food_profile_aliases",
+                    {"alias_key": f"eq.{name_key}", "select": "profile_key"},
+                ),
+            )
+            profile_key = next((r["profile_key"] for r in [*foods, *aliases]), None)
+            return FoodIdentity(
+                name=basic["name"], name_key=name_key, profile_key=profile_key
+            )
+        except (KeyError, ValidationError) as exc:
+            raise ImageStoreError("Stored kitchen basic is invalid") from exc
 
     async def _recipe(
         self, table: str, filters: Mapping[str, str]
