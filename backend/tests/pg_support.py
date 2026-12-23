@@ -15,7 +15,8 @@ import os
 import subprocess
 import time
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
@@ -198,31 +199,45 @@ def add_lot(
     return db.run(sql, role=role, user=user, check=False)
 
 
+@contextmanager
+def holding(db: DB, sql: str, *, role=None, user=None) -> Iterator[None]:
+    """Keep sql's locks in another session's open transaction, then commit it."""
+    proc = subprocess.Popen(
+        [*PSQL, db.dsn],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        proc.stdin.write(session_prefix(role, user) + f"BEGIN; {sql} SELECT 'holding';\n")
+        proc.stdin.flush()
+        while (line := proc.stdout.readline()) and line.strip() != "holding":
+            pass
+        assert line.strip() == "holding", proc.stderr.read()
+        yield
+        proc.stdin.write("COMMIT;\n")
+    finally:
+        proc.stdin.close()
+        returncode = proc.wait(timeout=10)
+    assert returncode == 0, proc.stderr.read()
+
+
+def wait_until_blocked(db: DB, *actions: Future) -> None:
+    """Return once every action has finished or is waiting on a lock."""
+    deadline = time.monotonic() + 5
+    waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    while int(db.run(waiting)) < sum(not action.done() for action in actions):
+        assert time.monotonic() < deadline, "an action neither finished nor waited"
+        time.sleep(0.05)
+
+
 def while_holding(db: DB, hold_sql: str, action, *, role=None, user=None):
     """Run action while another session holds hold_sql's locks in an open transaction.
 
     Commits the holder only after action is seen waiting on a lock, so every
     caller exercises real overlap, then returns action's result.
     """
-    proc = subprocess.Popen(
-        [*PSQL, db.dsn],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-    )
-    proc.stdin.write(session_prefix(role, user) + f"BEGIN; {hold_sql} SELECT 'holding';\n")
-    proc.stdin.flush()
-    while (line := proc.stdout.readline()) and line.strip() != "holding":
-        pass
-    assert line.strip() == "holding", proc.stderr.read()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(action)
-        deadline = time.monotonic() + 5
-        waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
-        while db.run(waiting) == "0":
-            assert time.monotonic() < deadline and not future.done(), (
-                "action never waited on the held lock"
-            )
-            time.sleep(0.05)
-        proc.stdin.write("COMMIT;\n")
-        proc.stdin.close()
-        assert proc.wait(timeout=10) == 0, proc.stderr.read()
+        with holding(db, hold_sql, role=role, user=user):
+            future = pool.submit(action)
+            wait_until_blocked(db, future)
+            assert not future.done(), "action never waited on the held lock"
         return future.result(timeout=10)
