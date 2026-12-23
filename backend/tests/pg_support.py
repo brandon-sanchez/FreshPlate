@@ -69,6 +69,10 @@ class DB:
         out = self.run(sql, **kwargs)
         return json.loads(out) if out else None
 
+    def apply(self, migrations: tuple[str, ...]) -> None:
+        for migration in migrations:
+            self.run((MIGRATIONS / migration).read_text())
+
 
 FOODS_MIGRATIONS = (
     "20260329180000_create_inventory_tables.sql",
@@ -77,10 +81,30 @@ FOODS_MIGRATIONS = (
     "20261107120000_add_foods_and_lots.sql",
 )
 
+KITCHEN_BASICS_MIGRATIONS = (
+    *FOODS_MIGRATIONS,
+    "20260804220854_recipe_feed_sessions.sql",
+    "20260805190000_recipe_feed_retrieval_cursor.sql",
+    "20260905063603_secure_atomic_recipe_feed_refills.sql",
+    "20261116140000_add_kitchen_basics.sql",
+    "20261223120000_add_kitchen_basic_groups.sql",
+)
+
 
 _HOSTED_TABLES_NO_MIGRATION_CREATES = """
   CREATE TABLE public.profiles(id uuid primary key references auth.users(id) on delete cascade);
-  CREATE TABLE public.households(id uuid primary key, created_by uuid references public.profiles(id) on delete set null);
+  CREATE TABLE public.households(
+    id uuid primary key default gen_random_uuid(),
+    created_by uuid references public.profiles(id) on delete set null,
+    name text NOT NULL DEFAULT 'My Household',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );
+  ALTER TABLE public.households ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY "Clients can create households" ON public.households
+    FOR INSERT TO authenticated WITH CHECK (true);
+  CREATE POLICY "Clients can change households" ON public.households
+    FOR UPDATE TO authenticated USING (true);
   CREATE TABLE public.household_members(
     household_id uuid references public.households(id) on delete cascade,
     user_id uuid references public.profiles(id) on delete cascade,
@@ -122,8 +146,7 @@ def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
         """)
         db.run(_HOSTED_TABLES_NO_MIGRATION_CREATES)
         db.run(f"INSERT INTO public.profiles VALUES ({q(USER)}), ({q(OTHER)});")
-        for migration in migrations:
-            db.run((MIGRATIONS / migration).read_text())
+        db.apply(migrations)
         yield db
     finally:
         admin.run(f"DROP DATABASE {name} WITH (FORCE)")

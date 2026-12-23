@@ -11,7 +11,7 @@ import pytest
 
 from tests.pg_support import (
     DSN,
-    FOODS_MIGRATIONS,
+    KITCHEN_BASICS_MIGRATIONS,
     OTHER,
     USER,
     disposable_database,
@@ -26,15 +26,7 @@ DEFAULTS = ["Salt", "Black pepper", "Neutral oil", "Olive oil", "Water"]
 
 @pytest.fixture(scope="module")
 def database():
-    yield from disposable_database(
-        (
-            *FOODS_MIGRATIONS,
-            "20260804220854_recipe_feed_sessions.sql",
-            "20260805190000_recipe_feed_retrieval_cursor.sql",
-            "20260905063603_secure_atomic_recipe_feed_refills.sql",
-            "20261116140000_add_kitchen_basics.sql",
-        )
-    )
+    yield from disposable_database(KITCHEN_BASICS_MIGRATIONS)
 
 
 def basics(db, household_id, *, user=USER):
