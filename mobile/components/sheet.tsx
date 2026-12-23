@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BlockButton from "@/components/block-button";
+import { ToastHost } from "@/components/toastConfig";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
@@ -18,6 +19,8 @@ import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 const TALL_HEIGHT = 640;
 const SHORT_MIN_HEIGHT = 300;
+const FOOTER_TOP_PADDING = 8;
+const FOOTER_BUTTON_HEIGHT = 48;
 
 type SheetProps = {
   /** Whether the sheet shows. */
@@ -36,12 +39,15 @@ type SheetProps = {
 
 /**
  * Renders a bottom sheet with a title and a close button. It stays above the
- * keyboard and below the status bar, and tapping outside it closes it.
+ * keyboard and below the status bar, and tapping outside it closes it. Toasts
+ * show above its {@link SheetFooter} while it is open.
  */
 export function Sheet({ open, onClose, title, closeLabel, size, children }: SheetProps) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  const keyboardHeight = useKeyboardHeight();
+  const footerHeight = FOOTER_TOP_PADDING + FOOTER_BUTTON_HEIGHT + useFooterBottomPadding();
   return (
     <Modal
       visible={open}
@@ -91,6 +97,7 @@ export function Sheet({ open, onClose, title, closeLabel, size, children }: Shee
           <View style={[styles.underKeyboard, { backgroundColor: colors.bg }]} />
         </View>
       </KeyboardAvoidingView>
+      {open ? <ToastHost bottomInset={keyboardHeight + footerHeight} /> : null}
     </Modal>
   );
 }
@@ -165,14 +172,18 @@ type SheetFooterProps = {
 
 /** Renders the button at the bottom of a {@link Sheet} that finishes it. */
 export function SheetFooter({ label, disabled, onPress }: SheetFooterProps) {
-  const insets = useSafeAreaInsets();
-  const keyboardOpen = useKeyboardHeight() > 0;
-  const paddingBottom = keyboardOpen ? spacing.md : Math.max(insets.bottom, spacing.md);
+  const paddingBottom = useFooterBottomPadding();
   return (
     <View style={[styles.footer, { paddingBottom }]}>
       <BlockButton label={label} disabled={disabled} onPress={onPress} variant="primary" />
     </View>
   );
+}
+
+function useFooterBottomPadding(): number {
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardHeight() > 0;
+  return keyboardOpen ? spacing.md : Math.max(insets.bottom, spacing.md);
 }
 
 /** Renders a muted line of explanation inside a {@link Sheet}. */
@@ -233,7 +244,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     fontSize: fontSize.body,
   },
-  footer: { paddingTop: 8, paddingHorizontal: 16 },
+  footer: { paddingTop: FOOTER_TOP_PADDING, paddingHorizontal: 16 },
   note: {
     paddingTop: 14,
     paddingHorizontal: 20,
