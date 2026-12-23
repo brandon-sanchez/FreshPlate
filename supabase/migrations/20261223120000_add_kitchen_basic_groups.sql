@@ -96,9 +96,6 @@ $$;
 COMMENT ON FUNCTION public.limit_kitchen_basics() IS
     'Raises KITCHEN_BASICS_FULL when a household lists more than 200 kitchen basics or has more than 30 on hand. The on-hand limit keeps the recipe prompt, which names each one, small. Trigger function; no client role may call it.';
 
--- An AFTER trigger, because a tick locks its row before any trigger runs.
--- Taking the household lock last in every statement keeps a tick and an
--- arrangement save from deadlocking.
 CREATE TRIGGER limit_kitchen_basics
     AFTER INSERT OR UPDATE OF on_hand ON public.kitchen_basics
     FOR EACH ROW EXECUTE FUNCTION public.limit_kitchen_basics();
@@ -192,6 +189,13 @@ BEGIN
         RAISE EXCEPTION 'KITCHEN_BASICS_CHANGED' USING ERRCODE = '55000';
     END IF;
 
+    -- Postgres can recheck a deferrable unique name when a tick rewrites its
+    -- row, so a tick can hold its row while it waits for a name saved here.
+    -- Locking every row first means this save never waits for such a tick.
+    PERFORM 1 FROM public.kitchen_basics b
+    WHERE b.household_id = p_household_id
+    ORDER BY b.id FOR UPDATE;
+
     SET CONSTRAINTS public.kitchen_basic_groups_household_id_name_key_key DEFERRED;
 
     INSERT INTO public.kitchen_basic_groups AS saved (id, household_id, name, position)
@@ -269,6 +273,7 @@ GRANT SELECT,
 
 ALTER TABLE public.kitchen_basic_groups ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can read own households" ON public.households;
 DROP POLICY IF EXISTS "Household members can view their household" ON public.households;
 CREATE POLICY "Household members can view their household"
     ON public.households FOR SELECT TO authenticated

@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pytest
@@ -17,14 +19,17 @@ from tests.pg_support import (
     UNGROUPED_BASICS_MIGRATIONS,
     USER,
     disposable_database,
+    holding,
     household,
     q,
+    wait_until_blocked,
     while_holding,
 )
 
 pytestmark = pytest.mark.skipif(not DSN, reason="Requires disposable local PostgreSQL")
 
 ON_HAND_LIMIT = 60
+PAST_DEADLOCK_TIMEOUT_S = 1.5
 
 
 @pytest.fixture(scope="module")
@@ -150,6 +155,21 @@ def test_only_members_read_the_revision_that_the_list_was_saved_at(database, hom
     assert database.run(read, role="authenticated", user=OTHER) == ""
 
 
+def test_a_member_reads_only_their_own_household_through_one_policy():
+    for db in disposable_database(UNGROUPED_BASICS_MIGRATIONS):
+        homes = {USER: household(db), OTHER: household(db, OTHER)}
+
+        db.apply((BASIC_GROUPS_MIGRATION,))
+
+        for user, home in homes.items():
+            read = "SELECT json_agg(id) FROM households"
+            assert db.json(read, role="authenticated", user=user) == [home]
+        assert db.json(
+            "SELECT json_agg(policyname) FROM pg_policies "
+            "WHERE tablename = 'households' AND cmd IN ('SELECT', 'ALL')"
+        ) == ["Household members can view their household"]
+
+
 def test_an_arrangement_save_keeps_ticks_made_meanwhile(database, home):
     cumin, sumac = basic("Cumin"), basic("Sumac", on_hand=False)
     spices = group("Spices", cumin, sumac)
@@ -261,6 +281,44 @@ def test_an_arrangement_save_that_waits_on_a_tick_keeps_it(database, home):
     )
 
     assert listed(database, home) == [["Everyday", [["Cumin", True]]]]
+
+
+@pytest.mark.parametrize(
+    "extra_wait",
+    [0, PAST_DEADLOCK_TIMEOUT_S],
+    ids=["the tick would be aborted", "the save would be aborted"],
+)
+def test_a_save_that_swaps_two_names_and_a_tick_on_one_both_succeed(
+    database, home, extra_wait
+):
+    # A tick rechecks its item's name only when the item's new row version
+    # doesn't fit on the same page, so the list has to fill whole pages.
+    items = [basic(f"Spice {n:03} {'x' * 28}", on_hand=False) for n in range(150)]
+    first, between, last = items[70:73]
+    spices = group("Spices", *items)
+    arrange(database, home, 0, [spices])
+    swapped = {first["id"]: last["name"], last["id"]: first["name"]}
+    renamed = [{**i, "name": swapped.get(i["id"], i["name"])} for i in items]
+
+    with ThreadPoolExecutor() as pool:
+        with holding(
+            database, tick_sql(between["id"], True), role="authenticated", user=USER
+        ):
+            save = pool.submit(
+                arrange, database, home, 1, [{**spices, "basics": renamed}]
+            )
+            wait_until_blocked(database, save)
+            ticked = pool.submit(tick, database, last["id"], True)
+            wait_until_blocked(database, save, ticked)
+            # Postgres looks for a deadlock once per lock wait, after 1 s.
+            time.sleep(extra_wait)
+        ticked.result()
+        assert save.result() == 2
+
+    on_hand = [i["id"] in (between["id"], last["id"]) for i in items]
+    assert listed(database, home) == [
+        ["Spices", [[i["name"], held] for i, held in zip(renamed, on_hand)]]
+    ]
 
 
 def test_a_non_member_changes_nothing_and_learns_nothing(database, home):
