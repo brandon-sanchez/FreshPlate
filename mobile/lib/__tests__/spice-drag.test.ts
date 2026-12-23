@@ -53,6 +53,11 @@ describe("handleAt", () => {
 });
 
 describe("dragging an item", () => {
+  it("lands first in the top group when one move passes everything above it", () => {
+    const { rest, height, slot } = liftFrom({ ...LAYOUT, groups: LAYOUT.groups.slice(1) }, "sage")!;
+    expect(nextSlot(rest, height, slot, 50)).toMatchObject({ groupId: "herbs", index: 0 });
+  });
+
   it("stays put until its middle passes the middle of the next row", () => {
     expect(dragTo("oregano", 246)).toMatchObject({ groupId: "herbs", index: 0 });
     expect(dragTo("oregano", 248)).toMatchObject({ groupId: "herbs", index: 1 });

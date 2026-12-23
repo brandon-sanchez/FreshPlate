@@ -100,8 +100,9 @@ export function liftFrom(
 /**
  * Returns the slot for a dragged row whose middle is at `center`: it passes a
  * neighbor when its middle passes the neighbor's. An open group with a closed
- * one above it takes an item from the top of its header. Returns `slot` itself
- * when nothing changes.
+ * one above it takes an item from the top of its header, and the topmost open
+ * group takes one from anywhere above it. Returns `slot` itself when nothing
+ * changes.
  *
  * @param rest - The layout without the dragged row, from {@link liftFrom}.
  * @param height - The dragged row's height.
@@ -123,6 +124,7 @@ export function nextSlot(rest: EditLayout, height: number, slot: Slot, center: n
   let { groupId, index } = slot;
   let intoId: string | null = null;
   let belowClosed = false;
+  let isTopmostOpen = true;
   for (const group of rest.groups) {
     if (!group.items) {
       if (center > top && center < top + group.headerHeight) intoId = group.id;
@@ -130,11 +132,12 @@ export function nextSlot(rest: EditLayout, height: number, slot: Slot, center: n
       belowClosed = true;
       continue;
     }
-    if (top + (belowClosed ? 0 : group.headerHeight / 2) < center) {
+    if (isTopmostOpen || top + (belowClosed ? 0 : group.headerHeight / 2) < center) {
       groupId = group.id;
       index = 0;
     }
     belowClosed = false;
+    isTopmostOpen = false;
     top += group.headerHeight;
     for (let i = 0; i <= group.items.length; i++) {
       if (group.id === slot.groupId && i === slot.index) top += height;
