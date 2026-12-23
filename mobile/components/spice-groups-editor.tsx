@@ -138,7 +138,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
           : `Removed ${target.name} and its items`;
     changeOrExplain((now) => {
       if (items === "keep") return removeGroup(now, target.id, { basics: "keep", otherId });
-      if (hasOtherItems(now, target)) return { ok: false, refusal: "missing" };
+      if (hasGainedItems(now, target)) return { ok: false, refusal: "changed" };
       return removeGroup(now, target.id, { basics: "drop" });
     }, text);
   };
@@ -280,7 +280,7 @@ function withSlot(list: KitchenBasicsList, { id, slot }: Lifted): KitchenBasicsL
   return moved.ok ? moved.list : list;
 }
 
-function hasOtherItems(list: KitchenBasicsList, group: KitchenBasicGroup): boolean {
+function hasGainedItems(list: KitchenBasicsList, group: KitchenBasicGroup): boolean {
   const known = new Set(group.basics.map((b) => b.id));
   return !!list.find((g) => g.id === group.id)?.basics.some((b) => !known.has(b.id));
 }

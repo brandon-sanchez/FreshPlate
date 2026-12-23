@@ -98,11 +98,13 @@ export function liftFrom(
 }
 
 /**
- * Returns the slot for a dragged row whose middle is at `center`: it passes a
- * neighbor when its middle passes the neighbor's. An open group with a closed
- * one above it takes an item from the top of its header, and the topmost open
- * group takes one from anywhere above it. Returns `slot` itself when nothing
- * changes.
+ * Returns the slot for a dragged row whose middle is at `center`, or `slot`
+ * itself when nothing changes. The row passes a neighbor when its middle passes
+ * the neighbor's, except that an item goes:
+ *
+ * - into a closed group while it is over that group's header.
+ * - into an open group right below a closed one from the top of its header.
+ * - into the topmost open group from anywhere else above it.
  *
  * @param rest - The layout without the dragged row, from {@link liftFrom}.
  * @param height - The dragged row's height.

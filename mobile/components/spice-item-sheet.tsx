@@ -26,8 +26,8 @@ type SpiceItemSheetProps = {
   /** Called after `onClose` with a name the list accepts and the chosen group. */
   onSave: (name: string, groupId: string) => void;
   /**
-   * Called when the item should move one place, into the next group at the end
-   * of its own. The sheet stays open.
+   * Called when the item should move one place. Past the first or last place in
+   * its group, it goes into the neighboring group. The sheet stays open.
    */
   onStep: (direction: StepDirection) => void;
   /** Called after `onClose` when the item should leave the list. */

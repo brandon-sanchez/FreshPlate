@@ -26,7 +26,10 @@ type SpiceGroupSheetProps = {
   onClose: () => void;
   /** The household's list, for the group's place and the names in use. */
   list: KitchenBasicsList;
-  /** The group to edit, as `list` has it, or as it last was once it is gone. */
+  /**
+   * The group to edit, as `list` has it, or as it was when the sheet opened if
+   * it has since been removed.
+   */
   group: KitchenBasicGroup;
   /** Called after `onClose` with a name the list accepts. */
   onSave: (name: string) => void;
