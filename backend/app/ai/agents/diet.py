@@ -1,0 +1,588 @@
+"""Decide which foods fit the diet a cook picked.
+
+Each diet is a list of food groups it leaves out. A group matches a food by
+whole words, and the longest listed phrase wins, so "peanut butter" is not
+"butter". A name that settles nothing falls back to the food's category. A food
+that is unclear and commonly breaks the diet, such as plain "stock" for a
+vegetarian, is left out.
+
+A diet is a cooking preference. These rules read names, not labels, so they say
+nothing about allergens or traces.
+
+Sources: https://celiac.org/gluten-free-living/what-is-gluten/sources-of-gluten/
+for gluten, and
+https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/ketogenic-diet/
+for keto.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Mapping
+from itertools import product
+from typing import Any, NamedTuple
+
+_Phrase = tuple[str, ...]
+_SEGMENT_BREAK = re.compile(r"[,;()]")
+_WORD = re.compile(r"[^\W_]+")
+
+
+def _plural_key(word: str) -> str:
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        word = word[:-1]
+    if len(word) > 3 and word.endswith("ie"):
+        return word[:-2] + "y"
+    if len(word) > 3 and word.endswith(("oe", "she", "che", "xe", "sse")):
+        return word[:-1]
+    return word
+
+
+def _words(name: str) -> _Phrase:
+    """Return a name's words, so its spelling variants compare equal.
+
+    "Milk (oat)" and "Milk, oat" read as "oat milk", and "&" reads as "and".
+    """
+    plain = "".join(
+        char
+        for char in unicodedata.normalize("NFKD", name.casefold().replace("&", " and "))
+        if not unicodedata.combining(char) and char not in "'’"
+    )
+    return tuple(
+        _plural_key(word)
+        for segment in reversed(_SEGMENT_BREAK.split(plain))
+        for word in _WORD.findall(segment)
+    )
+
+
+def _phrases(text: str) -> frozenset[_Phrase]:
+    return frozenset(_words(phrase) for phrase in text.split(","))
+
+
+def _pairs(first: str, second: str) -> frozenset[_Phrase]:
+    return frozenset(a + b for a, b in product(_phrases(first), _phrases(second)))
+
+
+class _Matches(NamedTuple):
+    excluded: set[_Phrase]
+    has_safe: bool
+
+
+class _FoodGroup(NamedTuple):
+    """Foods a diet leaves out together.
+
+    Attributes:
+        foods: Names that belong to the group.
+        safe: Names that don't, though they hold a word from ``foods`` or are
+            often filed under one of ``categories``.
+        labels: Words that clear the whole name, such as "gluten free".
+        categories: Food categories whose other foods belong to the group.
+            Mirrors the food_categories seed in
+            supabase/migrations/20260329180000_create_inventory_tables.sql.
+    """
+
+    foods: frozenset[_Phrase]
+    safe: frozenset[_Phrase]
+    labels: frozenset[_Phrase]
+    categories: frozenset[str] = frozenset()
+
+    def matches(self, words: _Phrase) -> _Matches:
+        excluded: set[_Phrase] = set()
+        has_safe = False
+        start = 0
+        while start < len(words):
+            for end in range(len(words), start, -1):
+                phrase = words[start:end]
+                if phrase in self.labels:
+                    return _Matches(excluded=set(), has_safe=True)
+                if phrase in self.safe:
+                    has_safe = True
+                elif phrase in self.foods:
+                    excluded.add(phrase)
+                else:
+                    continue
+                start = end
+                break
+            else:
+                start += 1
+        return _Matches(excluded, has_safe)
+
+    def includes(self, words: _Phrase, category: str) -> bool:
+        found = self.matches(words)
+        return bool(found.excluded) or (
+            not found.has_safe and category in self.categories
+        )
+
+
+class Diet(NamedTuple):
+    """A diet that leaves foods out.
+
+    Attributes:
+        name: The diet as the app names it, such as "Gluten-free".
+        excluded: The food groups the diet leaves out.
+    """
+
+    name: str
+    excluded: tuple[_FoodGroup, ...]
+
+    def allows(self, name: str, category: str | None = None) -> bool:
+        """Return whether a food fits the diet, by its name and food category."""
+        words = _words(name)
+        filed_under = (category or "").strip().casefold()
+        return not any(group.includes(words, filed_under) for group in self.excluded)
+
+    def allows_as(self, written: str, name: str, category: str | None = None) -> bool:
+        """Return whether a recipe may call the food ``name`` by ``written``.
+
+        A recipe may shorten an allowed food's name, so "milk" is fine for oat
+        milk. "Chicken stock" is not fine for water.
+        """
+        known = _words(name)
+        return self.allows(name, category) and all(
+            word in known
+            for group in self.excluded
+            for phrase in group.matches(_words(written)).excluded
+            for word in phrase
+        )
+
+
+_PASTA = """
+    pasta, noodle, spaghetti, penne, rotini, fusilli, macaroni, elbow, linguine,
+    fettuccine, tagliatelle, pappardelle, rigatoni, ziti, farfalle, bucatini, cavatappi,
+    orecchiette, angel hair, capellini, vermicelli, orzo, lasagna, lasagne,
+    lasagna noodle, lasagna sheet, cannelloni, manicotti, ditalini
+"""
+_BAKED_SWEETS = _phrases(
+    """
+    cake, cupcake, cheesecake, cookie, brownie, muffin, scone, croissant, danish,
+    pastry, donut, doughnut, pancake, waffle, crepe, biscuit, cornbread, corn bread,
+    shortbread, gingerbread, banana bread, pie, cobbler, eclair, macaron, cinnamon roll,
+    crescent roll, hawaiian roll, graham cracker
+    """
+)
+_BAKED_SWEET_LOOKALIKES = _phrases(
+    "pie spice, pie filling, pie pumpkin, rice cake, pancake syrup, waffle fry"
+)
+_ANIMAL_FREE = _phrases("vegan, plant based, animal free")
+
+_MEAT = _phrases(
+    """
+    meat, lunchmeat, poultry, beef, steak, brisket, sirloin, ribeye, tenderloin, veal,
+    pork, ham, gammon, bacon, lardon, pancetta, guanciale, prosciutto, speck, sausage,
+    bratwurst, brat, kielbasa, chorizo, andouille, merguez, hot dog, frankfurter,
+    corn dog, pepperoni, salami, soppressata, mortadella, bologna, capicola, coppa,
+    nduja, bresaola, pastrami, jerky, spam, cold cut, lamb, mutton, goat, venison,
+    bison, elk, boar, rabbit, chicken, turkey, duck, goose, quail, pheasant, hen,
+    breast, thigh, wing, drumstick, rib, liver, kidney, tripe, oxtail, sweetbread, pate,
+    foie gras, liverwurst, carnitas, barbacoa, carne, pollo, jamon, al pastor, gyro,
+    shawarma, mince, mincemeat, meatball, meatloaf, burger, hamburger, cheeseburger,
+    nugget, pork rind, chicharron, chuck, flank, pot roast, boston butt, loin, filet,
+    fillet, cutlet, t bone, porterhouse
+    """
+)
+_FISH = _phrases(
+    """
+    fish, seafood, shellfish, salmon, lox, tuna, ahi, cod, halibut, tilapia, trout,
+    bass, snapper, mackerel, sardine, anchovy, herring, kipper, haddock, pollock,
+    catfish, swordfish, whitefish, monkfish, mahi mahi, grouper, flounder, sole, perch,
+    branzino, barramundi, eel, unagi, orange roughy, shrimp, prawn, crab, lobster,
+    crayfish, crawfish, clam, cockle, mussel, oyster, scallop, squid, calamari, octopus,
+    caviar, roe, surimi, bonito
+    """
+)
+_MADE_FROM_MEAT_OR_FISH = _phrases(
+    """
+    stock, broth, bouillon, consomme, demi glace, gravy, aspic, gelatin, gelatine,
+    jello, jell o, marshmallow, gummy, lard, tallow, suet, schmaltz, dripping, collagen,
+    worcestershire, worcester sauce, caesar, nam pla, dashi, furikake, xo sauce,
+    clamato, tom yum, thai curry paste, red curry paste, green curry paste
+    """
+)
+_DISHES_USUALLY_WITH_MEAT_OR_FISH = _phrases(
+    """
+    kimchi, refried bean, baked bean, miso soup, french onion soup, split pea soup,
+    instant ramen, instant noodle, cup noodle, dumpling, potsticker, gyoza, wonton,
+    egg roll, taquito, tamale, pot pie, shepherd pie, cottage pie, bolognese, ragu,
+    sloppy joe, canned chili, leftover chili, jambalaya, gumbo
+    """
+)
+_OFTEN_FILED_UNDER_MEAT = _phrases(
+    """
+    tofu, tempeh, seitan, jackfruit, textured vegetable protein, tvp, soy curl, soyrizo,
+    chickn, falafel, egg, cheese, halloumi, paneer, bean, lentil, chickpea, mushroom,
+    hummus
+    """
+)
+_MEAT_AND_FISH = _FoodGroup(
+    foods=_MEAT | _FISH | _MADE_FROM_MEAT_OR_FISH | _DISHES_USUALLY_WITH_MEAT_OR_FISH,
+    safe=_pairs(
+        """
+        vegetable, veggie, veg, mushroom, shiitake, porcini, portobello, cauliflower,
+        eggplant, black bean, chickpea, lentil, beet, quinoa, nut, walnut, soy, soya,
+        tofu, tempeh, seitan, jackfruit, pea protein, coconut, carrot, kombu, seaweed
+        """,
+        """
+        burger, sausage, bacon, chorizo, nugget, meatball, meatloaf, jerky, steak,
+        hot dog, wing, rib, carnitas, barbacoa, mince, meat, gyro, shawarma, pepperoni,
+        dumpling, potsticker, gyoza, wonton, egg roll, tamale, taquito, pot pie,
+        bolognese, ragu, pate, stock, broth, bouillon, consomme, gravy, dashi, cutlet,
+        filet, fillet
+        """,
+    )
+    | _pairs(
+        """
+        chicken, turkey, poultry, beef, steak, pork, rib, lamb, meat, burger, hamburger,
+        sausage, fish, seafood, salmon, shrimp, crab
+        """,
+        "seasoning, rub, spice, marinade",
+    )
+    | _pairs("burger, hamburger, hot dog", "bun, roll, relish, pickle, sauce")
+    | _pairs("chicken, hen, duck, goose, quail, turkey", "egg")
+    | _pairs("goat", "cheese, milk, butter, yogurt, gouda")
+    | _pairs("dumpling, gyoza, wonton, egg roll, potsticker", "wrapper, skin")
+    | _pairs("no chicken, no beef, not chicken, not beef", "stock, broth, bouillon")
+    | _phrases(
+        """
+        corn stock, corn broth, tomato broth, bouillon vegetable,
+        bouillon seasoned vegetable, kidney bean, oyster mushroom, lobster mushroom,
+        chicken of the woods, hen of the woods, beef tomato, lamb lettuce, crab apple,
+        goose berry, coconut meat, celery rib, steak fry, steak sauce, wing sauce,
+        duck sauce, sloppy joe sauce, butter chicken sauce, boar head, meat tenderizer,
+        meat substitute, meat alternative, oyster cracker, swedish fish
+        """
+    )
+    | _OFTEN_FILED_UNDER_MEAT,
+    labels=_ANIMAL_FREE
+    | _phrases(
+        """
+        vegetarian, meatless, meat free, fishless, fish free, gelatin free, mock, faux,
+        beyond, impossible, gardein, tofurky, quorn, boca, morningstar, lightlife,
+        field roast
+        """
+    ),
+    categories=frozenset({"meat & seafood"}),
+)
+
+_MILK_FOODS = _phrases(
+    """
+    dairy, milk, buttermilk, milkshake, latte, cream, creamer, half and half,
+    whipped topping, cool whip, butter, ghee, margarine, yogurt, yoghurt, kefir, skyr,
+    quark, labneh, lassi, raita, tzatziki, whey, casein, lactose, protein powder, creme,
+    crema, ice cream, gelato, sherbet, custard, pudding, lemon curd
+    """
+)
+_CHEESES = _phrases(
+    """
+    cheese, cheese curd, chevre, cheddar, mozzarella, parmesan, parmigiano, pecorino,
+    romano, feta, brie, camembert, gouda, gruyere, swiss, provolone, monterey jack,
+    pepper jack, colby, havarti, asiago, ricotta, mascarpone, cotija, queso, manchego,
+    halloumi, burrata, boursin, velveeta, fontina, muenster, emmental, gorgonzola,
+    roquefort, stilton, edam, neufchatel, paneer
+    """
+)
+_USUALLY_MADE_WITH_DAIRY = _BAKED_SWEETS | _phrases(
+    """
+    chocolate, hot cocoa, cocoa mix, peanut butter cup, caramel, toffee, fudge,
+    butterscotch, nutella, hazelnut spread, dulce de leche, pesto, alfredo, bechamel,
+    vodka sauce, tikka masala, ranch, naan, garlic bread, pizza, lasagna, ravioli,
+    tortellini, quesadilla, mashed potato, scalloped potato
+    """
+)
+_OFTEN_FILED_UNDER_DAIRY = _phrases(
+    """
+    egg replacer, just egg, flax egg, tofu, tempeh, hummus, juice, sorbet, guacamole,
+    salsa, oatly
+    """
+)
+_DAIRY = _FoodGroup(
+    foods=_MILK_FOODS | _CHEESES | _USUALLY_MADE_WITH_DAIRY,
+    safe=_BAKED_SWEET_LOOKALIKES
+    | _pairs(
+        """
+        almond, cashew, coconut, flax, hazelnut, hemp, macadamia, nut, oat, pea, peanut,
+        pecan, pistachio, plant, rice, sesame, soy, soya, walnut
+        """,
+        """
+        milk, milk yogurt, milk kefir, milk creamer, milk cheese, milk ice cream, butter
+        """,
+    )
+    | _pairs(
+        "almond, cashew, coconut, oat, plant, soy, soya, tofu",
+        """
+        yogurt, cheese, cream, cream cheese, sour cream, whipped cream, whipping cream,
+        creamer, kefir, mozzarella, parmesan, cheddar, ricotta, feta
+        """,
+    )
+    | _pairs("pizza", "dough, crust, base, sauce, seasoning")
+    | _pairs("lasagna", "noodle, sheet")
+    | _pairs("dark, unsweetened, baking, bittersweet", "chocolate")
+    | _pairs("pea, soy, plant, rice, hemp", "protein powder")
+    | _phrases(
+        """
+        oatmilk, soymilk, almondmilk, sunflower butter, sunflower seed butter,
+        pumpkin butter, pumpkin seed butter, seed butter, apple butter, cocoa butter,
+        cacao butter, shea butter, cookie butter, butter bean, butter lettuce,
+        butter nut squash, bread and butter pickle, cream of tartar, cream of coconut,
+        cream of wheat, cream of rice, cream corn, cream style corn, cream soda,
+        cream cracker, creamer potato, romano bean, swiss chard, water kefir,
+        cake flour, pastry flour, puff pastry, phyllo pastry, filo pastry
+        """
+    )
+    | _OFTEN_FILED_UNDER_DAIRY,
+    labels=_ANIMAL_FREE
+    | _phrases(
+        """
+        dairy free, non dairy, nondairy, milk free, violife, daiya, miyokos,
+        earth balance
+        """
+    ),
+    categories=frozenset({"dairy & eggs"}),
+)
+
+_EGGS_AND_HONEY = _FoodGroup(
+    foods=_BAKED_SWEETS
+    | _phrases(
+        """
+        egg, albumen, mayonnaise, mayo, aioli, miracle whip, hollandaise, bearnaise,
+        tartar sauce, remoulade, thousand island, burger sauce, coleslaw, potato salad,
+        macaroni salad, meringue, nougat, custard, lemon curd, eggnog, quiche, frittata,
+        omelet, omelette, brioche, challah, french toast, fresh pasta, ravioli,
+        tortellini, fried rice, honey, honeycomb, bee pollen, royal jelly, granola
+        """
+    )
+    | _pairs("veggie, vegetarian", "burger, sausage, nugget, meatball, patty, bacon")
+    | _phrases("quorn, morningstar"),
+    safe=_BAKED_SWEET_LOOKALIKES
+    | _phrases(
+        """
+        egg plant, egg replacer, just egg, flax egg, chia egg, honey dew, honey crisp,
+        honey nut squash, honey mango, coleslaw mix, cookie butter, cake flour,
+        pastry flour, puff pastry, phyllo pastry, filo pastry
+        """
+    ),
+    labels=_ANIMAL_FREE | _phrases("egg free, eggless"),
+)
+
+_GRAINS_AND_FLOURS = _phrases(
+    """
+    wheat, wheatberry, barley, rye, spelt, farro, kamut, einkorn, emmer, durum,
+    semolina, farina, triticale, bulgur, freekeh, couscous, tabbouleh, bran, flour, oat,
+    oatmeal, oatmilk, granola, muesli, cereal, cornflake, corn flake, rice krispy,
+    graham
+    """
+)
+_BREADS_AND_CRACKERS = _phrases(
+    """
+    bread, breadcrumb, breadstick, breaded, battered, tempura, panko, toast, crostini,
+    bagel, baguette, bun, roll, ciabatta, focaccia, sourdough, brioche, challah, naan,
+    roti, chapati, paratha, pita, lavash, flatbread, crispbread, saltine, matzo, matzah,
+    crouton, stuffing, tortilla, wrap, cracker, pretzel, phyllo, filo, oreo, ritz,
+    triscuit, goldfish, cheez it, pop tart, butterbread
+    """
+)
+_NOODLES_AND_FILLED_DOUGHS = _phrases(
+    f"""
+    {_PASTA}, ramen, udon, soba, somen, lo mein, chow mein, ravioli, tortellini,
+    gnocchi, dumpling, potsticker, gyoza, wonton, samosa, empanada, pierogi
+    """
+)
+_DISHES_USUALLY_WITH_FLOUR = _phrases(
+    """
+    pizza, calzone, sandwich, burrito, quesadilla, nugget, fish stick, fish finger,
+    fish cake, crab cake, corn dog, meatball, meatloaf, imitation crab, surimi, gravy,
+    roux, bechamel, chowder, cream of mushroom, cream of chicken, cream of celery
+    """
+)
+_WHEAT_FOODS = (
+    _GRAINS_AND_FLOURS
+    | _BREADS_AND_CRACKERS
+    | _BAKED_SWEETS
+    | _NOODLES_AND_FILLED_DOUGHS
+    | _DISHES_USUALLY_WITH_FLOUR
+)
+_WHEAT_LOOKALIKES = (
+    _pairs("pasta, spaghetti, pizza, lasagna, bagel", "sauce, seasoning")
+    | _pairs("lettuce, collard, egg", "wrap")
+    | _phrases("""
+        pie spice, pie filling, pie pumpkin, pancake syrup, spaghetti squash,
+        bread and butter pickle, sandwich pickle, rice bran, rice bran oil, wheat grass,
+        pork roll, fruit roll
+        """)
+)
+_GLUTEN_FREE_GRAINS = _phrases(
+    """
+    rice, risotto, arborio, basmati, jasmine, quinoa, corn, cornmeal, cornstarch,
+    polenta, grits, hominy, masa, millet, sorghum, teff, amaranth, buckwheat, kasha,
+    tapioca, cassava, arrowroot, popcorn, taco shell, tostada, chia, flax, flaxseed,
+    hemp, psyllium, lentil, bean, chickpea, pea, potato, nut, almond, coconut, seed,
+    starch, sugar, cocoa, yeast, baking soda, baking powder
+    """
+)
+_GLUTEN = _FoodGroup(
+    foods=_WHEAT_FOODS
+    | _phrases("""
+        gluten, seitan, malt, malted, soy sauce, shoyu, black bean sauce,
+        black bean garlic sauce, teriyaki, hoisin, ponzu, oyster sauce, gochujang,
+        ssamjang, beer, ale, lager, stout, pilsner, ipa, brewers yeast, marmite,
+        vegemite, licorice
+        """)
+    | _pairs("veggie, vegetarian", "burger, sausage, nugget, bacon"),
+    safe=_WHEAT_LOOKALIKES
+    | _pairs(
+        """
+        almond, amaranth, arrowroot, banana, bean, buckwheat, cassava, cauliflower,
+        chickpea, coconut, corn, edamame, flax, flaxseed, garbanzo, gram, hazelnut,
+        lentil, lupin, millet, nut, palm, pea, peanut, plantain, potato, quinoa, rice,
+        seed, sorghum, soy, soybean, tapioca, teff, tigernut, yuca, zucchini, kelp,
+        konjac, shirataki, glass, cellophane, thread, pho, pad thai
+        """,
+        f"flour, flour tortilla, tortilla, wrap, cracker, {_PASTA}",
+    )
+    | _phrases("""
+        rice cake, rice roll, rice paper roll, rice paper wrap, cauliflower gnocchi,
+        cauliflower pizza, cauliflower pizza crust, tortilla chip, 100 buckwheat soba,
+        rye whiskey, wheat free, tamari, tamari soy sauce, ginger beer, root beer,
+        ginger ale, waffle fry, sushi roll
+        """)
+    | _GLUTEN_FREE_GRAINS,
+    labels=_phrases("gluten free, gf, grain free, flourless"),
+    categories=frozenset({"grains & bread"}),
+)
+_LOW_CARB_STAPLES = _phrases(
+    """
+    almond, cashew, hazelnut, macadamia, nut, peanut, pecan, pistachio, walnut, coconut,
+    seed, chia, flax, flaxseed, hemp, psyllium, konjac, shirataki, palm, cauliflower,
+    cheese, jerky, meat stick, beef stick, pork rind, chicharron, pepperoni, salami,
+    egg, olive, pickle, seaweed, nori, edamame, tofu, cocoa, yeast, baking soda,
+    baking powder, stevia, erythritol, monk fruit, sweetener
+    """
+)
+_LOW_CARB = _phrases("keto, low carb, zero carb")
+_STARCHES = _FoodGroup(
+    foods=_WHEAT_FOODS
+    | _phrases("""
+        rice, risotto, arborio, basmati, jasmine, paella, sushi, quinoa, corn, cornmeal,
+        cornstarch, maize, popcorn, polenta, grits, hominy, masa, millet, sorghum, teff,
+        amaranth, buckwheat, kasha, starch, tapioca, boba, arrowroot, potato, tater tot,
+        hash brown, fry, waffle fry, yam, cassava, yuca, yucca, taro, plantain, parsnip,
+        chestnut, butternut, butternut squash, acorn squash, kabocha, delicata,
+        winter squash, pea, bean, pinto, lentil, chickpea, garbanzo, hummus, falafel,
+        dal, daal, dahl, chana, chip, taco shell, tostada, tamale, enchilada, nacho,
+        mixed vegetable, veggie burger
+        """),
+    safe=_WHEAT_LOOKALIKES
+    | _pairs(
+        "almond, coconut, flax, flaxseed, hazelnut, lupin, pecan, sesame, walnut, seed",
+        "flour, flour tortilla, tortilla, wrap, cracker",
+    )
+    | _pairs("konjac, shirataki, miracle, palm, zucchini, kelp", f"rice, {_PASTA}")
+    | _pairs("cauliflower, broccoli", "rice, fried rice")
+    | _pairs("green, string, french, wax, runner, snap, long, romano", "bean")
+    | _pairs("coffee, espresso, vanilla, cocoa, cacao, soy", "bean")
+    | _pairs("bean", "sprout, curd, sauce")
+    | _pairs("snow, snap, sugar snap", "pea")
+    | _pairs("pea", "shoot, sprout, protein, milk")
+    | _pairs("rice", "vinegar, wine, wine vinegar")
+    | _pairs("kale, cheese, coconut, pickle, chocolate, bread and butter", "chip")
+    | _pairs("fry", "seasoning, sauce")
+    | _phrases("corn oil, jasmine tea, stir fry, water chestnut, cream of tartar")
+    | _LOW_CARB_STAPLES,
+    labels=_LOW_CARB,
+    categories=frozenset({"grains & bread", "snacks"}),
+)
+_SWEETS = _phrases(
+    """
+    sugar, honey, syrup, molasses, treacle, agave, jam, jelly, preserve, marmalade,
+    candy, gummy, chocolate, hot cocoa, cocoa mix, peanut butter cup, caramel, fudge,
+    toffee, butterscotch, nougat, nutella, hazelnut spread, marshmallow, frosting,
+    icing, sprinkle, dulce de leche, ice cream, gelato, sherbet, sorbet, popsicle,
+    turkish delight, condensed coconut milk,
+    frozen yogurt, custard, pudding, jello, jell o, pie filling, trail mix, bar,
+    sweetened
+    """
+)
+_SUGARY_DRINKS = _phrases(
+    """
+    milk, buttermilk, milkshake, eggnog, soda, cola, coke, pepsi, sprite, lemonade,
+    limeade, punch, gatorade, sports drink, energy drink, sweet tea, tonic water,
+    ginger ale, root beer, ginger beer, beer, lager, stout, ale, cider, mirin,
+    port wine, dessert wine, sangria, liqueur
+    """
+)
+_SUGARY_CONDIMENTS = _phrases(
+    """
+    ketchup, catsup, bbq sauce, barbecue sauce, teriyaki, hoisin, sweet chili,
+    sweet and sour, duck sauce, plum sauce, cranberry sauce, chutney, relish, glaze,
+    sweet pickle, bread and butter pickle
+    """
+)
+_SUGARS = _FoodGroup(
+    foods=_SWEETS
+    | _SUGARY_DRINKS
+    | _SUGARY_CONDIMENTS
+    | _pairs("vanilla, strawberry, blueberry, peach, fruit, flavored", "yogurt"),
+    safe=_pairs(
+        """
+        almond, cashew, coconut, flax, hazelnut, hemp, macadamia, nut, pea, pistachio,
+        soy, soya, walnut
+        """,
+        "milk",
+    )
+    | _pairs(
+        "milk", "cheese, mozzarella, ricotta, cottage cheese, yogurt, greek yogurt"
+    )
+    | _pairs("baking, club", "soda")
+    | _phrases(
+        """
+        soda water, bicarbonate of soda, baking chocolate, sugar snap, sugar pumpkin,
+        sugar substitute, cider vinegar, dill relish
+        """
+    ),
+    labels=_LOW_CARB
+    | _phrases("sugar free, no sugar, zero sugar, sugarless, unsweetened, diet, zero"),
+)
+
+_SWEET_FRUIT = _FoodGroup(
+    foods=_phrases(
+        """
+        fruit, juice, oj, nectar, smoothie, apple, applesauce, banana, grape, raisin,
+        mango, pineapple, orange, mandarin, tangerine, clementine, satsuma, grapefruit,
+        pear, peach, nectarine, plum, prune, apricot, cherry, kiwi, kiwifruit, date,
+        fig, pomegranate, papaya, guava, lychee, persimmon, melon, watermelon,
+        cantaloupe, honeydew, jackfruit, passionfruit, dragonfruit, dried cranberry,
+        craisin, dried blueberry, dried strawberry
+        """
+    ),
+    safe=_pairs("cherry, grape, plum, pear", "tomato")
+    | _pairs("lemon, lime, tomato, pickle, clam, in", "juice")
+    | _pairs("orange", "pepper, bell pepper, zest, peel, extract, roughy")
+    | _phrases(
+        """
+        apple cider vinegar, banana pepper, cherry pepper, grape leaf, grape leaves,
+        grape seed oil, monk fruit
+        """
+    ),
+    labels=_LOW_CARB,
+)
+
+_DIETS: Mapping[_Phrase, Diet] = {
+    _words(diet.name): diet
+    for diet in (
+        Diet("Vegan", (_MEAT_AND_FISH, _DAIRY, _EGGS_AND_HONEY)),
+        Diet("Vegetarian", (_MEAT_AND_FISH,)),
+        Diet("Gluten-free", (_GLUTEN,)),
+        Diet("Keto", (_STARCHES, _SUGARS, _SWEET_FRUIT)),
+    )
+}
+
+
+def requested_diet(preferences: Mapping[str, Any]) -> Diet | None:
+    """Return the diet the cook's ``diet`` answer names, or None.
+
+    Mirrors the "Any diet goals?" options in
+    mobile/components/recipe-preference-flow.tsx. "High protein" and "None"
+    leave no food out, and neither does a missing answer or one the app can't
+    send, so all of them return None.
+    """
+    answer = preferences.get("diet")
+    return _DIETS.get(_words(answer)) if isinstance(answer, str) else None

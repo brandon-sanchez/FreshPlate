@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from pydantic import TypeAdapter, ValidationError
 
+from app.ai.agents.diet import Diet, requested_diet
 from app.ai.agents.dish import DishRequest, dish_request
 from app.ai.agents.diversity import (
     MAIN_COMPONENT_CATEGORIES,
@@ -107,22 +108,27 @@ def analyze_inventory(
     """Turn the kitchen's foods into usable items and retrieval terms.
 
     ``state["inventory"]`` holds one ``FoodLine`` mapping per food. Foods with
-    no unexpired stock never reach the generator. Each usable item lists the
+    no unexpired stock, and foods the cook's diet leaves out
+    (``requested_diet``), never reach the generator. Each usable item lists the
     units the converter can turn into a number for that food. Foods expiring
     today through five days from ``today`` are placed first and carry an
     explicit ``is_expiring`` flag for downstream prompt and UI work. The
     retrieval query lists expiring foods, then main components, then the rest,
     capped at ``RETRIEVAL_QUERY_TERM_LIMIT`` names.
 
-    ``state["kitchen_basics"]`` passes through minus any basic the kitchen
-    also stocks as a usable food (see ``KitchenBasics.without``).
+    ``state["kitchen_basics"]`` passes through minus any basic the diet
+    leaves out and any the kitchen also stocks as a usable food (see
+    ``KitchenBasics.without``).
 
     Raises:
         ValueError: When the inventory is not a sequence or a line is not a
             valid ``FoodLine``.
     """
     reference_date = today or date.today()
-    requested_basics: KitchenBasics = state["kitchen_basics"]
+    basics: KitchenBasics = state["kitchen_basics"]
+    diet = requested_diet(state.get("preferences", {}))
+    if diet is not None:
+        basics = KitchenBasics(name for name in basics.names if diet.allows(name))
     raw_inventory = state.get("inventory", [])
     if not isinstance(raw_inventory, Sequence) or isinstance(
         raw_inventory, (str, bytes)
@@ -137,6 +143,8 @@ def analyze_inventory(
         except ValidationError as exc:
             raise ValueError(f"Invalid recipe inventory line: {exc}") from exc
         if food.available <= 0:
+            continue
+        if diet is not None and not diet.allows(food.name, food.category):
             continue
 
         days_until_expiration = (
@@ -184,9 +192,7 @@ def analyze_inventory(
     return {
         "usable_items": usable_items,
         "query_terms": query_terms[:RETRIEVAL_QUERY_TERM_LIMIT],
-        "kitchen_basics": requested_basics.without(
-            item["name"] for item in usable_items
-        ),
+        "kitchen_basics": basics.without(item["name"] for item in usable_items),
     }
 
 
@@ -417,6 +423,9 @@ def check_quality(state: Mapping[str, Any]) -> QualityResult:
     A recipe whose text names a seasoning its ingredients don't supply is
     rejected too, so a headnote never promises spices the cook can't find.
 
+    An ingredient whose name breaks the cook's diet, such as "Chicken stock"
+    written on the water's label, rejects the recipe.
+
     An ingredient that ``state["kitchen_basics"]`` supplies needs only a
     positive amount. A recipe still needs at least one inventory food. Of
     the grounded recipes, one whose title repeats an earlier one's dish is
@@ -429,6 +438,7 @@ def check_quality(state: Mapping[str, Any]) -> QualityResult:
         item["id"]: FoodLine.model_validate(item["food"]).facts for item in usable_items
     }
     basics: KitchenBasics = state["kitchen_basics"]
+    diet = requested_diet(state.get("preferences", {}))
     generated = state.get("generated_recipes", [])
     if not isinstance(generated, Sequence) or isinstance(generated, (str, bytes)):
         raise ValueError("Recipe state generated_recipes must be a sequence")
@@ -443,6 +453,8 @@ def check_quality(state: Mapping[str, Any]) -> QualityResult:
             continue
 
         issues = _quality_issues(recipe, inventory_by_id, facts_by_id, basics)
+        if diet is not None:
+            issues += _diet_issues(recipe, inventory_by_id, basics, diet)
         if issues:
             failures.append(f"Recipe '{recipe.title}': {'; '.join(issues)}")
         else:
@@ -719,6 +731,38 @@ def _quality_issues(
             f"the text names {', '.join(flavors)}, which no ingredient supplies; "
             "describe only the listed ingredients"
         )
+    return issues
+
+
+def _foods_it_may_stand_for(
+    ingredient: RecipeIngredient,
+    inventory_by_id: Mapping[str, UsableItem],
+    basics: KitchenBasics,
+) -> list[tuple[str, str | None]]:
+    """Return the name and category of each food ``ingredient`` may stand for.
+
+    A kitchen basic's ingredient has no id, so it may be any of ``basics``.
+    """
+    if basics.supplies(ingredient):
+        return [(name, None) for name in basics.names]
+    item = inventory_by_id.get(ingredient.inventory_item_id or "")
+    return [] if item is None else [(item["name"], item["food"].get("category"))]
+
+
+def _diet_issues(
+    recipe: Recipe,
+    inventory_by_id: Mapping[str, UsableItem],
+    basics: KitchenBasics,
+    diet: Diet,
+) -> list[str]:
+    """Return why ``recipe`` breaks ``diet``, one reason per ingredient."""
+    issues: list[str] = []
+    for ingredient in recipe.ingredients:
+        foods = _foods_it_may_stand_for(ingredient, inventory_by_id, basics)
+        if foods and not any(diet.allows_as(ingredient.name, *food) for food in foods):
+            issues.append(
+                f"ingredient '{ingredient.name}' does not fit a {diet.name} diet"
+            )
     return issues
 
 

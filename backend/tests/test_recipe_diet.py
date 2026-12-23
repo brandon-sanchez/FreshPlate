@@ -194,7 +194,11 @@ async def test_a_banned_food_written_on_an_allowed_label_is_rewritten() -> None:
     assert [recipe.title for recipe in result["valid_recipes"]] == [
         "Black Bean Rice Bowl"
     ]
-    feedback = _generation_prompts(provider)[-1].split("previous attempt:")[1]
+    [feedback] = [
+        prompt.split("previous attempt:")[1]
+        for prompt in _generation_prompts(provider)
+        if "previous attempt:" in prompt
+    ]
     assert "Chicken stock" in feedback
     assert "Vegan" in feedback
 
