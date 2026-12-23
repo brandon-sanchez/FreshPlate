@@ -1,3 +1,5 @@
+import { foodNameKey } from "@/lib/foodName";
+
 /** One spice or staple on the household's list. */
 export type KitchenBasic = {
   readonly id: string;
@@ -13,14 +15,17 @@ export type KitchenBasicGroup = {
   readonly basics: readonly KitchenBasic[];
 };
 
-/** The household's groups in order. No two items share a name, and no two groups do. */
+/**
+ * The household's groups in order. No two items share a {@link foodNameKey},
+ * and no two groups do.
+ */
 export type KitchenBasicsList = readonly KitchenBasicGroup[];
 
 /**
  * Why an edit changed nothing.
  *
  * - `duplicate`: another item, or another group, has that name.
- * - `invalid-name`: the name has no letter or digit, or is over {@link MAX_NAME_LENGTH}.
+ * - `invalid-name`: the name is blank or over {@link MAX_NAME_LENGTH}.
  * - `list-full`: the household has {@link MAX_BASICS} items.
  * - `groups-full`: the household has {@link MAX_GROUPS} groups.
  * - `missing`: the item or group is gone, or can't move further that way.
@@ -41,19 +46,6 @@ export const MAX_NAME_LENGTH = 40;
 
 const OTHER_GROUP_NAME = "Other";
 
-/**
- * Returns the key two names are compared by: lowercase letters and digits
- * with single spaces between words, so "Za'atar " and "za atar" match. Empty
- * for a name with no letter or digit.
- */
-export function nameKey(name: string): string {
-  return name
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
 /** Returns a typed name with extra spaces removed and its first letter capitalized. */
 export function cleanName(name: string): string {
   const tidy = name.replace(/\s+/g, " ").trim();
@@ -65,9 +57,9 @@ export function findBasic(
   list: KitchenBasicsList,
   name: string,
 ): { basic: KitchenBasic; group: KitchenBasicGroup } | null {
-  const key = nameKey(name);
+  const key = foodNameKey(name);
   for (const group of list) {
-    const basic = group.basics.find((b) => nameKey(b.name) === key);
+    const basic = group.basics.find((b) => foodNameKey(b.name) === key);
     if (basic) return { basic, group };
   }
   return null;
@@ -198,7 +190,7 @@ export function removeGroup(
 
 /** Returns whether removing this group can move its items to "Other". False for "Other" itself. */
 export function canKeepItems(group: KitchenBasicGroup): boolean {
-  return nameKey(group.name) !== nameKey(OTHER_GROUP_NAME);
+  return foodNameKey(group.name) !== foodNameKey(OTHER_GROUP_NAME);
 }
 
 /**
@@ -237,13 +229,13 @@ function refuseName(
   taken: readonly { id: string; name: string }[],
   ownId?: string,
 ): Refusal | null {
-  const key = nameKey(name);
+  const key = foodNameKey(name);
   if (key === "" || cleanName(name).length > MAX_NAME_LENGTH) return "invalid-name";
-  return taken.some((t) => t.id !== ownId && nameKey(t.name) === key) ? "duplicate" : null;
+  return taken.some((t) => t.id !== ownId && foodNameKey(t.name) === key) ? "duplicate" : null;
 }
 
 function findGroup(list: KitchenBasicsList, name: string) {
-  return list.find((g) => nameKey(g.name) === nameKey(name));
+  return list.find((g) => foodNameKey(g.name) === foodNameKey(name));
 }
 
 function groupOf(list: KitchenBasicsList, basicId: string) {
