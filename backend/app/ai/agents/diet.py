@@ -33,6 +33,7 @@ _LINKING_WORDS = frozenset({"with", "in", "on"})
 _SPELLINGS = {
     "barbeque": "barbecue",
     "bbq": "barbecue",
+    "blintze": "blintz",
     "catsup": "ketchup",
     "chicharrone": "chicharron",
     "doughnut": "donut",
@@ -497,7 +498,7 @@ _DISHES_USUALLY_WITH_FLOUR = _phrases(
     rice, fried chicken, crispy chicken, chicken fried steak, popcorn chicken, chicken
     tender, chicken finger, chicken strip, cordon bleu, schnitzel, katsu, scotch egg,
     fish and chip, mozzarella stick, onion ring, fried onion, crispy onion, fritter,
-    stroganoff
+    stroganoff, quiche, yorkshire pudding, chicken kiev, bisquick, flapjack
     """
 )
 _WHEAT_FOODS = (

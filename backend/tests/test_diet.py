@@ -110,7 +110,8 @@ NOT_ALLOWED = {
         chips, Vanilla wafers, Biscotti, Ladyfingers, Ice cream cones, Cream puffs,
         Baklava, Churros, Crumpets, Pumpernickel, Apple strudel, Lemon tart, Multi-seed
         crackers, Grape-Nuts, Scotch eggs, Chicken schnitzel, Shells and cheese, Peanut
-        noodles, Buckwheat noodles, Porridge, Fried rice, Yakisoba
+        noodles, Buckwheat noodles, Porridge, Fried rice, Yakisoba, Quiche, Yorkshire
+        puddings, Chicken Kiev, Bisquick, Flapjacks, Cheese blintzes
     """,
     "Keto": """
         Bread, Spaghetti, Jasmine rice, Potatoes, Sweet potatoes, Corn, Frozen corn,
