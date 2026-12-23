@@ -17,7 +17,8 @@ import { fontSize, lineHeight, radius } from "@/constants/theme";
 /** Side of one round picture, in points. */
 export const SPICE_PICTURE_SIZE = 64;
 
-const PICTURE_GAP = 16;
+const MAX_NAME_WIDTH = 2 * SPICE_PICTURE_SIZE;
+const NAME_LINES = 2;
 const VIEWABILITY = { itemVisiblePercentThreshold: 15 };
 
 type SpicePicturesProps = {
@@ -72,11 +73,17 @@ export default function SpicePictures({ basics, onScreen }: SpicePicturesProps) 
 }
 
 function SpicePicture({ basic, enabled }: { basic: KitchenBasic; enabled: boolean }) {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const image = useKitchenBasicImage(basic, { enabled });
+  const textScale = Math.max(1, fontScale);
   return (
-    <View style={[styles.item, { width: SPICE_PICTURE_SIZE * Math.max(1, fontScale) }]}>
+    <View
+      style={[
+        styles.item,
+        { minWidth: SPICE_PICTURE_SIZE * textScale, maxWidth: MAX_NAME_WIDTH * textScale },
+      ]}
+    >
       <GeneratedPhoto
         image={image}
         placeholder={<Leaf size={24} color={colors.accent} />}
@@ -86,15 +93,36 @@ function SpicePicture({ basic, enabled }: { basic: KitchenBasic; enabled: boolea
           { backgroundColor: colors.accentSoft, borderColor: colors.photoOutline },
         ]}
       />
-      <Text numberOfLines={2} style={[styles.name, { color: colors.text, fontFamily: fonts.body }]}>
-        {basic.name}
+      <PictureName id={basic.id} name={basic.name} fontScale={fontScale} />
+    </View>
+  );
+}
+
+/**
+ * Renders a name on up to two lines that break only between words. The view is
+ * as wide as the widest word, and a single word past the maximum is cut short.
+ */
+function PictureName({ id, name, fontScale }: { id: string; name: string; fontScale: number }) {
+  const { colors, fonts } = useTheme();
+  const words = name.trim().split(/\s+/);
+  const text = [styles.nameText, { color: colors.text, fontFamily: fonts.body }];
+  return (
+    <View
+      testID={`spice-name-${id}`}
+      style={[styles.name, { height: NAME_LINES * lineHeight.label * fontScale }]}
+    >
+      <Text aria-hidden style={[text, styles.widestWord]}>
+        {words.join("\n")}
+      </Text>
+      <Text numberOfLines={words.length > 1 ? NAME_LINES : 1} style={[text, styles.shownName]}>
+        {name}
       </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: PICTURE_GAP, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 26 },
+  row: { gap: 16, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 26 },
   item: { alignItems: "center", gap: 6 },
   picture: {
     width: SPICE_PICTURE_SIZE,
@@ -102,10 +130,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  name: {
-    marginHorizontal: -PICTURE_GAP / 2,
-    fontSize: fontSize.label,
-    lineHeight: lineHeight.label,
-    textAlign: "center",
-  },
+  name: { alignSelf: "stretch" },
+  nameText: { fontSize: fontSize.label, lineHeight: lineHeight.label, textAlign: "center" },
+  widestWord: { height: 0, opacity: 0 },
+  shownName: { position: "absolute", top: 0, left: 0, right: 0 },
 });

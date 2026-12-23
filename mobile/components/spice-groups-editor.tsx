@@ -13,7 +13,7 @@ import SpiceEditCard, {
 import SpiceGroupSheet from "@/components/spice-group-sheet";
 import SpiceItemSheet from "@/components/spice-item-sheet";
 import SpiceNewGroupSheet from "@/components/spice-new-group-sheet";
-import { LIST_CHANGED_TOAST, type KitchenBasicsEditor } from "@/hooks/useKitchenBasicsList";
+import { listChangedToast, type KitchenBasicsEditor } from "@/hooks/useKitchenBasicsList";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSpiceDrag, type Lifted } from "@/hooks/useSpiceDrag";
 import { useTheme } from "@/hooks/useTheme";
@@ -76,7 +76,7 @@ export default function SpiceGroupsEditor({ list, change, onAddGroup }: SpiceGro
 
   const changeOrExplain = useCallback(
     (edit: (list: KitchenBasicsList) => Edit, undoText: string) => {
-      if (change(edit, undoText)) Toast.show(LIST_CHANGED_TOAST);
+      if (change(edit, undoText)) Toast.show(listChangedToast(1));
     },
     [change],
   );

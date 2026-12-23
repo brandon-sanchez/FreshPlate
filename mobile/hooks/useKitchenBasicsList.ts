@@ -183,7 +183,7 @@ export function useKitchenBasicsEditor(): KitchenBasicsEditor {
         text1: undoText,
         onUndo: () => {
           if (undo(shown()).ok) apply({ kind: "arrangement", edit: undo });
-          else Toast.show(LIST_CHANGED_TOAST);
+          else Toast.show(listChangedToast(1));
         },
       });
       return null;
@@ -222,13 +222,6 @@ const REJECTED_EDIT_CODES = [
   "KITCHEN_BASICS_DUPLICATE",
   "KITCHEN_BASICS_INVALID",
 ];
-
-/** Tells the cook that an edit was dropped because another phone changed the list. */
-export const LIST_CHANGED_TOAST: ToastShowParams = {
-  type: "error",
-  text1: "Your list changed on another phone",
-  text2: "This is the latest. Try your change again.",
-};
 
 function listKey(householdId: string | null) {
   return ["kitchen_basic_groups", householdId] as const;
@@ -320,25 +313,32 @@ function withUndo(requested: ArrangementEdit): { edit: ArrangementEdit; undo: Ar
 async function saveUnsavedEdits(queryClient: QueryClient, householdId: string): Promise<void> {
   const cached = () => queryClient.getQueryData<CachedList>(listKey(householdId));
 
-  const settle = (count: number, stored: StoredList, toast?: ToastShowParams) => {
-    const waiting = cached()?.unsaved.slice(count) ?? [];
-    const next = applyValidEdits(stored, waiting);
+  const removeSettledAndInvalid = (count: number, stored: StoredList) => {
+    const unsaved = cached()?.unsaved ?? [];
+    const next = applyValidEdits(stored, unsaved.slice(count));
     updateCache(queryClient, householdId, () => next);
-    if (toast) Toast.show(toast);
-    else if (next.unsaved.length < waiting.length) Toast.show(LIST_CHANGED_TOAST);
+    return unsaved.filter((edit) => !next.unsaved.includes(edit));
   };
 
+  const settleSaved = (count: number, stored: StoredList) => {
+    const lostCount = removeSettledAndInvalid(count, stored).length - count;
+    if (lostCount > 0) Toast.show(listChangedToast(lostCount));
+  };
+
+  const settleFailed = (count: number, stored: StoredList, error: unknown) =>
+    Toast.show(saveErrorToast(error, removeSettledAndInvalid(count, stored)));
+
   const reload = async (stored: StoredList, batch: readonly UnsavedEdit[], error?: unknown) => {
-    const failure = saveErrorToast(error, batch[0]);
     let latest: StoredList;
     try {
       latest = await readList(householdId);
     } catch {
-      settle(Infinity, { ...stored, mayBeOutdated: true }, failure);
+      settleFailed(Infinity, { ...stored, mayBeOutdated: true }, error);
       return;
     }
-    if (isStored(batch, stored, latest)) settle(batch.length, latest);
-    else settle(batch.length, latest, latest.revision === stored.revision ? failure : LIST_CHANGED_TOAST);
+    if (isStored(batch, stored, latest)) settleSaved(batch.length, latest);
+    else if (latest.revision === stored.revision) settleFailed(batch.length, latest, error);
+    else Toast.show(listChangedToast(removeSettledAndInvalid(batch.length, latest).length));
   };
 
   let savedAlone = 0;
@@ -351,11 +351,11 @@ async function saveUnsavedEdits(queryClient: QueryClient, householdId: string): 
     const batch = savedAlone > 0 ? unsaved.slice(0, 1) : editsForNextRequest(unsaved);
     savedAlone = Math.max(0, savedAlone - 1);
     try {
-      settle(batch.length, await saveBatch(householdId, stored, batch));
+      settleSaved(batch.length, await saveBatch(householdId, stored, batch));
     } catch (error) {
       if (!isRejectedEdit(error)) await reload(stored, batch, error);
       else if (batch.length > 1) savedAlone = batch.length;
-      else settle(1, stored, saveErrorToast(error, batch[0]));
+      else settleFailed(1, stored, error);
     }
   }
 }
@@ -427,7 +427,20 @@ function isRejectedEdit(error: unknown): boolean {
   return REJECTED_EDIT_CODES.includes(codeOf(error));
 }
 
-function saveErrorToast(error: unknown, edit?: UnsavedEdit): ToastShowParams {
+/**
+ * Returns the toast for edits that were dropped because another phone changed
+ * the list.
+ */
+export function listChangedToast(droppedCount: number): ToastShowParams {
+  const changes = droppedCount > 1 ? `${droppedCount} changes` : "change";
+  return {
+    type: "error",
+    text1: "Your list changed on another phone",
+    text2: `This is the latest. Try your ${changes} again.`,
+  };
+}
+
+function saveErrorToast(error: unknown, dropped: readonly UnsavedEdit[]): ToastShowParams {
   if (codeOf(error) === "KITCHEN_BASICS_FULL") {
     return {
       type: "info",
@@ -435,8 +448,10 @@ function saveErrorToast(error: unknown, edit?: UnsavedEdit): ToastShowParams {
       text2: "Untick one you don't have, then try again.",
     };
   }
-  const text1 =
-    edit?.kind === "tick" ? `Couldn't update ${edit.basic.name}` : "Couldn't save your changes";
+  const [first] = dropped;
+  let text1 = "Couldn't save your changes";
+  if (dropped.length > 1) text1 = `Couldn't save ${dropped.length} of your changes`;
+  else if (first?.kind === "tick") text1 = `Couldn't update ${first.basic.name}`;
   return { type: "error", text1, text2: RETRY_HINT };
 }
 
