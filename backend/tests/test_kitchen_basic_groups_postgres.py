@@ -10,9 +10,11 @@ from uuid import uuid4
 import pytest
 
 from tests.pg_support import (
+    BASIC_GROUPS_MIGRATION,
     DSN,
     KITCHEN_BASICS_MIGRATIONS,
     OTHER,
+    UNGROUPED_BASICS_MIGRATIONS,
     USER,
     disposable_database,
     household,
@@ -102,17 +104,13 @@ def basic_names(db, home) -> list[str]:
 
 
 def test_basics_that_predate_groups_stay_on_hand_and_ungrouped():
-    before, groups_migration = (
-        KITCHEN_BASICS_MIGRATIONS[:-1],
-        KITCHEN_BASICS_MIGRATIONS[-1:],
-    )
-    for db in disposable_database(before):
+    for db in disposable_database(UNGROUPED_BASICS_MIGRATIONS):
         home = household(db)
         db.run(
             f"INSERT INTO kitchen_basics (household_id, name) VALUES ({q(home)}, 'Sumac')"
         )
 
-        db.apply(groups_migration)
+        db.apply((BASIC_GROUPS_MIGRATION,))
 
         assert db.json(
             "SELECT json_agg(DISTINCT jsonb_build_array(on_hand, group_id, position)) "
