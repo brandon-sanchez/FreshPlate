@@ -16,9 +16,9 @@ _STOCK_COLUMNS = (
     "id,name,available,next_expiry:soonest_expiry,lot_count,"
     "category:food_categories(name)"
 )
-# A backstop only: the kitchen_basics_cap trigger in the add_kitchen_basics
-# migration stops a household at 30 basics.
-_BASICS_READ_LIMIT = 30
+# A backstop only: the limit_kitchen_basics trigger lets a household have at
+# most this many basics on hand.
+_BASICS_READ_LIMIT = 60
 _FACT_COLUMNS = (
     "id,stock_base,each_label,whole_units_only,grams_per_each,ml_per_each,g_per_ml,"
     "household_units,profile_key,profile_g_per_ml,profile_unit_grams"
@@ -41,7 +41,7 @@ class FoodLineSource(Protocol):
         ...
 
     async def list_kitchen_basics(self, household_id: UUID) -> list[str]:
-        """Return the names of the household's kitchen basics, oldest first.
+        """Return the names of the kitchen basics on hand, oldest first.
 
         Raises:
             FoodLinesError: When the basics cannot be read.
@@ -103,9 +103,10 @@ class SupabaseFoodLineSource:
             raise FoodLinesError("Household foods returned invalid rows") from exc
 
     async def list_kitchen_basics(self, household_id: UUID) -> list[str]:
-        """Return the household's kitchen basic names, oldest first.
+        """Return the names of the kitchen basics on hand, oldest first.
 
-        Makes one PostgREST read.
+        Makes one PostgREST read. A basic the household lists but has run out
+        of is left out.
 
         Raises:
             FoodLinesError: When Supabase is not configured, the read fails or
@@ -116,6 +117,7 @@ class SupabaseFoodLineSource:
             {
                 "select": "name",
                 "household_id": f"eq.{household_id}",
+                "on_hand": "is.true",
                 "order": "created_at.asc,name.asc",
                 "limit": str(_BASICS_READ_LIMIT),
             },
