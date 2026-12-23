@@ -24,7 +24,9 @@ ALLOWED = {
         wrappers, Celery ribs, Beefsteak tomatoes, Pesto, Black bean burgers,
         Cauliflower steaks, Vegetarian refried beans, Buffalo mozzarella, Chili powder,
         Soy chorizo, Meatless meatballs, Graham crackers, Quorn mince, Red wine vinegar,
-        Coleslaw mix, Meatless crumbles, Fishless filets
+        Coleslaw mix, Meatless crumbles, Fishless filets, Chick'n nuggets, Chickenless
+        nuggets, Beefless ground, Spinach nuggets, Frank's RedHot, Pad thai noodles,
+        Sushi rice, Goldfish crackers, Vegetable sushi, Vegetable noodle soup
     """,
     "Vegan": """
         Eggplant, Coconut milk, Oat milk, Milk (oat), Unsweetened almond milk, Peanut
@@ -36,7 +38,8 @@ ALLOWED = {
         Kidney beans, Maple syrup, Red wine, Pizza dough, Pumpkin pie spice, Jackfruit,
         Vegan chocolate chip cookies, Coconut milk ice cream, Impossible burgers, Romano
         beans, Nutritional yeast, Flour tortillas, Oatly barista, Soymilk, Coleslaw mix,
-        Bread & butter pickles
+        Bread & butter pickles, Coconut whipped topping, Coconut plain yogurt, Honey
+        tangerines, Vegan mac and cheese
     """,
     "Gluten-free": """
         Rice, Rice noodles, Corn tortillas, Tortillas (corn), Flour (almond), Almond
@@ -47,7 +50,11 @@ ALLOWED = {
         aminos, Cauliflower rice, Eggs, Salmon, Cheddar cheese, Corned beef, Rice
         vinegar, Brown rice pasta, Nutritional yeast, Baking powder, Rice paper,
         Buckwheat flour, Gluten-free beer, Millet, Wine, Everything bagel seasoning,
-        100% buckwheat soba, 100% buckwheat soba noodles, Cream of Rice hot cereal
+        100% buckwheat soba, 100% buckwheat soba noodles, Cream of Rice hot cereal, Rice
+        vermicelli noodles, Rice stick noodles, Rice ramen, Almond flour crackers, Tart
+        cherries, Cracker Barrel cheddar, Corn Chex cereal, Summer rolls, Raw chicken
+        breast, Stir-fried chicken, Cheese crisps, Cornflour, Frozen corn, Chicken
+        tenderloins, Gluten-free mac and cheese, Sandwich pepperoni
     """,
     "Keto": """
         Chicken thighs, Salmon, Eggs, Cheddar cheese, Heavy cream, Olive oil, Butter,
@@ -58,7 +65,8 @@ ALLOWED = {
         peppers, Orange bell peppers, Bacon, Peanut butter, Sugar-free syrup, Keto
         bread, Baking soda, Club soda, Spaghetti squash, Soy sauce, Monk fruit
         sweetener, Lemon juice, Greek yogurt, Onions, Cocoa powder, Stir-fry vegetables,
-        Kale chips
+        Kale chips, Cheese wraps, Parmesan crisps, Bar-S hot dogs, Cauliflower mac and
+        cheese, Plain Greek yogurt, Cream cheese
     """,
 }
 NOT_ALLOWED = {
@@ -69,7 +77,10 @@ NOT_ALLOWED = {
         Gravy, Hot dogs, Pepperoni pizza, Prosciutto, Jell-O, Bonito flakes, Caesar
         dressing, Chicken & vegetable stock, Imitation crab, Turkey burgers, Pâté,
         Jamón, Vegetable beef soup, Pork dumplings, Refried beans, Bone broth,
-        Liverwurst, Cockles, Nam pla, Rice Krispies Treats, Lucky Charms
+        Liverwurst, Cockles, Nam pla, Rice Krispies Treats, Lucky Charms, Hake, Arctic
+        char, Spareribs, Wieners, Beans and franks, Knockwurst, Italian wedding soup,
+        Chili with beans, Chicharrones, Beef kebabs, Chicken katsu, Pork schnitzel,
+        Scampi, Paella, Sushi, Pad thai, Chicken noodle soup, Cornish pasty
     """,
     "Vegan": """
         Milk, Eggs, Egg noodles, Honey, Mayonnaise, Butter, Greek yogurt, Cheddar
@@ -79,7 +90,11 @@ NOT_ALLOWED = {
         Pesto, Honey mustard, Sour cream, Croissants, Cottage cheese, Stock, Pancake
         mix, Hazelnut spread, Cheese ravioli, Coffee creamer, Buttermilk, Swiss cheese,
         Peanut butter cookies, Lactose-free milk, Worcestershire sauce, Peanut butter
-        cups, Hot cocoa mix
+        cups, Hot cocoa mix, White baking chocolate, Tiramisu, Flan, Panna cotta,
+        Chocolate mousse, Cappuccino, Cannoli, Cheesesteak, Au gratin potatoes,
+        Buttercream frosting, Buttered popcorn, Grana Padano, Coconut macaroons,
+        Cheez-It crackers, Just egg whites, Lo mein noodles, Dark chocolate truffles,
+        Baklava
     """,
     "Gluten-free": """
         Bread, Spaghetti, Penne, All-purpose flour, Flour tortillas, Soy sauce, Barley,
@@ -89,7 +104,13 @@ NOT_ALLOWED = {
         Croutons, Udon, Hamburger buns, Dinner rolls, Granola, Imitation crab, Chicken
         nuggets, Orzo, Potato gnocchi, Semolina, Pie crust, Cream of mushroom soup,
         Wheat germ, Rice & pasta blend, Rice and pasta blend, Black bean sauce,
-        Butterbread, Rice-A-Roni, SpaghettiOs, Budweiser, Guinness, Twizzlers, Kit Kat
+        Butterbread, Rice-A-Roni, SpaghettiOs, Budweiser, Guinness, Twizzlers, Kit Kat,
+        Mac and cheese, Mac & cheese, Mac n cheese, Onion rings, Chicken tenders,
+        Mozzarella sticks, Popcorn chicken, Fried chicken, Crispy onions, Fish and
+        chips, Vanilla wafers, Biscotti, Ladyfingers, Ice cream cones, Cream puffs,
+        Baklava, Churros, Crumpets, Pumpernickel, Apple strudel, Lemon tart, Multi-seed
+        crackers, Grape-Nuts, Scotch eggs, Chicken schnitzel, Shells and cheese, Peanut
+        noodles, Buckwheat noodles, Porridge, Fried rice, Yakisoba
     """,
     "Keto": """
         Bread, Spaghetti, Jasmine rice, Potatoes, Sweet potatoes, Corn, Frozen corn,
@@ -100,7 +121,11 @@ NOT_ALLOWED = {
         Gluten-free bread, Raisins, Mangoes, Pineapple, Granola bars, Popcorn, Hummus,
         Beer, Milk chocolate, Dried cranberries, French fries, Oat milk, Strawberry jam,
         Vanilla yogurt, Peanut butter cups, Hot cocoa mix, Bread & butter pickles,
-        Turkish delight, Condensed coconut milk
+        Turkish delight, Condensed coconut milk, Mac and cheese, Onion rings, Chicken
+        tenders, Mozzarella sticks, Yogurt covered almonds, Candied pecans, Lemon curd,
+        Sweetcorn, Cannellini, Sultanas, Coconut water, Coffee creamer, Shells & cheddar
+        cheese, Cheese puffs, Peanut brittle, Coconut macaroons, White baking chocolate,
+        Flan, Cocktail sauce, Margarita mix
     """,
 }
 
@@ -156,7 +181,14 @@ def test_a_food_that_breaks_the_diet_is_not_allowed(diet: str, food: str) -> Non
         ("Gluten-free", "Potato loaf", "Grains & Bread", False),
         ("Gluten-free", "Wild rice blend", "Grains & Bread", True),
         ("Gluten-free", "Gluten-free loaf", "Grains & Bread", True),
+        ("Gluten-free", "Masa harina", "Grains & Bread", True),
+        ("Gluten-free", "Rice paper wrappers", "Grains & Bread", True),
+        ("Gluten-free", "Rice pilaf", "Grains & Bread", False),
+        ("Keto", "Pepitas", "Snacks", True),
+        ("Keto", "Nori sheets", "Snacks", True),
         ("Vegetarian", "Tofu, extra firm", "Meat & Seafood", True),
+        ("Vegetarian", "Veggie crumbles", "Meat & Seafood", True),
+        ("Vegetarian", "Veggie patties", "Meat & Seafood", True),
         ("Vegetarian", "Mushroom swiss patties", "Meat & Seafood", False),
         ("Vegetarian", "Scotch eggs", "Meat & Seafood", False),
         ("Vegetarian", "Vegetarian-fed poussin", "Meat & Seafood", False),
@@ -234,7 +266,8 @@ def test_every_spelling_of_a_food_gets_the_same_answer(
             "Gluten-free",
             """
             Cheese pizza, Ham sandwich, Sandwich ham and cheese, Cheese danish,
-            Spaghetti with meat sauce, Macaroni cheese, Pizza with cheese, Cake flour
+            Spaghetti with meat sauce, Fruit pie cherry, Macaroni cheese, Pizza with
+            cheese, Cake flour
             """,
             False,
         ),
