@@ -1,15 +1,23 @@
 import { Leaf } from "lucide-react-native";
-import { useEffect, useRef } from "react";
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewToken,
+} from "react-native";
 import GeneratedPhoto from "@/components/generated-photo";
 import { useKitchenBasicImage } from "@/hooks/useKitchenBasicImage";
-import { useSeenKeys } from "@/hooks/useSeenKeys";
 import { useTheme } from "@/hooks/useTheme";
 import type { KitchenBasic } from "@/lib/kitchen-basics";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 /** Side of one round picture, in points. */
 export const SPICE_PICTURE_SIZE = 64;
+
+const VIEWABILITY = { itemVisiblePercentThreshold: 15 };
 
 type SpicePicturesProps = {
   /** The items to show, first to last. */
@@ -23,12 +31,17 @@ type SpicePicturesProps = {
 
 /**
  * Renders a row of round pictures that scrolls sideways, each over its name.
- * A picture is requested once it has scrolled into view. The row scrolls back
- * to the start when its first item changes.
+ * A picture is requested only while it is in view. The row scrolls back to the
+ * start when its first item changes.
  */
 export default function SpicePictures({ basics, onScreen }: SpicePicturesProps) {
   const listRef = useRef<FlatList<KitchenBasic>>(null);
-  const { seen, listProps } = useSeenKeys<KitchenBasic>((basic) => basic.id);
+  const [idsInView, setIdsInView] = useState<ReadonlySet<string>>(new Set());
+  const trackInView = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<KitchenBasic>[] }) =>
+      setIdsInView(new Set(viewableItems.map(({ item }) => item.id))),
+    [],
+  );
   const firstId = basics[0]?.id;
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -41,14 +54,16 @@ export default function SpicePictures({ basics, onScreen }: SpicePicturesProps) 
     >
       <FlatList
         ref={listRef}
-        {...listProps}
+        extraData={idsInView}
+        viewabilityConfig={VIEWABILITY}
+        onViewableItemsChanged={trackInView}
         horizontal
         showsHorizontalScrollIndicator={false}
         data={basics}
         keyExtractor={(basic) => basic.id}
         contentContainerStyle={styles.row}
         renderItem={({ item }) => (
-          <SpicePicture basic={item} enabled={onScreen && seen.has(item.id)} />
+          <SpicePicture basic={item} enabled={onScreen && idsInView.has(item.id)} />
         )}
       />
     </View>

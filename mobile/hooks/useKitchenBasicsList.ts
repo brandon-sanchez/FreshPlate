@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";
 import {
+  replaceEqualDeep,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,9 +26,25 @@ import { supabase } from "@/lib/supabase";
 import Toast, { type ToastShowParams } from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
 
-type StoredList = { revision: number; list: KitchenBasicsList };
+type ArrangementEdit = (list: KitchenBasicsList) => Edit;
 
-type CachedList = { shown: KitchenBasicsList; stored: StoredList };
+type UnsavedEdit =
+  | { kind: "tick"; basic: KitchenBasic }
+  | { kind: "arrangement"; edit: ArrangementEdit };
+
+type StoredList = {
+  revision: number;
+  list: KitchenBasicsList;
+  mayBeOutdated: boolean;
+};
+
+type EditedList = {
+  stored: StoredList;
+  unsaved: readonly UnsavedEdit[];
+  shown: KitchenBasicsList;
+};
+
+type CachedList = EditedList & { localChangeCount: number };
 
 type HouseholdRow = {
   kitchen_basics_revision: number;
@@ -58,9 +75,10 @@ export type KitchenBasicsEditor = {
    * Applies one of the edits in `lib/kitchen-basics.ts` and shows `undoText`
    * with an Undo button for five seconds.
    *
+   * @param edit - Runs again if the list under it changes before it is saved.
    * @returns Why the edit was refused, or `null` when it was applied.
    */
-  change: (edit: (list: KitchenBasicsList) => Edit, undoText: string) => Refusal | null;
+  change: (edit: ArrangementEdit, undoText: string) => Refusal | null;
 };
 
 /**
@@ -78,15 +96,18 @@ export function useKitchenBasicsList() {
 }
 
 /**
- * Returns the saved name of each item by its id, or `undefined` while the list
- * loads. An item missing here, or listed under another name, has an edit the
- * server doesn't know about yet.
+ * Returns the saved name of each item that is saved as on hand, by its id, or
+ * `undefined` while the list loads. An unsaved tick, item or name isn't in it.
  *
  * Reads the same query as {@link useKitchenBasicsList}.
  */
-export function useSavedBasicNames(): Record<string, string> | undefined {
+export function useSavedOnHandNames(): Record<string, string> | undefined {
   return useCachedList((cached) =>
-    Object.fromEntries(allBasics(cached.stored.list).map((b) => [b.id, b.name])),
+    Object.fromEntries(
+      allBasics(cached.stored.list)
+        .filter((b) => b.onHand)
+        .map((b) => [b.id, b.name]),
+    ),
   ).data;
 }
 
@@ -97,10 +118,11 @@ function useCachedList<T>(select: (cached: CachedList) => T) {
     queryKey: listKey(householdId),
     enabled: householdId !== null,
     queryFn: async () => {
-      const fetched = await readList(householdId!);
-      const cached = queryClient.getQueryData<CachedList>(listKey(householdId));
-      return keepUnsavedEdits(cached, fetched);
+      const localChangeCount =
+        queryClient.getQueryData<CachedList>(listKey(householdId))?.localChangeCount ?? 0;
+      return { ...applyValidEdits(await readList(householdId!), []), localChangeCount };
     },
+    structuralSharing: dropOverlappingRead,
     select,
   });
 }
@@ -108,15 +130,15 @@ function useCachedList<T>(select: (cached: CachedList) => T) {
 /**
  * Returns the edits for the list that {@link useKitchenBasicsList} reads.
  *
- * Every edit updates that query's cache at once. Saves then run one at a
- * time: a tick updates `kitchen_basics.on_hand` on its row, and anything else
- * sends the whole list to the `arrange_kitchen_basics` RPC. A save sends the
- * list as it is when its turn comes, so quick edits share one save, and each
- * save carries the revision the one before it returned.
+ * Every edit shows at once and is saved in the order it was made, one request
+ * at a time. A tick updates `kitchen_basics.on_hand` on its row. Anything else
+ * sends the whole list to the `arrange_kitchen_basics` RPC, and such edits made
+ * in a row can share a request. The query refetches after the last save.
  *
- * A failed save goes back to what the database holds, with a toast. That drops
- * the unsaved edits made on top of it. When another phone changed the list
- * first, the toast says so and the query refetches.
+ * An edit is dropped only with a toast: when the database refuses it, when
+ * another phone changed the list first, or when the connection fails. Later
+ * edits are kept unless they no longer make sense on the stored list, or that
+ * list can't be read.
  */
 export function useKitchenBasicsEditor(): KitchenBasicsEditor {
   const householdId = useAuthStore((s) => s.householdId);
@@ -136,23 +158,29 @@ export function useKitchenBasicsEditor(): KitchenBasicsEditor {
     const shown = () =>
       queryClient.getQueryData<CachedList>(listKey(householdId))?.shown ?? [];
 
-    const show = (list: KitchenBasicsList) => {
-      updateCache(queryClient, householdId, (cached) => ({ ...cached, shown: list }));
+    const apply = (edit: UnsavedEdit) => {
+      updateCache(queryClient, householdId, ({ stored, unsaved }) =>
+        applyValidEdits(stored, [...unsaved, edit]),
+      );
       save();
     };
 
-    const tick = (basicId: string, onHand: boolean) => show(setOnHand(shown(), basicId, onHand));
+    const tick = (basicId: string, onHand: boolean) => {
+      const basic = allBasics(shown()).find((b) => b.id === basicId);
+      if (basic) apply({ kind: "tick", basic: { ...basic, onHand } });
+    };
 
-    const change = (edit: (list: KitchenBasicsList) => Edit, undoText: string) => {
+    const change = (requested: ArrangementEdit, undoText: string) => {
+      const { edit, undo } = withUndo(requested);
       const before = shown();
       const result = edit(before);
       if (!result.ok) return result.refusal;
       if (sameArrangement(before, result.list)) return null;
-      show(result.list);
+      apply({ kind: "arrangement", edit });
       showUndoToast({
         text1: undoText,
         onUndo: () => {
-          if (sameArrangement(shown(), result.list)) show(keepTicks(before, shown()));
+          if (undo(shown()).ok) apply({ kind: "arrangement", edit: undo });
           else Toast.show(CHANGED_TOAST);
         },
       });
@@ -187,6 +215,12 @@ export function useKitchenBasicsEditor(): KitchenBasicsEditor {
   }, [householdId, queryClient, save]);
 }
 
+const REJECTED_EDIT_CODES = [
+  "KITCHEN_BASICS_FULL",
+  "KITCHEN_BASICS_DUPLICATE",
+  "KITCHEN_BASICS_INVALID",
+];
+
 const CHANGED_TOAST: ToastShowParams = {
   type: "error",
   text1: "Your list changed on another phone",
@@ -197,20 +231,31 @@ function listKey(householdId: string | null) {
   return ["kitchen_basic_groups", householdId] as const;
 }
 
-/** Drops any read in flight, whose answer may predate the update. */
 function updateCache(
   queryClient: QueryClient,
   householdId: string | null,
-  update: (cached: CachedList) => CachedList,
+  update: (cached: CachedList) => EditedList,
 ) {
-  void queryClient.cancelQueries(
-    { queryKey: listKey(householdId) },
-    { revert: false, silent: true },
+  queryClient.setQueryData<CachedList>(
+    listKey(householdId),
+    (cached) => cached && { ...update(cached), localChangeCount: cached.localChangeCount + 1 },
   );
-  queryClient.setQueryData<CachedList>(listKey(householdId), (cached) => cached && update(cached));
 }
 
-async function readList(householdId: string): Promise<CachedList> {
+function dropOverlappingRead(current: unknown, next: unknown): unknown {
+  // TanStack Query also calls this with the results of `select`.
+  if (!isCachedList(current) || !isCachedList(next)) return replaceEqualDeep(current, next);
+  const mayPredateLocalEdits =
+    next.localChangeCount < current.localChangeCount ||
+    (next.localChangeCount === current.localChangeCount && current.unsaved.length > 0);
+  return mayPredateLocalEdits ? current : replaceEqualDeep(current, next);
+}
+
+function isCachedList(data: unknown): data is CachedList {
+  return typeof data === "object" && data !== null && "localChangeCount" in data;
+}
+
+async function readList(householdId: string): Promise<StoredList> {
   const { data, error } = await supabase
     .from("households")
     .select(
@@ -229,74 +274,120 @@ async function readList(householdId: string): Promise<CachedList> {
       onHand: basic.on_hand,
     })),
   }));
-  return { shown: list, stored: { revision: row.kitchen_basics_revision, list } };
+  return { revision: row.kitchen_basics_revision, list, mayBeOutdated: false };
 }
 
 function byPosition<T extends { position: number }>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => a.position - b.position);
 }
 
-function keepUnsavedEdits(cached: CachedList | undefined, fetched: CachedList): CachedList {
-  return cached && nextUnsavedEdit(cached) ? cached : fetched;
+function applyValidEdits(stored: StoredList, edits: readonly UnsavedEdit[]): EditedList {
+  let shown = stored.list;
+  const unsaved = edits.filter((edit) => {
+    const result = applyEdit(shown, edit);
+    if (result.ok) shown = result.list;
+    return result.ok;
+  });
+  return { stored, unsaved, shown };
 }
 
-type UnsavedEdit = { kind: "arrangement" } | { kind: "tick"; basic: KitchenBasic };
-
-function nextUnsavedEdit({ shown, stored }: CachedList): UnsavedEdit | null {
-  if (!sameArrangement(shown, stored.list)) return { kind: "arrangement" };
-  const onHand = new Map(allBasics(stored.list).map((b) => [b.id, b.onHand]));
-  const basic = allBasics(shown).find((b) => onHand.get(b.id) !== b.onHand);
-  return basic ? { kind: "tick", basic } : null;
+function applyEdit(list: KitchenBasicsList, unsaved: UnsavedEdit): Edit {
+  if (unsaved.kind === "arrangement") return unsaved.edit(list);
+  const { id, onHand } = unsaved.basic;
+  if (!allBasics(list).some((b) => b.id === id)) return { ok: false, refusal: "missing" };
+  return { ok: true, list: setOnHand(list, id, onHand) };
 }
 
-type UpdateCache = (change: (cached: CachedList) => CachedList) => void;
+function withUndo(requested: ArrangementEdit): { edit: ArrangementEdit; undo: ArrangementEdit } {
+  let beforeLatestRun: KitchenBasicsList = [];
+  let afterLatestRun: KitchenBasicsList = [];
+  return {
+    edit: (list) => {
+      const result = requested(list);
+      if (result.ok) [beforeLatestRun, afterLatestRun] = [list, result.list];
+      return result;
+    },
+    undo: (list) =>
+      sameArrangement(list, afterLatestRun)
+        ? { ok: true, list: keepTicks(beforeLatestRun, list) }
+        : { ok: false, refusal: "missing" },
+  };
+}
 
 async function saveUnsavedEdits(queryClient: QueryClient, householdId: string): Promise<void> {
-  const update: UpdateCache = (change) =>
-    updateCache(queryClient, householdId, change);
+  const cached = () => queryClient.getQueryData<CachedList>(listKey(householdId));
 
-  for (;;) {
-    const cached = queryClient.getQueryData<CachedList>(listKey(householdId));
-    const edit = cached ? nextUnsavedEdit(cached) : null;
-    if (!cached || !edit) return;
-    if (edit.kind === "arrangement") await saveShownArrangement(householdId, cached, update);
-    else await saveTick(edit.basic, update);
+  const settle = (count: number, stored: StoredList, toast?: ToastShowParams) => {
+    const waiting = cached()?.unsaved.slice(count) ?? [];
+    const next = applyValidEdits(stored, waiting);
+    updateCache(queryClient, householdId, () => next);
+    if (toast) Toast.show(toast);
+    else if (next.unsaved.length < waiting.length) Toast.show(CHANGED_TOAST);
+  };
+
+  const reload = async (stored: StoredList, batch: readonly UnsavedEdit[], error?: unknown) => {
+    const failure = saveErrorToast(error, batch[0]);
+    let latest: StoredList;
+    try {
+      latest = await readList(householdId);
+    } catch {
+      settle(Infinity, { ...stored, mayBeOutdated: true }, failure);
+      return;
+    }
+    if (isStored(batch, stored, latest)) settle(batch.length, latest);
+    else settle(batch.length, latest, latest.revision === stored.revision ? failure : CHANGED_TOAST);
+  };
+
+  let savedAlone = 0;
+  for (let now = cached(); now && now.unsaved.length > 0; now = cached()) {
+    const { stored, unsaved } = now;
+    if (stored.mayBeOutdated) {
+      await reload(stored, []);
+      continue;
+    }
+    const batch = savedAlone > 0 ? unsaved.slice(0, 1) : editsForNextRequest(unsaved);
+    savedAlone = Math.max(0, savedAlone - 1);
+    try {
+      settle(batch.length, await saveBatch(householdId, stored, batch));
+    } catch (error) {
+      if (!isRejectedEdit(error)) await reload(stored, batch, error);
+      else if (batch.length > 1) savedAlone = batch.length;
+      else settle(1, stored, saveErrorToast(error, batch[0]));
+    }
   }
 }
 
-async function saveShownArrangement(
+function editsForNextRequest(unsaved: readonly UnsavedEdit[]): readonly UnsavedEdit[] {
+  if (unsaved[0]?.kind === "tick") return unsaved.slice(0, 1);
+  const firstTick = unsaved.findIndex((edit) => edit.kind === "tick");
+  return firstTick === -1 ? unsaved : unsaved.slice(0, firstTick);
+}
+
+async function saveBatch(
   householdId: string,
-  { shown, stored }: CachedList,
-  update: UpdateCache,
-): Promise<void> {
-  try {
-    const revision = await writeArrangement(householdId, stored.revision, shown);
-    update((now) => ({
-      ...now,
-      stored: { revision, list: keepTicks(shown, now.stored.list) },
-    }));
-  } catch (error) {
-    update((now) => ({ ...now, shown: keepTicks(now.stored.list, now.shown) }));
-    Toast.show(saveErrorToast(error, "Couldn't save your changes"));
+  stored: StoredList,
+  batch: readonly UnsavedEdit[],
+): Promise<StoredList> {
+  const list = applyValidEdits(stored, batch).shown;
+  const [first] = batch;
+  if (first.kind === "tick") await writeTick(first.basic);
+  else if (!sameArrangement(list, stored.list)) {
+    const revision = await writeArrangement(householdId, stored.revision, list);
+    return { ...stored, revision, list };
   }
+  return { ...stored, list };
 }
 
-async function saveTick(basic: KitchenBasic, update: UpdateCache): Promise<void> {
-  try {
-    await writeTick(basic);
-    update((now) => ({
-      ...now,
-      stored: { ...now.stored, list: setOnHand(now.stored.list, basic.id, basic.onHand) },
-    }));
-  } catch (error) {
-    update((now) => ({ ...now, shown: untickIfUnchanged(now.shown, basic) }));
-    Toast.show(saveErrorToast(error, `Couldn't update ${basic.name}`));
-  }
-}
-
-function untickIfUnchanged(list: KitchenBasicsList, tick: KitchenBasic): KitchenBasicsList {
-  const now = allBasics(list).find((b) => b.id === tick.id);
-  return now?.onHand === tick.onHand ? setOnHand(list, tick.id, !tick.onHand) : list;
+function isStored(
+  batch: readonly UnsavedEdit[],
+  before: StoredList,
+  latest: StoredList,
+): boolean {
+  return batch.every((edit) =>
+    edit.kind === "tick"
+      ? allBasics(latest.list).some((b) => b.id === edit.basic.id && b.onHand === edit.basic.onHand)
+      : sameArrangement(applyValidEdits(before, batch).shown, latest.list),
+  );
 }
 
 /** Resolves to the list's new revision. */
@@ -329,15 +420,23 @@ async function writeTick({ id, onHand }: KitchenBasic): Promise<void> {
   if (data.length === 0) throw new Error("KITCHEN_BASICS_CHANGED");
 }
 
-function saveErrorToast(error: unknown, text1: string): ToastShowParams {
-  const code = (error as { message?: string }).message;
-  if (code === "KITCHEN_BASICS_CHANGED") return CHANGED_TOAST;
-  if (code === "KITCHEN_BASICS_FULL") {
+function isRejectedEdit(error: unknown): boolean {
+  return REJECTED_EDIT_CODES.includes(codeOf(error));
+}
+
+function saveErrorToast(error: unknown, edit?: UnsavedEdit): ToastShowParams {
+  if (codeOf(error) === "KITCHEN_BASICS_FULL") {
     return {
       type: "info",
       text1: "That's as many as recipes can use",
       text2: "Untick one you don't have, then try again.",
     };
   }
+  const text1 =
+    edit?.kind === "tick" ? `Couldn't update ${edit.basic.name}` : "Couldn't save your changes";
   return { type: "error", text1, text2: RETRY_HINT };
+}
+
+function codeOf(error: unknown): string {
+  return (error as { message?: string } | undefined)?.message ?? "";
 }

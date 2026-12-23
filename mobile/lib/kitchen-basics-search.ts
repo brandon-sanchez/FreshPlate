@@ -1,7 +1,7 @@
+import { foodNameKey } from "@/lib/foodName";
 import {
   allBasics,
   cleanName,
-  nameKey,
   type KitchenBasic,
   type KitchenBasicsList,
 } from "@/lib/kitchen-basics";
@@ -15,7 +15,10 @@ export type BasicSuggestion = {
 
 /** What the typed text could mean, from {@link searchBasics}. */
 export type BasicSearch = {
-  /** The item the text names exactly, by its name or another name for it, or `null`. */
+  /**
+   * The item the text names, by its {@link foodNameKey} or by another name for
+   * it, or `null`.
+   */
   exact: string | null;
   /** Best match first. Holds one item when `isTypoMatch` is set. */
   suggestions: BasicSuggestion[];
@@ -125,13 +128,21 @@ const MORE_BASICS: readonly [name: string, kind: Kind][] = [
 ];
 
 const ALIASES: Record<string, readonly string[]> = {
-  "Red pepper flakes": ["chili flakes", "chilli flakes"],
+  "Red pepper flakes": [
+    "chili flakes",
+    "chilli flakes",
+    "red chili flakes",
+    "red chilli flakes",
+    "crushed red pepper",
+    "crushed red pepper flakes",
+  ],
   Cayenne: ["red pepper powder"],
   Coriander: ["cilantro seed", "dhania"],
   Cumin: ["jeera", "ground cumin"],
   Turmeric: ["haldi"],
   Gochugaru: ["korean chili flakes"],
-  "Bay leaves": ["laurel"],
+  "Bay leaves": ["bay leaf", "laurel"],
+  Worcestershire: ["worcestershire sauce"],
   Cornstarch: ["corn flour"],
   Dill: ["dill weed"],
   "Five spice": ["chinese five spice"],
@@ -143,13 +154,19 @@ const KIND_PATTERNS: readonly [Kind, RegExp][] = [
   ["warm", /pie|pumpkin|chai|sweet|mulling/i],
 ];
 
+// iOS keyboards type these where the names here have a straight apostrophe.
+const CURLY_APOSTROPHES = /[‘’]/g;
+
 const KNOWN: readonly [name: string, kind: Kind][] = [
   ...(Object.keys(STARTER_GROUPS) as Kind[]).flatMap((kind) =>
     STARTER_GROUPS[kind].names.map((name): [string, Kind] => [name, kind]),
   ),
   ...MORE_BASICS,
 ];
-const KIND_BY_KEY = new Map(KNOWN.map(([name, kind]) => [nameKey(name), kind]));
+const KIND_BY_KEY = new Map(KNOWN.map(([name, kind]) => [looseKey(name), kind]));
+const ALIASES_BY_KEY = new Map(
+  Object.entries(ALIASES).map(([name, aliases]) => [looseKey(name), aliases]),
+);
 
 /**
  * Finds the household's items and well-known spices that match typed text, by
@@ -157,19 +174,21 @@ const KIND_BY_KEY = new Map(KNOWN.map(([name, kind]) => [nameKey(name), kind]));
  * by the nearest spelling ("cummin").
  */
 export function searchBasics(list: KitchenBasicsList, query: string): BasicSearch {
-  const key = nameKey(query);
-  if (key === "") return { exact: null, suggestions: [], isTypoMatch: false };
-
-  const names = distinctNames([...allBasics(list).map((b) => b.name), ...KNOWN.map(([name]) => name)]);
+  const names = withKnownNames(allBasics(list).map((b) => b.name));
+  const typed = foodNameKey(query);
+  const straightened = typed.replace(CURLY_APOSTROPHES, "'");
   const exact =
-    names.find((name) => nameKey(name) === key) ??
-    names.find((name) => aliasesOf(name).some((alias) => nameKey(alias) === key)) ??
+    names.find((name) => foodNameKey(name) === typed) ??
+    names.find((name) => foodNameKey(name) === straightened) ??
+    names.find((name) => aliasesOf(name).includes(straightened)) ??
     null;
+  const key = looseKey(query);
+  if (key === "") return { exact, suggestions: [], isTypoMatch: false };
 
   const matches = names.flatMap((name) => {
-    const matched = [name, ...aliasesOf(name)].find((n) => nameKey(n).includes(key));
+    const matched = [name, ...aliasesOf(name)].find((n) => looseKey(n).includes(key));
     if (matched === undefined) return [];
-    return { name, alias: matched === name ? null : matched, leads: nameKey(matched).startsWith(key) };
+    return { name, alias: matched === name ? null : matched, leads: looseKey(matched).startsWith(key) };
   });
   if (matches.length > 0) {
     const ranked = [...matches].sort((a, b) => Number(b.leads) - Number(a.leads));
@@ -203,14 +222,14 @@ export function resolveName(list: KitchenBasicsList, typed: string): string {
  */
 export function guessGroup(list: KitchenBasicsList, name: string): string | null {
   const kind =
-    KIND_BY_KEY.get(nameKey(name)) ??
+    KIND_BY_KEY.get(looseKey(name)) ??
     KIND_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0] ??
     "everyday";
-  const named = list.find((g) => nameKey(g.name) === nameKey(STARTER_GROUPS[kind].group));
+  const named = list.find((g) => looseKey(g.name) === looseKey(STARTER_GROUPS[kind].group));
   if (named) return named.id;
 
   const ofKind = (group: KitchenBasicsList[number]) =>
-    group.basics.filter((b) => KIND_BY_KEY.get(nameKey(b.name)) === kind).length;
+    group.basics.filter((b) => KIND_BY_KEY.get(looseKey(b.name)) === kind).length;
   const [first, ...rest] = list;
   if (!first) return null;
   return rest.reduce((best, group) => (ofKind(group) > ofKind(best) ? group : best), first).id;
@@ -228,7 +247,7 @@ export function orderForPictures(
   const rank = (basic: KitchenBasic) => {
     const recent = recentIds.indexOf(basic.id);
     if (recent !== -1) return recent;
-    return recentIds.length + (KIND_BY_KEY.get(nameKey(basic.name)) === "always" ? 1 : 0);
+    return recentIds.length + (KIND_BY_KEY.get(looseKey(basic.name)) === "always" ? 1 : 0);
   };
   return allBasics(list)
     .filter((b) => b.onHand)
@@ -236,18 +255,22 @@ export function orderForPictures(
     .sort((a, b) => rank(a) - rank(b));
 }
 
-function aliasesOf(name: string): readonly string[] {
-  return ALIASES[name] ?? [];
+function looseKey(name: string): string {
+  return name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
 }
 
-function distinctNames(names: readonly string[]): string[] {
-  const seen = new Set<string>();
-  return names.filter((name) => {
-    const key = nameKey(name);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+function aliasesOf(name: string): readonly string[] {
+  return ALIASES_BY_KEY.get(looseKey(name)) ?? [];
+}
+
+function withKnownNames(listed: readonly string[]): string[] {
+  const listedKeys = new Set(listed.map(looseKey));
+  const known = KNOWN.map(([name]) => name).filter((name) => !listedKeys.has(looseKey(name)));
+  return [...listed, ...known];
 }
 
 function nearestName(names: readonly string[], key: string): string | null {
@@ -255,7 +278,7 @@ function nearestName(names: readonly string[], key: string): string | null {
   const allowed = key.length > 4 ? 2 : 1;
   let best: { name: string; distance: number } | null = null;
   for (const name of names) {
-    const distance = editDistance(key, nameKey(name));
+    const distance = editDistance(key, looseKey(name));
     if (distance <= allowed && (best === null || distance < best.distance)) best = { name, distance };
   }
   return best?.name ?? null;

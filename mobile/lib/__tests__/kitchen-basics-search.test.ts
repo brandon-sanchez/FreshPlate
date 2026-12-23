@@ -45,7 +45,42 @@ describe("searchBasics", () => {
   });
 
   it("finds the household's own items", () => {
-    expect(searchBasics(LIST, "grandma s RUB").exact).toBe("Grandma's rub");
+    expect(searchBasics(LIST, "grandma’s RUB").exact).toBe("Grandma's rub");
+  });
+
+  it("suggests a name that differs only in punctuation without treating it as the same", () => {
+    expect(searchBasics(LIST, "grandma s rub")).toEqual({
+      exact: null,
+      suggestions: [{ name: "Grandma's rub", alias: null }],
+      isTypoMatch: false,
+    });
+  });
+
+  it("tells apart words that differ only in their vowel signs", () => {
+    const hindi = [group("e", "Oils", ["तेल", "तिल"])];
+    expect(searchBasics(hindi, "तिल")).toMatchObject({
+      exact: "तिल",
+      suggestions: [{ name: "तिल", alias: null }],
+    });
+  });
+
+  it.each([
+    ["chili flakes", "red pepper flakes"],
+    ["jeera", "CUMIN"],
+  ])("finds %s when the household wrote %s", (typed, listed) => {
+    expect(searchBasics([group("e", "Everyday spices", [listed])], typed).exact).toBe(listed);
+  });
+
+  it.each([
+    ["bay leaf", "Bay leaves"],
+    ["worcestershire sauce", "Worcestershire"],
+    ["crushed red pepper", "Red pepper flakes"],
+    ["red chili flakes", "Red pepper flakes"],
+  ])("knows %s as another name for %s", (typed, name) => {
+    expect(searchBasics(LIST, typed)).toMatchObject({
+      exact: name,
+      suggestions: expect.arrayContaining([{ name, alias: typed }]),
+    });
   });
 
   it("prefers the household's own name over another item's other name", () => {
