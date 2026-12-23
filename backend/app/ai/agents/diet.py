@@ -1,8 +1,9 @@
 """Decide which foods fit the diet a cook picked.
 
 Each diet is a list of food groups it leaves out. A group matches a food by
-whole words, and the longest listed phrase wins, so "peanut butter" is not
-"butter". A name that settles nothing falls back to the food's category. A food
+whole words, and a listed phrase counts only when no longer one contains it, so
+"peanut butter" is not "butter". A name whose last words settle nothing falls
+back to the food's category, so "cocoa puffs" are not cocoa. A food
 that is unclear and commonly breaks the diet, such as plain "stock" for a
 vegetarian, is left out.
 
@@ -20,12 +21,13 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Mapping
-from itertools import product
+from itertools import combinations, product
 from typing import Any, NamedTuple
 
 _Phrase = tuple[str, ...]
 _SEGMENT_BREAK = re.compile(r"[,;()]|\bfor\b")
 _WORD = re.compile(r"[^\W_]+")
+_LINKING_WORDS = frozenset({"with", "in", "on"})
 
 
 def _plural_key(word: str) -> str:
@@ -64,9 +66,25 @@ def _pairs(first: str, second: str) -> frozenset[_Phrase]:
     return frozenset(a + b for a, b in product(_phrases(first), _phrases(second)))
 
 
-class _Matches(NamedTuple):
-    excluded: set[_Phrase]
-    has_safe: bool
+_SHAPE_WORDS = _phrases(
+    """
+    slice, shred, block, chunk, cube, piece, half, halves, crumble, spear, flake,
+    powder, blend, mix, snack, drink, beverage
+    """
+)
+
+
+def _head_end(words: _Phrase) -> int:
+    """Return the index just past the words that say what the food is.
+
+    "Wild rice blend" and "rice with herbs" both end at "rice".
+    """
+    end = next(
+        (i for i, word in enumerate(words) if word in _LINKING_WORDS), len(words)
+    )
+    while words[end - 1 : end] in _SHAPE_WORDS:
+        end -= 1
+    return end
 
 
 class _FoodGroup(NamedTuple):
@@ -77,7 +95,8 @@ class _FoodGroup(NamedTuple):
         safe: Names that don't, though they hold a word from ``foods`` or are
             often filed under one of ``categories``.
         labels: Words that clear the whole name, such as "gluten free".
-        categories: Food categories whose other foods belong to the group.
+        categories: Food categories whose foods belong to the group unless the
+            name ends in one from ``safe``.
             Mirrors the food_categories seed in
             supabase/migrations/20260329180000_create_inventory_tables.sql.
     """
@@ -87,32 +106,31 @@ class _FoodGroup(NamedTuple):
     labels: frozenset[_Phrase]
     categories: frozenset[str] = frozenset()
 
-    def matches(self, words: _Phrase) -> _Matches:
-        excluded: set[_Phrase] = set()
-        has_safe = False
-        start = 0
-        while start < len(words):
-            for end in range(len(words), start, -1):
-                phrase = words[start:end]
-                if phrase in self.labels:
-                    return _Matches(excluded=set(), has_safe=True)
-                if phrase in self.safe:
-                    has_safe = True
-                elif phrase in self.foods:
-                    excluded.add(phrase)
-                else:
-                    continue
-                start = end
-                break
-            else:
-                start += 1
-        return _Matches(excluded, has_safe)
-
     def includes(self, words: _Phrase, category: str) -> bool:
-        found = self.matches(words)
-        return bool(found.excluded) or (
-            not found.has_safe and category in self.categories
-        )
+        """Return whether the food named by ``words`` belongs to the group."""
+        listed = [
+            (start, end)
+            for start, end in combinations(range(len(words) + 1), 2)
+            if any(
+                words[start:end] in phrases
+                for phrases in (self.foods, self.safe, self.labels)
+            )
+        ]
+        found = {
+            (start, end): words[start:end]
+            for start, end in listed
+            if not any(
+                (first, last) != (start, end) and first <= start and end <= last
+                for first, last in listed
+            )
+        }
+        if any(phrase in self.labels for phrase in found.values()):
+            return False
+        if any(phrase not in self.safe for phrase in found.values()):
+            return True
+        return category in self.categories and _head_end(words) not in {
+            end for _, end in found
+        }
 
 
 class Diet(NamedTuple):
@@ -136,8 +154,8 @@ class Diet(NamedTuple):
 _PASTA = """
     pasta, noodle, spaghetti, penne, rotini, fusilli, macaroni, elbow, linguine,
     fettuccine, tagliatelle, pappardelle, rigatoni, ziti, farfalle, bucatini, cavatappi,
-    orecchiette, angel hair, capellini, vermicelli, orzo, lasagna, lasagne,
-    lasagna noodle, lasagna sheet, cannelloni, manicotti, ditalini
+    orecchiette, angel hair, capellini, vermicelli, orzo, lasagna, lasagne, lasagna
+    noodle, lasagna sheet, cannelloni, manicotti, ditalini
 """
 _BAKED_SWEETS = _phrases(
     """
@@ -156,15 +174,15 @@ _MEAT = _phrases(
     """
     meat, lunchmeat, poultry, beef, steak, brisket, sirloin, ribeye, tenderloin, veal,
     pork, ham, gammon, bacon, lardon, pancetta, guanciale, prosciutto, speck, sausage,
-    bratwurst, brat, kielbasa, chorizo, andouille, merguez, hot dog, frankfurter,
-    corn dog, pepperoni, salami, soppressata, mortadella, bologna, capicola, coppa,
-    nduja, bresaola, pastrami, jerky, spam, cold cut, lamb, mutton, goat, venison,
-    bison, elk, boar, rabbit, chicken, turkey, duck, goose, quail, pheasant, hen,
-    breast, thigh, wing, drumstick, rib, liver, kidney, tripe, oxtail, sweetbread, pate,
-    foie gras, liverwurst, carnitas, barbacoa, carne, pollo, jamon, al pastor, gyro,
-    shawarma, mince, mincemeat, meatball, meatloaf, burger, hamburger, cheeseburger,
-    nugget, pork rind, chicharron, chuck, flank, pot roast, boston butt, loin, filet,
-    fillet, cutlet, t bone, porterhouse
+    bratwurst, brat, kielbasa, chorizo, andouille, merguez, hot dog, frankfurter, corn
+    dog, pepperoni, salami, soppressata, mortadella, bologna, capicola, coppa, nduja,
+    bresaola, pastrami, jerky, spam, cold cut, lamb, mutton, goat, venison, bison, elk,
+    boar, rabbit, chicken, turkey, duck, goose, quail, pheasant, hen, breast, thigh,
+    wing, drumstick, rib, liver, kidney, tripe, oxtail, sweetbread, pate, foie gras,
+    liverwurst, carnitas, barbacoa, carne, pollo, jamon, al pastor, gyro, shawarma,
+    mince, mincemeat, meatball, meatloaf, burger, hamburger, cheeseburger, nugget, pork
+    rind, chicharron, chuck, flank, pot roast, boston butt, loin, filet, fillet, cutlet,
+    t bone, porterhouse
     """
 )
 _FISH = _phrases(
@@ -182,16 +200,16 @@ _MADE_FROM_MEAT_OR_FISH = _phrases(
     stock, broth, bouillon, consomme, demi glace, gravy, aspic, gelatin, gelatine,
     jello, jell o, marshmallow, gummy, lard, tallow, suet, schmaltz, dripping, collagen,
     worcestershire, worcester sauce, caesar, nam pla, dashi, furikake, xo sauce,
-    clamato, tom yum, thai curry paste, red curry paste, green curry paste,
-    rice krispy treat, lucky charm
+    clamato, tom yum, thai curry paste, red curry paste, green curry paste, rice krispy
+    treat, lucky charm
     """
 )
 _DISHES_USUALLY_WITH_MEAT_OR_FISH = _phrases(
     """
     kimchi, refried bean, baked bean, miso soup, french onion soup, split pea soup,
-    instant ramen, instant noodle, cup noodle, dumpling, potsticker, gyoza, wonton,
-    egg roll, taquito, tamale, pot pie, shepherd pie, cottage pie, bolognese, ragu,
-    sloppy joe, canned chili, leftover chili, jambalaya, gumbo
+    instant ramen, instant noodle, cup noodle, dumpling, potsticker, gyoza, wonton, egg
+    roll, taquito, tamale, pot pie, shepherd pie, cottage pie, bolognese, ragu, sloppy
+    joe, canned chili, leftover chili, jambalaya, gumbo, scotch egg
     """
 )
 _OFTEN_FILED_UNDER_MEAT = _phrases(
@@ -210,8 +228,8 @@ _MEAT_AND_FISH = _FoodGroup(
         tofu, tempeh, seitan, jackfruit, pea protein, coconut, carrot, kombu, seaweed
         """,
         """
-        burger, sausage, bacon, chorizo, nugget, meatball, meatloaf, jerky, steak,
-        hot dog, wing, rib, carnitas, barbacoa, mince, meat, gyro, shawarma, pepperoni,
+        burger, sausage, bacon, chorizo, nugget, meatball, meatloaf, jerky, steak, hot
+        dog, wing, rib, carnitas, barbacoa, mince, meat, gyro, shawarma, pepperoni,
         dumpling, potsticker, gyoza, wonton, egg roll, tamale, taquito, pot pie,
         bolognese, ragu, pate, stock, broth, bouillon, consomme, gravy, dashi, cutlet,
         filet, fillet
@@ -231,12 +249,12 @@ _MEAT_AND_FISH = _FoodGroup(
     | _pairs("no chicken, no beef, not chicken, not beef", "stock, broth, bouillon")
     | _phrases(
         """
-        corn stock, corn broth, tomato broth, bouillon vegetable,
-        bouillon seasoned vegetable, kidney bean, oyster mushroom, lobster mushroom,
-        chicken of the woods, hen of the woods, beef tomato, lamb lettuce, crab apple,
-        goose berry, coconut meat, celery rib, steak fry, steak sauce, wing sauce,
-        duck sauce, sloppy joe sauce, butter chicken sauce, boar head, meat tenderizer,
-        meat substitute, meat alternative, oyster cracker, swedish fish
+        corn stock, corn broth, tomato broth, bouillon vegetable, bouillon seasoned
+        vegetable, kidney bean, oyster mushroom, lobster mushroom, chicken of the woods,
+        hen of the woods, beef tomato, lamb lettuce, crab apple, goose berry, coconut
+        meat, celery rib, steak fry, steak sauce, wing sauce, duck sauce, sloppy joe
+        sauce, butter chicken sauce, boar head, meat tenderizer, meat substitute, meat
+        alternative, oyster cracker, swedish fish, vegetarian fed
         """
     )
     | _OFTEN_FILED_UNDER_MEAT,
@@ -244,8 +262,8 @@ _MEAT_AND_FISH = _FoodGroup(
     | _phrases(
         """
         vegetarian, meatless, meat free, fishless, fish free, gelatin free, mock, faux,
-        beyond, impossible, gardein, tofurky, quorn, boca, morningstar, lightlife,
-        field roast
+        beyond, impossible, gardein, tofurky, quorn, boca, morningstar, lightlife, field
+        roast
         """
     ),
     categories=frozenset({"meat & seafood"}),
@@ -253,10 +271,10 @@ _MEAT_AND_FISH = _FoodGroup(
 
 _MILK_FOODS = _phrases(
     """
-    dairy, milk, buttermilk, milkshake, latte, cream, creamer, half and half,
-    whipped topping, cool whip, butter, ghee, margarine, yogurt, yoghurt, kefir, skyr,
-    quark, labneh, lassi, raita, tzatziki, whey, casein, lactose, protein powder, creme,
-    crema, ice cream, gelato, sherbet, custard, pudding, lemon curd
+    dairy, milk, buttermilk, milkshake, latte, cream, sour cream, creamer, half and
+    half, whipped topping, cool whip, butter, ghee, margarine, yogurt, yoghurt, kefir,
+    skyr, quark, labneh, lassi, raita, tzatziki, whey, casein, lactose, protein powder,
+    creme, crema, ice cream, gelato, sherbet, custard, pudding, lemon curd
     """
 )
 _CHEESES = _phrases(
@@ -307,21 +325,21 @@ _DAIRY = _FoodGroup(
     | _pairs("pea, soy, plant, rice, hemp", "protein powder")
     | _phrases(
         """
-        oatmilk, soymilk, almondmilk, sunflower butter, sunflower seed butter,
-        pumpkin butter, pumpkin seed butter, seed butter, apple butter, cocoa butter,
-        cacao butter, shea butter, cookie butter, butter bean, butter lettuce,
-        butter nut squash, bread and butter pickle, cream of tartar, cream of coconut,
-        cream of wheat, cream of rice, cream corn, cream style corn, cream soda,
-        cream cracker, creamer potato, romano bean, swiss chard, water kefir,
-        cake flour, pastry flour, puff pastry, phyllo pastry, filo pastry
+        oatmilk, soymilk, almondmilk, sunflower butter, sunflower seed butter, pumpkin
+        butter, pumpkin seed butter, seed butter, apple butter, cocoa butter, cacao
+        butter, shea butter, cookie butter, butter bean, butter lettuce, butter nut
+        squash, bread and butter pickle, cream of tartar, cream of coconut, cream of
+        wheat, cream of rice, cream corn, cream style corn, cream soda, cream cracker,
+        creamer potato, romano bean, swiss chard, water kefir, cake flour, pastry flour,
+        puff pastry, phyllo pastry, filo pastry
         """
     )
     | _OFTEN_FILED_UNDER_DAIRY,
     labels=_ANIMAL_FREE
     | _phrases(
         """
-        dairy free, non dairy, nondairy, milk free, violife, daiya, miyokos,
-        earth balance
+        dairy free, non dairy, nondairy, milk free, violife, daiya, miyokos, earth
+        balance
         """
     ),
     categories=frozenset({"dairy & eggs"}),
@@ -344,8 +362,8 @@ _EGGS_AND_HONEY = _FoodGroup(
     | _phrases(
         """
         egg plant, egg replacer, just egg, flax egg, chia egg, honey dew, honey crisp,
-        honey nut squash, honey mango, coleslaw mix, cookie butter, cake flour,
-        pastry flour, puff pastry, phyllo pastry, filo pastry
+        honey nut squash, honey mango, coleslaw mix, cookie butter, cake flour, pastry
+        flour, puff pastry, phyllo pastry, filo pastry
         """
     ),
     labels=_ANIMAL_FREE | _phrases("egg free, eggless"),
@@ -376,10 +394,10 @@ _NOODLES_AND_FILLED_DOUGHS = _phrases(
 )
 _DISHES_USUALLY_WITH_FLOUR = _phrases(
     """
-    pizza, calzone, sandwich, burrito, quesadilla, nugget, fish stick, fish finger,
-    fish cake, crab cake, corn dog, meatball, meatloaf, imitation crab, surimi, gravy,
-    roux, bechamel, chowder, cream of mushroom, cream of chicken, cream of celery,
-    spaghettio, rice a roni
+    pizza, calzone, sandwich, burrito, quesadilla, nugget, fish stick, fish finger, fish
+    cake, crab cake, corn dog, meatball, meatloaf, imitation crab, surimi, gravy, roux,
+    bechamel, chowder, cream of mushroom, cream of chicken, cream of celery, spaghettio,
+    rice a roni
     """
 )
 _WHEAT_FOODS = (
@@ -394,9 +412,9 @@ _WHEAT_LOOKALIKES = (
     | _pairs(_PASTA, "water, cooking water")
     | _pairs("lettuce, collard, egg", "wrap")
     | _phrases("""
-        pie spice, pie filling, pie pumpkin, pancake syrup, spaghetti squash,
-        bread and butter pickle, sandwich pickle, rice bran, rice bran oil, wheat grass,
-        pork roll, fruit roll
+        pie spice, pie filling, pie pumpkin, pancake syrup, spaghetti squash, bread and
+        butter pickle, sandwich pickle, rice bran, rice bran oil, wheat grass, pork
+        roll, fruit roll
         """)
 )
 _GLUTEN_FREE_GRAINS = _phrases(
@@ -411,11 +429,10 @@ _GLUTEN_FREE_GRAINS = _phrases(
 _GLUTEN = _FoodGroup(
     foods=_WHEAT_FOODS
     | _phrases("""
-        gluten, seitan, malt, malted, soy sauce, shoyu, black bean sauce,
-        black bean garlic sauce, teriyaki, hoisin, ponzu, oyster sauce, gochujang,
-        ssamjang, beer, ale, lager, stout, pilsner, ipa, budweiser, bud light, coors,
-        miller lite, heineken, guinness, brewers yeast, marmite, vegemite, licorice,
-        twizzler
+        gluten, seitan, malt, malted, soy sauce, shoyu, black bean sauce, black bean
+        garlic sauce, teriyaki, hoisin, ponzu, oyster sauce, gochujang, ssamjang, beer,
+        ale, lager, stout, pilsner, ipa, budweiser, bud light, coors, miller lite,
+        heineken, guinness, brewers yeast, marmite, vegemite, licorice, twizzler
         """)
     | _pairs("veggie, vegetarian", "burger, sausage, nugget, bacon"),
     safe=_WHEAT_LOOKALIKES
@@ -432,9 +449,9 @@ _GLUTEN = _FoodGroup(
     | _phrases("""
         rice cake, rice roll, rice paper roll, rice paper wrap, cauliflower gnocchi,
         cauliflower pizza, cauliflower pizza crust, tortilla chip, 100 buckwheat soba,
-        100 buckwheat soba noodle, cream of rice cereal, cream of rice hot cereal,
-        rye whiskey, wheat free, tamari, tamari soy sauce, ginger beer, root beer,
-        ginger ale, waffle fry, sushi roll
+        100 buckwheat soba noodle, cream of rice cereal, cream of rice hot cereal, rye
+        whiskey, wheat free, tamari, tamari soy sauce, ginger beer, root beer, ginger
+        ale, waffle fry, sushi roll
         """)
     | _GLUTEN_FREE_GRAINS,
     labels=_phrases("gluten free, gf, grain free, flourless"),
@@ -445,8 +462,9 @@ _LOW_CARB_STAPLES = _phrases(
     almond, cashew, hazelnut, macadamia, nut, peanut, pecan, pistachio, walnut, coconut,
     seed, chia, flax, flaxseed, hemp, psyllium, konjac, shirataki, palm, cauliflower,
     cheese, jerky, meat stick, beef stick, pork rind, chicharron, pepperoni, salami,
-    egg, olive, pickle, seaweed, nori, edamame, tofu, cocoa, yeast, baking soda,
-    baking powder, stevia, erythritol, monk fruit, sweetener
+    egg, olive, pickle, seaweed, nori, edamame, tofu, cocoa, yeast, baking soda, baking
+    powder, butter, milk, tahini, guacamole, salsa, stevia, erythritol, monk fruit,
+    sweetener
     """
 )
 _LOW_CARB = _phrases("keto, low carb, zero carb")
@@ -457,10 +475,10 @@ _STARCHES = _FoodGroup(
         cornstarch, maize, popcorn, polenta, grits, hominy, masa, millet, sorghum, teff,
         amaranth, buckwheat, kasha, starch, tapioca, boba, arrowroot, potato, tater tot,
         hash brown, fry, waffle fry, yam, cassava, yuca, yucca, taro, plantain, parsnip,
-        chestnut, butternut, butternut squash, acorn squash, kabocha, delicata,
-        winter squash, pea, bean, pinto, lentil, chickpea, garbanzo, hummus, falafel,
-        dal, daal, dahl, chana, chip, taco shell, tostada, tamale, enchilada, nacho,
-        mixed vegetable, veggie burger
+        chestnut, butternut, butternut squash, acorn squash, kabocha, delicata, winter
+        squash, pea, bean, pinto, lentil, chickpea, garbanzo, hummus, falafel, dal,
+        daal, dahl, chana, chip, taco shell, tostada, tamale, enchilada, nacho, mixed
+        vegetable, veggie burger
         """),
     safe=_WHEAT_LOOKALIKES
     | _pairs(
@@ -488,24 +506,23 @@ _SWEETS = _phrases(
     candy, gummy, chocolate, hot cocoa, cocoa mix, peanut butter cup, caramel, fudge,
     toffee, butterscotch, nougat, nutella, hazelnut spread, marshmallow, frosting,
     icing, sprinkle, dulce de leche, ice cream, gelato, sherbet, sorbet, popsicle,
-    turkish delight, condensed coconut milk,
-    frozen yogurt, custard, pudding, jello, jell o, pie filling, trail mix, bar,
-    sweetened
+    turkish delight, condensed coconut milk, frozen yogurt, custard, pudding, jello,
+    jell o, pie filling, trail mix, bar, sweetened
     """
 )
 _SUGARY_DRINKS = _phrases(
     """
     milk, buttermilk, milkshake, eggnog, soda, cola, coke, pepsi, sprite, lemonade,
-    limeade, punch, gatorade, sports drink, energy drink, sweet tea, tonic water,
-    ginger ale, root beer, ginger beer, beer, lager, stout, ale, cider, mirin,
-    port wine, dessert wine, sangria, liqueur
+    limeade, punch, gatorade, sports drink, energy drink, sweet tea, tonic water, ginger
+    ale, root beer, ginger beer, beer, lager, stout, ale, cider, mirin, port wine,
+    dessert wine, sangria, liqueur
     """
 )
 _SUGARY_CONDIMENTS = _phrases(
     """
-    ketchup, catsup, bbq sauce, barbecue sauce, teriyaki, hoisin, sweet chili,
-    sweet and sour, duck sauce, plum sauce, cranberry sauce, chutney, relish, glaze,
-    sweet pickle, bread and butter pickle
+    ketchup, catsup, bbq sauce, barbecue sauce, teriyaki, hoisin, sweet chili, sweet and
+    sour, duck sauce, plum sauce, cranberry sauce, chutney, relish, glaze, sweet pickle,
+    bread and butter pickle
     """
 )
 _SUGARS = _FoodGroup(

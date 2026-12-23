@@ -78,8 +78,8 @@ NOT_ALLOWED = {
         Milk chocolate, Crème fraîche, Gruyère, Half & half, Ranch dressing, Naan,
         Pesto, Honey mustard, Sour cream, Croissants, Cottage cheese, Stock, Pancake
         mix, Hazelnut spread, Cheese ravioli, Coffee creamer, Buttermilk, Swiss cheese,
-        Peanut butter cookies, Lactose-free milk, Worcestershire sauce,
-        Peanut butter cups, Hot cocoa mix
+        Peanut butter cookies, Lactose-free milk, Worcestershire sauce, Peanut butter
+        cups, Hot cocoa mix
     """,
     "Gluten-free": """
         Bread, Spaghetti, Penne, All-purpose flour, Flour tortillas, Soy sauce, Barley,
@@ -141,12 +141,44 @@ def test_a_food_that_breaks_the_diet_is_not_allowed(diet: str, food: str) -> Non
         ("Keto", "Almond flour", "Grains & Bread", True),
         ("Keto", "Party mix", "Snacks", False),
         ("Keto", "Roasted almonds", "Snacks", True),
+        ("Keto", "Almond slices", "Snacks", True),
+        ("Keto", "Almonds with sea salt", "Snacks", True),
+        ("Keto", "Cheese puffs", "Snacks", False),
+        ("Keto", "Peanut brittle", "Snacks", False),
+        ("Keto", "Cocoa Puffs", "Grains & Bread", False),
+        ("Gluten-free", "Cocoa Puffs", "Grains & Bread", False),
+        ("Gluten-free", "Almond biscotti", "Grains & Bread", False),
+        ("Gluten-free", "Potato loaf", "Grains & Bread", False),
+        ("Gluten-free", "Wild rice blend", "Grains & Bread", True),
+        ("Gluten-free", "Gluten-free loaf", "Grains & Bread", True),
+        ("Vegetarian", "Tofu, extra firm", "Meat & Seafood", True),
+        ("Vegetarian", "Mushroom swiss patties", "Meat & Seafood", False),
+        ("Vegetarian", "Scotch eggs", "Meat & Seafood", False),
+        ("Vegetarian", "Vegetarian-fed poussin", "Meat & Seafood", False),
     ],
 )
 def test_the_category_decides_when_the_name_does_not(
     diet: str, food: str, category: str | None, allowed: bool
 ) -> None:
     assert _diet(diet).allows(food, category) is allowed
+
+
+@pytest.mark.parametrize(
+    ("diet", "food", "allowed"),
+    [
+        ("Vegetarian", "Chicken egg rolls", False),
+        ("Vegetarian", "Chicken eggs", True),
+        ("Vegan", "Sour cream corn dip", False),
+        ("Vegan", "Cream corn", True),
+        ("Vegetarian", "Vegetarian-fed chicken breast", False),
+        ("Vegetarian", "Ground turkey (vegetarian fed)", False),
+        ("Vegetarian", "Vegetarian-fed eggs", True),
+    ],
+)
+def test_a_safe_phrase_clears_only_the_words_it_covers(
+    diet: str, food: str, allowed: bool
+) -> None:
+    assert _diet(diet).allows(food) is allowed
 
 
 @pytest.mark.parametrize("answer", ["vegan", " Vegan ", "VEGAN"])
