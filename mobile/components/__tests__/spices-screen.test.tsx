@@ -79,8 +79,8 @@ function renderScreen() {
   );
 }
 
-async function openScreen(list: KitchenBasicsList = LIST) {
-  mockServer.current = fakeKitchenBasics(list);
+async function openScreen(list: KitchenBasicsList = LIST, limits?: { maxOnHand: number }) {
+  mockServer.current = fakeKitchenBasics(list, limits);
   renderScreen();
   await settle();
 }
@@ -207,6 +207,55 @@ describe("the pictures", () => {
     scrollTo(-1);
     await settle();
     expect(mockFetchImage).toHaveBeenCalledWith("oregano");
+  });
+
+  it("asks only for what is on screen after ticking while the row is away", async () => {
+    await openScreen([
+      { id: "herbs", name: "Dried herbs", basics: ["Dill", "Mint", "Sage"].map((name) => ({ id: name, name, onHand: false })) },
+      { id: "other", name: "Other", basics: [{ id: "Salt", name: "Salt", onHand: true }] },
+    ]);
+    const scroll = screen.UNSAFE_getAllByType(ScrollView)[0];
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y } } });
+
+    scrollTo(500);
+    for (const name of ["Dill", "Mint", "Sage"]) {
+      fireEvent.press(row(name));
+      showOnScreen(name);
+      await settle();
+    }
+    scrollTo(-1);
+    await settle();
+
+    expect(mockFetchImage.mock.calls).toEqual([["Sage"]]);
+  });
+
+  it("never asks for an item whose tick is refused", async () => {
+    await openScreen(LIST, { maxOnHand: 2 });
+    const release = mockServer.current.hold();
+
+    fireEvent.press(row("Thyme"));
+    showOnScreen("thyme");
+    await settle();
+    release();
+    await settle();
+
+    expect(isTicked("Thyme")).toBe(false);
+    expect(mockFetchImage).not.toHaveBeenCalled();
+  });
+
+  it("asks for a ticked item once the tick is saved", async () => {
+    await openScreen();
+    const release = mockServer.current.hold();
+
+    fireEvent.press(row("Thyme"));
+    showOnScreen("thyme");
+    await settle();
+    expect(mockFetchImage).not.toHaveBeenCalled();
+
+    release();
+    await settle();
+    expect(mockFetchImage.mock.calls).toEqual([["thyme"]]);
   });
 
   it("waits for a new item to be saved before asking", async () => {

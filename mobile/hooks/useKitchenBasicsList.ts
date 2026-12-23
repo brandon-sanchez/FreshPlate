@@ -96,15 +96,18 @@ export function useKitchenBasicsList() {
 }
 
 /**
- * Returns the saved name of each item by its id, or `undefined` while the list
- * loads. An item missing here, or listed under another name, has an edit the
- * server doesn't know about yet.
+ * Returns the saved name of each item that is saved as on hand, by its id, or
+ * `undefined` while the list loads. An unsaved tick, item or name isn't in it.
  *
  * Reads the same query as {@link useKitchenBasicsList}.
  */
-export function useSavedBasicNames(): Record<string, string> | undefined {
+export function useSavedOnHandNames(): Record<string, string> | undefined {
   return useCachedList((cached) =>
-    Object.fromEntries(allBasics(cached.stored.list).map((b) => [b.id, b.name])),
+    Object.fromEntries(
+      allBasics(cached.stored.list)
+        .filter((b) => b.onHand)
+        .map((b) => [b.id, b.name]),
+    ),
   ).data;
 }
 
