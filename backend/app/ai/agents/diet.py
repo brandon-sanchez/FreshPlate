@@ -35,6 +35,7 @@ _SPELLINGS = {
     "gelatine": "gelatin",
     "halve": "half",
     "lasagne": "lasagna",
+    "leave": "leaf",
     "linguini": "linguine",
     "loave": "loaf",
     "matzah": "matzo",
@@ -110,6 +111,24 @@ def _head_end(words: Sequence[str]) -> int:
     return end
 
 
+class _Descriptions(NamedTuple):
+    """Foods that only describe a name with one of these endings.
+
+    "Pizza" in "pizza blend cheese" says what the cheese is for.
+    """
+
+    foods: frozenset[str]
+    endings: frozenset[str]
+
+    def cover(self, phrase: str, rest: Sequence[str]) -> bool:
+        """Return whether ``phrase`` describes ``rest``, the words after it."""
+        return (
+            phrase in self.foods
+            and "and" not in rest
+            and any(_key(rest[start:]) in self.endings for start in range(len(rest)))
+        )
+
+
 class _FoodGroup(NamedTuple):
     """Foods a diet leaves out together.
 
@@ -118,6 +137,7 @@ class _FoodGroup(NamedTuple):
         safe: Names that don't, though they hold a word from ``foods`` or are
             often filed under one of ``categories``.
         labels: Words that clear the whole name, such as "gluten free".
+        descriptions: Names from ``foods`` that don't count before some endings.
         categories: Food categories whose foods belong to the group unless the
             name ends in one from ``safe``.
             Mirrors the food_categories seed in
@@ -127,6 +147,7 @@ class _FoodGroup(NamedTuple):
     foods: frozenset[str]
     safe: frozenset[str]
     labels: frozenset[str]
+    descriptions: tuple[_Descriptions, ...] = ()
     categories: frozenset[str] = frozenset()
 
     def includes(self, words: Sequence[str], category: str) -> bool:
@@ -148,11 +169,17 @@ class _FoodGroup(NamedTuple):
         }
         if any(phrase in self.labels for phrase in found.values()):
             return False
-        if any(phrase not in self.safe for phrase in found.values()):
+        head_end = _head_end(words)
+        if any(
+            phrase not in self.safe
+            and not any(
+                description.cover(phrase, words[end:head_end])
+                for description in self.descriptions
+            )
+            for (_, end), phrase in found.items()
+        ):
             return True
-        return category in self.categories and _head_end(words) not in {
-            end for _, end in found
-        }
+        return category in self.categories and head_end not in {end for _, end in found}
 
 
 class Diet(NamedTuple):
@@ -187,7 +214,22 @@ _BAKED_SWEETS = _phrases(
     """
 )
 _BAKED_SWEET_LOOKALIKES = _phrases(
-    "pie spice, pie filling, pie pumpkin, rice cake, pancake syrup, waffle fry"
+    """
+    rice cake, waffle fry, cookie butter, puff pastry, phyllo pastry, filo pastry
+    """
+)
+_FOR_BAKED_SWEETS = _Descriptions(
+    _BAKED_SWEETS,
+    _phrases("flour, spice, filling, frosting, icing, syrup, pumpkin, seasoning"),
+)
+_CHEESES = _phrases(
+    """
+    cheese, cheese curd, chevre, cheddar, mozzarella, parmesan, parmigiano, pecorino,
+    romano, feta, brie, camembert, gouda, gruyere, swiss, provolone, monterey jack,
+    pepper jack, colby, havarti, asiago, ricotta, mascarpone, cotija, queso, manchego,
+    halloumi, burrata, boursin, velveeta, fontina, muenster, emmental, gorgonzola,
+    roquefort, stilton, edam, neufchatel, paneer
+    """
 )
 _ANIMAL_FREE = _phrases("vegan, plant based, animal free")
 
@@ -254,26 +296,14 @@ _MEAT_AND_FISH = _FoodGroup(
         filet, fillet
         """,
     )
-    | _pairs(
-        """
-        chicken, turkey, poultry, beef, steak, pork, rib, lamb, meat, burger, hamburger,
-        sausage, fish, seafood, salmon, shrimp, crab
-        """,
-        "seasoning, rub, spice, marinade",
-    )
-    | _pairs("burger, hamburger, hot dog", "bun, roll, relish, pickle, sauce")
-    | _pairs("chicken, hen, duck, goose, quail, turkey", "egg")
-    | _pairs("goat", "cheese, milk, butter, yogurt, gouda")
-    | _pairs("dumpling, gyoza, wonton, egg roll, potsticker", "wrapper, skin")
     | _pairs("no chicken, no beef, not chicken, not beef", "stock, broth, bouillon")
     | _phrases(
         """
         corn stock, corn broth, tomato broth, bouillon vegetable, bouillon seasoned
-        vegetable, kidney bean, oyster mushroom, lobster mushroom, chicken of the woods,
-        hen of the woods, beef tomato, lamb lettuce, crab apple, goose berry, coconut
-        meat, celery rib, steak fry, steak sauce, wing sauce, duck sauce, sloppy joe
-        sauce, butter chicken sauce, boar head, meat tenderizer, meat substitute, meat
-        alternative, oyster cracker, swedish fish, vegetarian fed
+        vegetable, kidney bean, chicken of the woods, hen of the woods, beef tomato,
+        lamb lettuce, crab apple, goose berry, coconut meat, celery rib, steak fry, boar
+        head, meat tenderizer, meat substitute, meat alternative, oyster cracker,
+        swedish fish, vegetarian fed
         """
     )
     | _OFTEN_FILED_UNDER_MEAT,
@@ -284,6 +314,32 @@ _MEAT_AND_FISH = _FoodGroup(
         beyond, impossible, gardein, tofurky, quorn, boca, morningstar, lightlife, field
         roast
         """
+    ),
+    descriptions=(
+        _Descriptions(_MEAT | _FISH, _phrases("seasoning, rub, spice, marinade")),
+        _Descriptions(
+            _phrases("burger, hamburger, hot dog"),
+            _phrases("bun, roll, relish, pickle, chip, cheese"),
+        ),
+        _Descriptions(
+            _phrases(
+                """
+                burger, hamburger, hot dog, chicken, wing, rib, steak, duck, sloppy joe,
+                ragu
+                """
+            ),
+            _phrases("sauce"),
+        ),
+        _Descriptions(
+            _phrases("chicken, hen, duck, goose, quail, turkey"),
+            _phrases("egg, egg white, egg yolk"),
+        ),
+        _Descriptions(_phrases("goat"), _CHEESES | _phrases("milk, butter, yogurt")),
+        _Descriptions(
+            _phrases("dumpling, gyoza, wonton, egg roll, potsticker"),
+            _phrases("wrapper, skin"),
+        ),
+        _Descriptions(_phrases("oyster, lobster"), _phrases("mushroom")),
     ),
     categories=frozenset({"meat & seafood"}),
 )
@@ -296,15 +352,6 @@ _MILK_FOODS = _phrases(
     crema, ice cream, gelato, sherbet, custard, pudding, lemon curd
     """
 )
-_CHEESES = _phrases(
-    """
-    cheese, cheese curd, chevre, cheddar, mozzarella, parmesan, parmigiano, pecorino,
-    romano, feta, brie, camembert, gouda, gruyere, swiss, provolone, monterey jack,
-    pepper jack, colby, havarti, asiago, ricotta, mascarpone, cotija, queso, manchego,
-    halloumi, burrata, boursin, velveeta, fontina, muenster, emmental, gorgonzola,
-    roquefort, stilton, edam, neufchatel, paneer
-    """
-)
 _USUALLY_MADE_WITH_DAIRY = _BAKED_SWEETS | _phrases(
     """
     chocolate, hot cocoa, cocoa mix, peanut butter cup, caramel, toffee, fudge,
@@ -313,6 +360,10 @@ _USUALLY_MADE_WITH_DAIRY = _BAKED_SWEETS | _phrases(
     tortellini, quesadilla, mashed potato, scalloped potato
     """
 )
+_PLANTS = """
+    almond, cashew, coconut, flax, hazelnut, hemp, macadamia, nut, oat, pea, peanut,
+    pecan, pistachio, plant, rice, sesame, soy, walnut
+"""
 _OFTEN_FILED_UNDER_DAIRY = _phrases(
     """
     egg replacer, just egg, flax egg, tofu, tempeh, hummus, juice, sorbet, guacamole,
@@ -323,10 +374,7 @@ _DAIRY = _FoodGroup(
     foods=_MILK_FOODS | _CHEESES | _USUALLY_MADE_WITH_DAIRY,
     safe=_BAKED_SWEET_LOOKALIKES
     | _pairs(
-        """
-        almond, cashew, coconut, flax, hazelnut, hemp, macadamia, nut, oat, pea, peanut,
-        pecan, pistachio, plant, rice, sesame, soy, walnut
-        """,
+        _PLANTS,
         """
         milk, milk yogurt, milk kefir, milk creamer, milk cheese, milk ice cream, butter
         """,
@@ -338,8 +386,6 @@ _DAIRY = _FoodGroup(
         creamer, kefir, mozzarella, parmesan, cheddar, ricotta, feta
         """,
     )
-    | _pairs("pizza", "dough, crust, base, sauce, seasoning")
-    | _pairs("lasagna", "noodle, sheet")
     | _pairs("dark, unsweetened, baking, bittersweet", "chocolate")
     | _pairs("pea, soy, plant, rice, hemp", "protein powder")
     | _phrases(
@@ -348,9 +394,8 @@ _DAIRY = _FoodGroup(
         seed butter, apple butter, cocoa butter, cacao butter, shea butter, cookie
         butter, butter bean, butter lettuce, butter nut squash, bread and butter pickle,
         cream of tartar, cream of coconut, cream of wheat, cream of rice, cream corn,
-        cream style corn, cream soda, cream cracker, creamer potato, romano bean, swiss
-        chard, water kefir, cake flour, pastry flour, puff pastry, phyllo pastry, filo
-        pastry
+        cream style corn, cream soda, cream cracker, creamer potato, swiss chard, water
+        kefir
         """
     )
     | _OFTEN_FILED_UNDER_DAIRY,
@@ -360,6 +405,15 @@ _DAIRY = _FoodGroup(
         dairy free, non dairy, nondairy, milk free, violife, daiya, miyokos, earth
         balance
         """
+    ),
+    descriptions=(
+        _FOR_BAKED_SWEETS,
+        _Descriptions(
+            _phrases("pizza, lasagna"),
+            _phrases("dough, crust, base, sauce, seasoning, noodle, sheet"),
+        ),
+        _Descriptions(_phrases("chocolate"), _pairs(_PLANTS, "milk")),
+        _Descriptions(_phrases("romano"), _phrases("bean, pepper, tomato")),
     ),
     categories=frozenset({"dairy & eggs"}),
 )
@@ -381,11 +435,11 @@ _EGGS_AND_HONEY = _FoodGroup(
     | _phrases(
         """
         egg plant, egg replacer, just egg, flax egg, chia egg, honey dew, honey crisp,
-        honey nut squash, honey mango, coleslaw mix, cookie butter, cake flour, pastry
-        flour, puff pastry, phyllo pastry, filo pastry
+        honey nut squash, honey mango, coleslaw mix
         """
     ),
     labels=_ANIMAL_FREE | _phrases("egg free, eggless"),
+    descriptions=(_FOR_BAKED_SWEETS,),
 )
 
 _GRAINS_AND_FLOURS = _phrases(
@@ -425,15 +479,20 @@ _WHEAT_FOODS = (
     | _NOODLES_AND_FILLED_DOUGHS
     | _DISHES_USUALLY_WITH_FLOUR
 )
-_WHEAT_LOOKALIKES = (
-    _pairs("pasta, spaghetti, pizza, lasagna, bagel", "sauce, seasoning")
-    | _pairs(_PASTA, "water, cooking water")
-    | _pairs("lettuce, collard, egg", "wrap")
-    | _phrases("""
-        pie spice, pie filling, pie pumpkin, pancake syrup, spaghetti squash, bread and
-        butter pickle, sandwich pickle, rice bran, rice bran oil, wheat grass, pork
-        roll, fruit roll
-        """)
+_WHEAT_LOOKALIKES = _pairs("lettuce, collard, egg", "wrap") | _phrases(
+    """
+    spaghetti squash, bread and butter pickle, rice bran, wheat grass, pork roll, fruit
+    roll
+    """
+)
+_FOR_WHEAT_FOODS = (
+    _FOR_BAKED_SWEETS,
+    _Descriptions(_phrases(_PASTA), _phrases("water, sauce, seasoning")),
+    _Descriptions(
+        _phrases("pizza, sandwich, burrito, bagel, danish"),
+        _CHEESES | _phrases("sauce, seasoning, spread, pickle"),
+    ),
+    _Descriptions(_phrases("sandwich, danish"), _phrases("ham, turkey, bacon")),
 )
 _GLUTEN_FREE_GRAINS = _phrases(
     """
@@ -473,6 +532,7 @@ _GLUTEN = _FoodGroup(
         """)
     | _GLUTEN_FREE_GRAINS,
     labels=_phrases("gluten free, gf, grain free, flourless"),
+    descriptions=_FOR_WHEAT_FOODS,
     categories=frozenset({"grains & bread"}),
 )
 _LOW_CARB_STAPLES = _phrases(
@@ -510,12 +570,15 @@ _STARCHES = _FoodGroup(
     | _pairs("bean", "sprout, curd, sauce")
     | _pairs("snow, snap, sugar snap", "pea")
     | _pairs("pea", "shoot, sprout, protein, milk")
-    | _pairs("rice", "vinegar, wine, wine vinegar")
     | _pairs("kale, cheese, coconut, pickle, chocolate, bread and butter", "chip")
-    | _pairs("fry", "seasoning, sauce")
     | _phrases("corn oil, jasmine tea, stir fry, water chestnut, cream of tartar")
     | _LOW_CARB_STAPLES,
     labels=_LOW_CARB,
+    descriptions=(
+        *_FOR_WHEAT_FOODS,
+        _Descriptions(_phrases("rice"), _phrases("vinegar, wine")),
+        _Descriptions(_phrases("fry"), _phrases("sauce, seasoning")),
+    ),
     categories=frozenset({"grains & bread", "snacks"}),
 )
 _SWEETS = _phrases(
@@ -539,24 +602,27 @@ _SUGARY_DRINKS = _phrases(
 _SUGARY_CONDIMENTS = _phrases(
     """
     ketchup, catsup, bbq sauce, barbecue sauce, teriyaki, hoisin, sweet chili, sweet and
-    sour, duck sauce, plum sauce, cranberry sauce, chutney, relish, glaze, sweet pickle,
-    bread and butter pickle
+    sour, duck sauce, plum sauce, cranberry sauce, chutney, relish, glaze, glazed, sweet
+    pickle, bread and butter pickle
     """
 )
 _SUGARS = _FoodGroup(
     foods=_SWEETS
     | _SUGARY_DRINKS
     | _SUGARY_CONDIMENTS
-    | _pairs("vanilla, strawberry, blueberry, peach, fruit, flavored", "yogurt"),
+    | _pairs(
+        "vanilla, strawberry, blueberry, peach, fruit, flavored",
+        """
+        yogurt, greek yogurt, low fat yogurt, nonfat greek yogurt, whole milk yogurt,
+        whole milk greek yogurt
+        """,
+    ),
     safe=_pairs(
         """
         almond, cashew, coconut, flax, hazelnut, hemp, macadamia, nut, pea, pistachio,
         soy, walnut
         """,
         "milk",
-    )
-    | _pairs(
-        "milk", "cheese, mozzarella, ricotta, cottage cheese, yogurt, greek yogurt"
     )
     | _pairs("baking, club", "soda")
     | _phrases(
@@ -567,28 +633,39 @@ _SUGARS = _FoodGroup(
     ),
     labels=_LOW_CARB
     | _phrases("sugar free, no sugar, zero sugar, sugarless, unsweetened, diet, zero"),
+    descriptions=(
+        _Descriptions(
+            _phrases("milk, buttermilk"), _CHEESES | _phrases("yogurt, kefir, ranch")
+        ),
+        _Descriptions(_phrases("sugar, honey"), _phrases("bacon, ham, turkey")),
+    ),
 )
 
+_SWEET_FRUITS = _phrases(
+    """
+    fruit, juice, oj, nectar, smoothie, apple, applesauce, banana, grape, raisin, mango,
+    pineapple, orange, mandarin, tangerine, clementine, satsuma, pear, peach, nectarine,
+    plum, prune, apricot, cherry, kiwi, date, fig, pomegranate, papaya, guava, lychee,
+    persimmon, melon, watermelon, cantaloupe, honeydew, dried cranberry, craisin, dried
+    blueberry, dried strawberry
+    """
+)
 _SWEET_FRUIT = _FoodGroup(
-    foods=_phrases(
-        """
-        fruit, juice, oj, nectar, smoothie, apple, applesauce, banana, grape, raisin,
-        mango, pineapple, orange, mandarin, tangerine, clementine, satsuma, pear, peach,
-        nectarine, plum, prune, apricot, cherry, kiwi, date, fig, pomegranate, papaya,
-        guava, lychee, persimmon, melon, watermelon, cantaloupe, honeydew, dried
-        cranberry, craisin, dried blueberry, dried strawberry
-        """
-    ),
-    safe=_pairs("cherry, grape, plum, pear", "tomato")
-    | _pairs("lemon, lime, tomato, pickle, clam, in", "juice")
-    | _pairs("orange", "pepper, bell pepper, zest, peel, extract, roughy")
-    | _phrases(
-        """
-        apple cider vinegar, banana pepper, cherry pepper, grape leaf, grape leaves,
-        grape seed oil, monk fruit
-        """
-    ),
+    foods=_SWEET_FRUITS,
+    safe=_pairs("lemon, lime, tomato, pickle, clam, in", "juice")
+    | _phrases("monk fruit"),
     labels=_LOW_CARB,
+    descriptions=(
+        _Descriptions(
+            _SWEET_FRUITS,
+            _phrases(
+                """
+                tomato, pepper, radish, cauliflower, mint, sage, leaf, bacon, sausage,
+                vinegar, oil, zest, peel, extract, seasoning, roughy
+                """
+            ),
+        ),
+    ),
 )
 
 _DIETS: Mapping[str, Diet] = {

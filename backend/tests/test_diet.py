@@ -213,6 +213,71 @@ def test_every_spelling_of_a_food_gets_the_same_answer(
     assert {_diet(diet).allows(food) for food in foods.split(",")} == {allowed}
 
 
+@pytest.mark.parametrize(
+    ("diet", "foods", "allowed"),
+    [
+        (
+            "Gluten-free",
+            """
+            Pizza cheese, Pizza blend shredded cheese, Sandwich ham, Sandwich cheese
+            slices, Danish blue cheese, Danish bacon, Sandwich sliced pickles, Burrito
+            seasoning, Cake frosting, Cookie icing, Pasta cooking water
+            """,
+            True,
+        ),
+        (
+            "Gluten-free",
+            """
+            Cheese pizza, Ham sandwich, Sandwich ham and cheese, Cheese danish,
+            Spaghetti with meat sauce, Macaroni cheese, Pizza with cheese, Cake flour
+            """,
+            False,
+        ),
+        (
+            "Vegetarian",
+            """
+            Seafood boil seasoning, Chicken wing sauce, Hamburger dill chips, Hamburger
+            dill pickles, Goat feta, King oyster mushrooms, Chicken egg whites, Burger
+            cheese slices
+            """,
+            True,
+        ),
+        (
+            "Vegetarian",
+            """
+            Chicken egg drop soup, Chicken egg noodle soup, Chicken and mushrooms, Goat,
+            Goat curry, Fish sauce, Oyster sauce, Clam sauce, Chicken with rib seasoning
+            """,
+            False,
+        ),
+        ("Vegan", "Chocolate soy milk, Chocolate almond milk, Romano peppers", True),
+        ("Vegan", "Chocolate milk, Milk chocolate almonds, Pecorino Romano", False),
+        (
+            "Keto",
+            """
+            Whole milk plain Greek yogurt, Raw milk cheddar, Goat's milk brie, Pizza
+            cheese, Sandwich ham, Sugar cured ham, Orange mini peppers, Watermelon
+            radishes, Apple-smoked bacon, Chicken apple sausage, Pineapple sage
+            """,
+            True,
+        ),
+        (
+            "Keto",
+            """
+            Whole milk, Milk and cheese, Orange chicken, Apple slices, Bacon and apples,
+            Honey glazed ham, Vanilla whole milk Greek yogurt
+            """,
+            False,
+        ),
+    ],
+)
+def test_a_word_that_describes_another_food_does_not_decide(
+    diet: str, foods: str, allowed: bool
+) -> None:
+    answers = {food.strip(): _diet(diet).allows(food) for food in foods.split(",")}
+    assert answers == dict.fromkeys(answers, allowed)
+
+
 @pytest.mark.parametrize("answer", ["vegan", " Vegan ", "VEGAN"])
 def test_the_diet_answer_ignores_case_and_spacing(answer: str) -> None:
     assert _diet(answer).name == "Vegan"
