@@ -115,9 +115,9 @@ def patch_jwks(
         monkeypatch.setattr(auth_module, "_fetch_jwks", fake_fetch)
         return fetch_count
 
-    auth_module._reset_jwks_cache_for_tests()
+    auth_module.clear_jwks_cache()
     yield install
-    auth_module._reset_jwks_cache_for_tests()
+    auth_module.clear_jwks_cache()
 
 
 @pytest.fixture

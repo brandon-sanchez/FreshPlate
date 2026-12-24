@@ -10,19 +10,19 @@ import { useActiveCook } from "@/hooks/useActiveCook";
 import { useSavedRecipes } from "@/hooks/useSavedRecipes";
 import type { RecipeSuggestion } from "@/types/recipes";
 
-/**
- * The active cook's recipe, reachable from the "Cooking" banner after any
- * restart, its done-cooking checklist, and the success screen after the cook
- * is confirmed. The `stage=checklist` param opens the checklist first. The
- * success screen offers to save the recipe, then goes to Inventory, where the
- * deducted stock shows. The screen closes if the cook ends any other way.
- */
 type Stage =
   | { kind: "recipe" }
   | { kind: "checklist" }
   // Holds the recipe because confirming clears the active cook.
   | { kind: "done"; recipe: RecipeSuggestion };
 
+/**
+ * Shows the active cook's recipe, reachable from the "Cooking" banner after
+ * any restart, its done-cooking checklist, and the success screen after the
+ * cook is confirmed. The `stage=checklist` param opens the checklist first.
+ * The success screen offers to save the recipe, then goes to Inventory, where
+ * the deducted stock shows. The screen closes if the cook ends any other way.
+ */
 export default function CookScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ stage?: string }>();

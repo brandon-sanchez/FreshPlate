@@ -162,6 +162,7 @@ async def run_spot_checks(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Return the command-line parser for the corpus load."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--work-dir",
@@ -239,6 +240,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 async def run(args: argparse.Namespace) -> None:
+    """Select the corpus, then embed, upsert and spot-check it.
+
+    Downloads the dataset when it is absent. Unless ``--dry-run`` is set,
+    calls Gemini and Supabase and writes the checkpoint after each batch.
+
+    Raises:
+        FileNotFoundError: When the source is absent and download is not allowed.
+        SystemExit: When a required ``backend/.env`` value is missing.
+    """
     work_dir: Path = args.work_dir
     source_path = args.source or work_dir / DATASET_RECIPE_FILE
     if not source_path.is_file():
@@ -316,6 +326,7 @@ def _require_runtime_settings() -> None:
 
 
 def main() -> None:
+    """Parse the command line and run the corpus load."""
     args = build_parser().parse_args()
     asyncio.run(run(args))
 

@@ -4,6 +4,11 @@ import type { StorageLocation } from "@/types/inventory";
 
 export type { StorageLocation };
 
+/**
+ * A `food_categories` row: a food category and its shelf life in days for
+ * each storage location. A `null` shelf life means that storage isn't
+ * recommended.
+ */
 export type FoodCategory = {
   id: string;
   name: string;
@@ -14,6 +19,7 @@ export type FoodCategory = {
   pantry_days: number | null;
 };
 
+/** Returns every Supabase `food_categories` row under the query key `['food_categories']`. */
 export function useFoodCategories() {
   return useQuery({
     queryKey: ["food_categories"],
@@ -32,7 +38,7 @@ export function useFoodCategories() {
 }
 
 /**
- * Look up the USDA-default shelf life for a (category, storage) pair. Returns null
+ * Looks up the USDA-default shelf life for a (category, storage) pair. Returns null
  * when the combination isn't recommended (e.g., raw meat in pantry).
  */
 export function shelfLifeFor(
