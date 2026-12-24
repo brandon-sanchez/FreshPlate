@@ -99,14 +99,15 @@ export function createCookSessionStore({
       timeouts.set(index, setTimeout(() => end(index), remainingMs));
     }
 
-    // iOS suspends JavaScript timers in the background, so a timer that ran
-    // out there ends as soon as the app is back in front.
-    AppState.addEventListener("change", (appState) => {
-      if (appState !== "active") return;
+    function endOverdueTimers() {
       for (const [index, timer] of Object.entries(get().timers)) {
         if (timer.state === "running" && timer.endsAt <= Date.now())
           end(Number(index));
       }
+    }
+
+    AppState.addEventListener("change", (appState) => {
+      if (appState === "active") endOverdueTimers();
     });
 
     activeCookStore.subscribe((state) => {
