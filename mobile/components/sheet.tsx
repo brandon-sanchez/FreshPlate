@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -8,6 +9,8 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BlockButton from "@/components/block-button";
@@ -179,6 +182,54 @@ export function SheetFooter({ label, disabled, onPress }: SheetFooterProps) {
   );
 }
 
+type SheetButtonProps = {
+  /** The button's text. */
+  label: string;
+  /** Drawn before the label at 18 pt, in the label's color. */
+  icon?: LucideIcon;
+  /** `crit` is for removing something. */
+  tone?: "accent" | "crit";
+  /** Fills the button with the card color. */
+  filled?: boolean;
+  /** Dims the button and ignores taps. */
+  disabled?: boolean;
+  /** Called when the button is tapped. */
+  onPress: () => void;
+  /** Layout overrides, such as sharing a row. */
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Renders a button for an action inside a {@link Sheet} other than finishing it. */
+export function SheetButton({
+  label,
+  icon: Icon,
+  tone = "accent",
+  filled = false,
+  disabled = false,
+  onPress,
+  style,
+}: SheetButtonProps) {
+  const { colors, fonts } = useTheme();
+  const color = colors[tone];
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.button,
+        filled && { backgroundColor: colors.surface },
+        { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 },
+        style,
+      ]}
+    >
+      {Icon ? <Icon size={18} color={color} /> : null}
+      <Text style={[styles.buttonText, { color, fontFamily: fonts.bodyStrong }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function useFooterBottomPadding(): number {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardHeight() > 0;
@@ -243,6 +294,18 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     fontSize: fontSize.body,
   },
+  button: {
+    minHeight: 48,
+    marginHorizontal: 16,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+  },
+  buttonText: { flexShrink: 1, fontSize: fontSize.body, textAlign: "center" },
   footer: { paddingTop: FOOTER_TOP_PADDING, paddingHorizontal: 16 },
   note: {
     paddingTop: 14,

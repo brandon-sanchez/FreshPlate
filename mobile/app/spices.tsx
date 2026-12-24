@@ -3,8 +3,11 @@ import { Stack } from "expo-router";
 import { CirclePlus, Leaf } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BackHandler,
   Pressable,
   ScrollView,
+  StyleSheet,
+  Text,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -15,6 +18,7 @@ import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import SpiceAddSheet from "@/components/spice-add-sheet";
 import SpiceGroupCard from "@/components/spice-group-card";
+import SpiceGroupsEditor from "@/components/spice-groups-editor";
 import SpiceListSkeleton from "@/components/spice-list-skeleton";
 import SpiceNewGroupSheet from "@/components/spice-new-group-sheet";
 import SpicePictures from "@/components/spice-pictures";
@@ -22,10 +26,12 @@ import { useFoodStock } from "@/hooks/useFoodStock";
 import { useKitchenBasicsEditor, useKitchenBasicsList } from "@/hooks/useKitchenBasicsList";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
+import { useValueAfterCommit } from "@/hooks/useValueAfterCommit";
 import { foodNameKey } from "@/lib/foodName";
 import { addGroup, cleanName, type KitchenBasic, type KitchenBasicsList } from "@/lib/kitchen-basics";
 import { orderForPictures } from "@/lib/kitchen-basics-search";
 import Toast from "@/lib/toast";
+import { fontSize, radius } from "@/constants/theme";
 
 const FIRST_OPEN_GROUP = "Dried herbs";
 const LANDED_ROW_TOP = 200;
@@ -36,10 +42,11 @@ type Landed = { basicId: string; scroll: boolean };
 /**
  * The household's spices and staples: pictures of what is ticked, then groups
  * that fold, to tick items and add new ones. Items ticked in this visit lead
- * the pictures.
+ * the pictures. "Edit groups" swaps the list for {@link SpiceGroupsEditor}
+ * until Done.
  */
 export default function SpicesScreen() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const query = useKitchenBasicsList();
@@ -52,6 +59,8 @@ export default function SpicesScreen() {
   const [recentIds, setRecentIds] = useState<readonly string[]>([]);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [sheet, setSheet] = useState<"add" | "new-group" | null>(null);
+  const [editing, setEditing] = useState(false);
+  const remountingHeaderButton = useValueAfterCommit(editing) !== editing;
   const [picturesOnScreen, setPicturesOnScreen] = useState(true);
   const picturesHeight = useRef(0);
 
@@ -112,7 +121,21 @@ export default function SpicesScreen() {
     const id = randomUUID();
     editor.change((now) => addGroup(now, { id, name }), `Added ${cleanName(name)}`);
     openGroup(id);
+    return id;
   };
+  const showEditing = (next: boolean) => {
+    setEditing(next);
+    setPicturesOnScreen(true);
+  };
+
+  useEffect(() => {
+    if (!editing) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setEditing(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [editing]);
 
   useEffect(() => {
     if (!landed) return;
@@ -137,11 +160,30 @@ export default function SpicesScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen
         options={{
-          title: "Spices and staples",
+          title: editing ? "Edit groups" : "Spices and staples",
+          headerBackVisible: !editing,
+          gestureEnabled: !editing,
           headerBackTitle: "Profile",
           headerBackButtonDisplayMode: "minimal",
           headerRight: () =>
-            list ? (
+            remountingHeaderButton ? null : editing ? (
+              <Pressable
+                onPress={() => showEditing(false)}
+                accessibilityRole="button"
+                hitSlop={4}
+                style={({ pressed }) => [
+                  styles.done,
+                  { backgroundColor: colors.accent, opacity: pressed ? 0.6 : 1 },
+                ]}
+              >
+                <Text
+                  allowFontScaling={false}
+                  style={[styles.doneText, { color: colors.accentInk, fontFamily: fonts.bodyStrong }]}
+                >
+                  Done
+                </Text>
+              </Pressable>
+            ) : list ? (
               <Pressable
                 onPress={() => setSheet(list.length > 0 ? "add" : "new-group")}
                 accessibilityRole="button"
@@ -160,7 +202,9 @@ export default function SpicesScreen() {
             ) : null,
         }}
       />
-      {list && list.length > 0 ? (
+      {list && editing ? (
+        <SpiceGroupsEditor list={list} change={editor.change} onAddGroup={addNewGroup} />
+      ) : list && list.length > 0 ? (
         <ScrollView
           ref={scrollRef}
           onScroll={trackPictures}
@@ -197,6 +241,18 @@ export default function SpicesScreen() {
                 scrollRef={scrollRef}
               />
             ))}
+            <Pressable
+              onPress={() => showEditing(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.edit,
+                { backgroundColor: colors.accentSoft, opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <Text style={[styles.editText, { color: colors.accent, fontFamily: fonts.bodyStrong }]}>
+                Edit groups
+              </Text>
+            </Pressable>
           </View>
         </ScrollView>
       ) : list ? (
@@ -236,3 +292,24 @@ function firstOpenIds(list: KitchenBasicsList): ReadonlySet<string> {
   const first = list.find((g) => g.name === FIRST_OPEN_GROUP) ?? list[0];
   return new Set(first ? [first.id] : []);
 }
+
+const styles = StyleSheet.create({
+  done: {
+    height: HEADER_BUTTON,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
+  doneText: { fontSize: fontSize.callout },
+  edit: {
+    marginTop: 4,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+  },
+  editText: { fontSize: fontSize.body },
+});

@@ -1,7 +1,8 @@
 import React from "react";
-import { DeviceEventEmitter, FlatList, ScrollView } from "react-native";
+import { DeviceEventEmitter, FlatList, Modal, ScrollView } from "react-native";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { fakeKitchenBasics } from "@/test-utils/fakeKitchenBasics";
 import type { KitchenBasicsList } from "@/lib/kitchen-basics";
@@ -465,5 +466,422 @@ describe("adding from the plus", () => {
     expect(within(screen.getByTestId("toast")).getByText("Added Baking")).toBeTruthy();
     await settle();
     expect(saved()).toEqual(["Baking: "]);
+  });
+});
+
+describe("editing groups", () => {
+  const HEADER = 60;
+  const ROW = 50;
+  const GAP = 10;
+  const button = (name: string) => screen.getByRole("button", { name });
+  const toastText = (text: string) => within(screen.getByTestId("toast")).getByText(text);
+  const groupHandle = 30;
+  const itemHandle = 60;
+
+  const openSheet = () =>
+    within(screen.UNSAFE_getAllByType(Modal).find((modal) => modal.props.visible)!);
+
+  async function changeElsewhere(change: (list: KitchenBasicsList) => KitchenBasicsList) {
+    mockServer.current.changeElsewhere(change);
+    await act(async () => void client.invalidateQueries());
+    await settle();
+  }
+
+  async function edit(list: KitchenBasicsList = LIST, ...openGroups: string[]) {
+    await openScreen(list);
+    fireEvent.press(button("Edit groups"));
+    openGroups.forEach((name) => fireEvent.press(button(`Show items in ${name}`)));
+    for (const group of list) {
+      layOut(group.name, HEADER);
+      if (openGroups.includes(group.name)) group.basics.forEach((b) => layOut(b.name, ROW));
+    }
+  }
+
+  function layOut(name: string, height: number) {
+    fireEvent(screen.getByLabelText(`Move ${name}`), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height } },
+    });
+  }
+
+  async function drag(x: number, from: number, ...to: number[]) {
+    const drop = await dragAndHold(x, from, ...to);
+    await drop?.();
+    return drop !== null;
+  }
+
+  async function dragAndHold(x: number, from: number, ...to: number[]) {
+    const manager = { begin: jest.fn(), activate: jest.fn(), fail: jest.fn(), end: jest.fn() };
+    const touch = { id: 0, x, y: from, absoluteX: x, absoluteY: from };
+    const handlers = () =>
+      (getByGestureTestId("spice-drag") as unknown as { handlers: Record<string, Function> })
+        .handlers;
+    await act(async () => handlers().onTouchesDown({ allTouches: [touch] }, manager));
+    if (manager.fail.mock.calls.length > 0) return null;
+    for (const y of to) await act(async () => handlers().onUpdate({ y }));
+    return async () => {
+      await act(async () => handlers().onFinalize({}, true));
+      await settle();
+    };
+  }
+
+  it("lists every group closed, with a count, and goes back on Done", async () => {
+    await edit();
+
+    expect(button("Everyday spices, 2 items")).toBeTruthy();
+    expect(screen.queryByText("Cumin")).toBeNull();
+
+    fireEvent.press(button("Done"));
+    expect(isTicked("Oregano")).toBe(true);
+  });
+
+  it("keeps Undo for its five seconds after Done", async () => {
+    await edit();
+    await drag(groupHandle, 20, 60, 100);
+
+    fireEvent.press(button("Done"));
+    expect(screen.getByTestId("toast").props.pointerEvents).toBe("box-none");
+    fireEvent.press(button("Undo"));
+
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes");
+  });
+
+  it("moves a dragged group past its neighbor and offers Undo", async () => {
+    await edit();
+
+    await drag(groupHandle, 20, 60, 100);
+
+    expect(toastText("Moved Everyday spices")).toBeTruthy();
+    expect(saved()).toEqual([
+      "Dried herbs: Oregano, Thyme",
+      "Everyday spices: Cumin, Red pepper flakes",
+    ]);
+
+    fireEvent.press(screen.getByText("Undo"));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes");
+  });
+
+  it("closes every group when one is lifted", async () => {
+    await edit(LIST, "Dried herbs");
+    expect(screen.getByText("Oregano")).toBeTruthy();
+
+    await drag(groupHandle, 20, 21);
+
+    expect(screen.queryByText("Oregano")).toBeNull();
+    expect(mockServer.current.writes).toEqual([]);
+  });
+
+  it("drops a dragged item between the items of another open group", async () => {
+    await edit(LIST, "Everyday spices", "Dried herbs");
+    const secondHerb = HEADER + 2 * ROW + GAP + HEADER + ROW;
+
+    await drag(itemHandle, HEADER + 20, secondHerb);
+
+    expect(toastText("Cumin is in Dried herbs")).toBeTruthy();
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Oregano, Cumin, Thyme",
+    ]);
+  });
+
+  it("says an item moved when it is dragged within its group", async () => {
+    await edit(LIST, "Everyday spices");
+
+    await drag(itemHandle, HEADER + 20, HEADER + ROW + 40);
+
+    expect(toastText("Moved Cumin")).toBeTruthy();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+  });
+
+  it("drops a dragged item at the end of a closed group", async () => {
+    await edit(LIST, "Dried herbs");
+    const firstHerb = HEADER + GAP + HEADER + 20;
+
+    await drag(itemHandle, firstHerb, 30);
+
+    expect(toastText("Oregano is in Everyday spices")).toBeTruthy();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes, Oregano");
+  });
+
+  it("keeps an item's place while it is held over a closed group", async () => {
+    await edit(LIST, "Dried herbs");
+    const firstHerb = HEADER + GAP + HEADER + 20;
+
+    const drop = await dragAndHold(itemHandle, firstHerb, 30);
+
+    expect(button("Dried herbs, 2 items")).toBeTruthy();
+    expect(button("Everyday spices, 2 items")).toBeTruthy();
+    await drop!();
+    expect(button("Everyday spices, 3 items")).toBeTruthy();
+  });
+
+  it("starts a drag only from a handle", async () => {
+    await edit();
+
+    expect(await drag(150, 20, 100)).toBe(false);
+    expect(mockServer.current.writes).toEqual([]);
+  });
+
+  it("moves rows with screen reader actions, opening the group an item enters", async () => {
+    await edit(LIST, "Everyday spices");
+    const stepWith = (name: string, actionName: string) =>
+      fireEvent(screen.getByLabelText(`Move ${name}`), "accessibilityAction", {
+        nativeEvent: { actionName },
+      });
+
+    stepWith("Red pepper flakes", "down");
+    expect(screen.getByText("Oregano")).toBeTruthy();
+    stepWith("Dried herbs", "up");
+    await settle();
+
+    expect(saved()).toEqual([
+      "Dried herbs: Red pepper flakes, Oregano, Thyme",
+      "Everyday spices: Cumin",
+    ]);
+  });
+
+  it("renames a group and refuses a name in use", async () => {
+    await edit();
+    fireEvent.press(button("Dried herbs, 2 items"));
+    const name = screen.getByLabelText("Group name");
+
+    fireEvent.changeText(name, "everyday spices");
+    expect(screen.getByText("You already have a group with that name.")).toBeTruthy();
+    expect(isDisabled("Save")).toBe(true);
+
+    fireEvent.changeText(name, "Herbs");
+    fireEvent.press(button("Save"));
+
+    expect(toastText("Saved")).toBeTruthy();
+    await settle();
+    expect(saved()[1]).toBe("Herbs: Oregano, Thyme");
+  });
+
+  it("moves a group from its sheet and keeps the typed name", async () => {
+    await edit();
+    fireEvent.press(button("Dried herbs, 2 items"));
+    expect(isDisabled("Move down")).toBe(true);
+
+    fireEvent.changeText(screen.getByLabelText("Group name"), "Herbs");
+    fireEvent.press(button("Move up"));
+
+    expect(isDisabled("Move up")).toBe(true);
+    expect(screen.getByLabelText("Group name").props.value).toBe("Herbs");
+    await settle();
+    expect(saved()[0]).toBe("Dried herbs: Oregano, Thyme");
+
+    fireEvent.press(openSheet().getByRole("button", { name: "Undo" }));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Cumin, Red pepper flakes");
+  });
+
+  it("asks about items a group gained while its sheet was open", async () => {
+    await edit([...LIST, { id: "baking", name: "Baking", basics: [] }]);
+    fireEvent.press(button("Baking, 0 items"));
+    await changeElsewhere((list) =>
+      list.map((g) =>
+        g.id === "baking" ? { ...g, basics: [{ id: "vanilla", name: "Vanilla", onHand: true }] } : g,
+      ),
+    );
+
+    fireEvent.press(button("Remove group"));
+
+    expect(screen.getByText("What should happen to its 1 item?")).toBeTruthy();
+    await settle();
+    expect(saved()[2]).toBe("Baking: Vanilla");
+  });
+
+  it("keeps a group whose new items the app learns of only while removing it", async () => {
+    await edit([...LIST, { id: "baking", name: "Baking", basics: [] }]);
+    mockServer.current.changeElsewhere((list) =>
+      list.map((g) =>
+        g.id === "baking" ? { ...g, basics: [{ id: "vanilla", name: "Vanilla", onHand: true }] } : g,
+      ),
+    );
+    const release = mockServer.current.hold();
+    await drag(groupHandle, 20, 60, 100);
+    fireEvent.press(button("Baking, 0 items"));
+    fireEvent.press(button("Remove group"));
+    release();
+    await settle();
+
+    expect(saved()[2]).toBe("Baking: Vanilla");
+    expect(toastText("Your list changed on another phone")).toBeTruthy();
+  });
+
+  it("says when the group being edited is gone", async () => {
+    await edit();
+    fireEvent.press(button("Dried herbs, 2 items"));
+    await changeElsewhere((list) => [list[0]]);
+
+    expect(screen.getByText("This group isn't on your list anymore.")).toBeTruthy();
+    expect(["Move up", "Move down", "Remove group", "Save"].map(isDisabled)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("says when the group picked for an item is gone, and keeps the item where it is", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
+    fireEvent.press(screen.getByRole("radio", { name: "Dried herbs" }));
+    await changeElsewhere((list) => [list[0]]);
+
+    expect(screen.getByText("The group you picked was removed. Choose another.")).toBeTruthy();
+    expect(
+      screen.getByRole("radio", { name: "Everyday spices" }).props.accessibilityState.checked,
+    ).toBe(true);
+
+    fireEvent.press(button("Save"));
+    await settle();
+    expect(saved()).toEqual(["Everyday spices: Ground cumin, Red pepper flakes"]);
+  });
+
+  it("says when the item being edited is gone", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    await changeElsewhere((list) => [{ ...list[0], basics: [] }, list[1]]);
+
+    expect(screen.getByText("This item isn't on your list anymore.")).toBeTruthy();
+    expect(["Remove from my list", "Save"].map(isDisabled)).toEqual([true, true]);
+  });
+
+  it.each([
+    [
+      "Keep them in Other",
+      "Removed Dried herbs. Items are in Other",
+      ["Everyday spices: Cumin, Red pepper flakes", "Other: Oregano, Thyme"],
+    ],
+    [
+      "Remove them too",
+      "Removed Dried herbs and its items",
+      ["Everyday spices: Cumin, Red pepper flakes"],
+    ],
+  ])("asks about a removed group's items: %s", async (choice, toast, after) => {
+    await edit();
+    fireEvent.press(button("Dried herbs, 2 items"));
+    fireEvent.press(button("Remove group"));
+    expect(screen.getByText("What should happen to its 2 items?")).toBeTruthy();
+
+    fireEvent.press(button(choice));
+
+    expect(toastText(toast)).toBeTruthy();
+    await settle();
+    expect(saved()).toEqual(after);
+  });
+
+  it("removes an empty group at once, and still offers to add one when none are left", async () => {
+    await edit([{ id: "baking", name: "Baking", basics: [] }]);
+    fireEvent.press(button("Baking, 0 items"));
+
+    fireEvent.press(button("Remove group"));
+
+    expect(toastText("Removed Baking")).toBeTruthy();
+    expect(button("Add a group")).toBeTruthy();
+    await settle();
+    expect(saved()).toEqual([]);
+  });
+
+  it("renames an item and moves it to the end of another group in one save", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+
+    fireEvent.changeText(screen.getByLabelText("Name"), "thyme");
+    expect(screen.getByText("Thyme is already in Dried herbs.")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
+    fireEvent.press(screen.getByRole("radio", { name: "Dried herbs" }));
+    fireEvent.press(button("Save"));
+
+    expect(toastText("Saved")).toBeTruthy();
+    await settle();
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Oregano, Thyme, Ground cumin",
+    ]);
+    expect(mockServer.current.writes).toHaveLength(1);
+  });
+
+  it("leaves a renamed item where another phone moved it", async () => {
+    await edit(LIST, "Everyday spices");
+    const release = mockServer.current.hold();
+    mockServer.current.changeElsewhere(([spices, herbs]) => [
+      { ...spices, basics: spices.basics.filter((b) => b.id !== "cumin") },
+      { ...herbs, basics: [...herbs.basics, spices.basics[0]] },
+    ]);
+    const rename = async (from: string, to: string) => {
+      fireEvent.press(button(from));
+      fireEvent.changeText(screen.getByLabelText("Name"), to);
+      fireEvent.press(button("Save"));
+      await settle();
+    };
+    await rename("Red pepper flakes", "Chili flakes");
+    await rename("Cumin", "Ground cumin");
+
+    await act(async () => release());
+    await settle();
+
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Oregano, Thyme, Ground cumin",
+    ]);
+  });
+
+  it("moves an item from its sheet, into the next group at the end of its own", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+    expect(isDisabled("Move up")).toBe(true);
+    fireEvent.changeText(screen.getByLabelText("Name"), "Ground cumin");
+
+    const toast = () => within(openSheet().getByTestId("toast"));
+    fireEvent.press(button("Move down"));
+    expect(toast().getByText("Moved Cumin")).toBeTruthy();
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+
+    fireEvent.press(button("Move up"));
+    expect(toast().getByText("Moved Cumin")).toBeTruthy();
+    fireEvent.press(button("Move down"));
+    fireEvent.press(button("Move down"));
+    expect(toast().getByText("Cumin is in Dried herbs")).toBeTruthy();
+    await settle();
+    expect(saved()).toEqual([
+      "Everyday spices: Red pepper flakes",
+      "Dried herbs: Cumin, Oregano, Thyme",
+    ]);
+    expect(screen.getByRole("radio", { name: "Dried herbs" }).props.accessibilityState.checked).toBe(
+      true,
+    );
+    expect(screen.getByLabelText("Name").props.value).toBe("Ground cumin");
+
+    fireEvent.press(openSheet().getByRole("button", { name: "Undo" }));
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes, Cumin");
+  });
+
+  it("removes an item", async () => {
+    await edit(LIST, "Everyday spices");
+    fireEvent.press(button("Cumin"));
+
+    fireEvent.press(button("Remove from my list"));
+
+    expect(toastText("Removed Cumin")).toBeTruthy();
+    await settle();
+    expect(saved()[0]).toBe("Everyday spices: Red pepper flakes");
+  });
+
+  it("adds a group and opens it", async () => {
+    await edit();
+    fireEvent.press(button("Add a group"));
+    fireEvent.changeText(screen.getByLabelText("Group name"), "Baking");
+    fireEvent.press(button("Add group"));
+
+    expect(toastText("Added Baking")).toBeTruthy();
+    expect(button("Show items in Baking").props.accessibilityState.expanded).toBe(true);
+    await settle();
   });
 });

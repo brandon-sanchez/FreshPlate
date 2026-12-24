@@ -426,7 +426,8 @@ function isRejectedEdit(error: unknown): boolean {
   return REJECTED_EDIT_CODES.includes(codeOf(error));
 }
 
-function listChangedToast(droppedCount: number): ToastShowParams {
+/** Returns the toast for edits dropped because another phone changed the list. */
+export function listChangedToast(droppedCount: number): ToastShowParams {
   const changes = droppedCount > 1 ? `${droppedCount} changes` : "change";
   return {
     type: "error",
