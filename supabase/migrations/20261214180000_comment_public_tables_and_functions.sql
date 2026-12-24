@@ -15,7 +15,9 @@ COMMENT ON TABLE public.food_categories IS
 fridge_days, freezer_days and pantry_days are days until expiry when stored there; NULL means that storage is not
 recommended and the app warns instead of suggesting a date. default_shelf_life_days is one storage-independent default.';
 COMMENT ON TABLE public.food_profiles IS
-    'Global reference facts about a generic food (density and grams per unit) used to convert amounts. Service role writes only.';
+    'Global reference facts about a generic food: density and grams per unit, which convert amounts, and calories per 100 g.
+
+Service role writes only.';
 COMMENT ON TABLE public.foods IS
     'A food a household stocks, such as "Milk". Its stock base sets the unit every lot amount uses.
 
