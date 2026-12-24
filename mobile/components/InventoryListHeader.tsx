@@ -1,6 +1,6 @@
+import { ChevronRight, Search } from "lucide-react-native";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { fontSize, radius } from "@/constants/theme";
@@ -81,7 +81,7 @@ function SearchField({
         backgroundColor: colors.surfaceAlt,
       }}
     >
-      <FontAwesome name="search" size={14} color={colors.textMuted} />
+      <Search size={14} color={colors.textMuted} />
       <TextInput
         defaultValue={initialValue}
         onChangeText={onChange}
@@ -210,7 +210,7 @@ export function TopBar({
           })}
         >
           {subtitleText}
-          <FontAwesome name="angle-right" size={13} color={colors.crit} />
+          <ChevronRight size={13} color={colors.crit} />
         </Pressable>
       ) : subtitleText ? (
         <View style={{ marginTop: 2 }}>{subtitleText}</View>

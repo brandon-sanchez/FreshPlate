@@ -1,3 +1,4 @@
+import { Flame, X } from "lucide-react-native";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -13,8 +14,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Feather from "@expo/vector-icons/Feather";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
@@ -190,7 +189,7 @@ export default function RecipeCardSwipe({
             cookRevealStyle,
           ]}
         >
-          <Ionicons name="flame" size={23} color={colors.accentInk} />
+          <Flame size={23} color={colors.accentInk} />
           <Text style={[labelStyle, { color: colors.accentInk }]}>
             {SWIPE_COOK_LABEL}
           </Text>
@@ -209,7 +208,7 @@ export default function RecipeCardSwipe({
           <Text style={[labelStyle, { color: colors.text }]}>
             {SWIPE_DISCARD_LABEL}
           </Text>
-          <Feather name="x" size={22} color={colors.text} />
+          <X size={22} color={colors.text} />
         </Animated.View>
         <Animated.View style={cardStyle}>{children}</Animated.View>
       </View>

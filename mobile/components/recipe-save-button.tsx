@@ -1,3 +1,4 @@
+import { Bookmark } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
@@ -9,8 +10,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Feather from "@expo/vector-icons/Feather";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { RecipePressable } from "@/components/recipe-motion";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -140,10 +139,10 @@ export default function RecipeSaveButton({
       />
       <Animated.View style={[styles.icon, iconStyle]}>
         <Animated.View style={[styles.glyph, outlineStyle]}>
-          <Feather name="bookmark" size={ICON_SIZE} color={restingInk} />
+          <Bookmark size={ICON_SIZE} color={restingInk} />
         </Animated.View>
         <Animated.View style={[styles.glyph, filledStyle]}>
-          <FontAwesome name="bookmark" size={ICON_SIZE} color={savedInk} />
+          <Bookmark size={ICON_SIZE} color={savedInk} fill={savedInk} />
         </Animated.View>
       </Animated.View>
       {!round && (

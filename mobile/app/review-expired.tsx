@@ -1,7 +1,7 @@
+import { Check } from "lucide-react-native";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { useLotOutcome } from "@/hooks/useLotOutcome";
@@ -64,7 +64,7 @@ export default function ReviewExpiredScreen() {
         <EmptyState
           icon={
             <EmptyStateIcon>
-              <FontAwesome name="check" size={24} color={colors.accent} />
+              <Check size={24} color={colors.accent} />
             </EmptyStateIcon>
           }
           title="Nothing expired"

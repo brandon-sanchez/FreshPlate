@@ -11,7 +11,6 @@ const mockQuery = {
   order: async () => ({ data: mockRows(), error: null }),
 };
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/lib/supabase", () => ({
   supabase: { from: () => mockQuery, rpc: (...args: unknown[]) => mockRpc(...args) },
 }));

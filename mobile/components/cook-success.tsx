@@ -1,6 +1,6 @@
+import { Bookmark, Check } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BlockButton from "@/components/block-button";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -69,7 +69,7 @@ export default function CookSuccess({ isSaved, isSaving, onSave, onDone }: CookS
         <Animated.View
           style={[styles.badge, { backgroundColor: colors.accent, opacity, transform: [{ scale }] }]}
         >
-          <Feather name="check" size={40} color={colors.accentInk} />
+          <Check size={40} color={colors.accentInk} />
         </Animated.View>
         <Text
           accessibilityRole="header"
@@ -82,7 +82,7 @@ export default function CookSuccess({ isSaved, isSaving, onSave, onDone }: CookS
         </Text>
         {isSaved ? (
           <View style={styles.savedNote}>
-            <Feather name="bookmark" size={15} color={colors.accent} />
+            <Bookmark size={15} color={colors.accent} />
             <Text style={[styles.savedText, { color: colors.accent, fontFamily: fonts.bodyStrong }]}>
               Saved to your recipes
             </Text>

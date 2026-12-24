@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { ThumbsDown, ThumbsUp } from "lucide-react-native";
 import RecipeCardSwipe, {
   SWIPE_COOK_LABEL,
   SWIPE_DISCARD_LABEL,
@@ -379,6 +379,7 @@ function RecipeFeedbackButton({
   const { colors, fonts } = useTheme();
   const ink = tone === "less" ? colors.crit : colors.accent;
   const label = tone === "less" ? "Less like this" : "More like this";
+  const ThumbIcon = tone === "less" ? ThumbsDown : ThumbsUp;
   return (
     <RecipePressable
       onPress={onPress}
@@ -393,8 +394,7 @@ function RecipeFeedbackButton({
         },
       ]}
     >
-      <Feather
-        name={tone === "less" ? "thumbs-down" : "thumbs-up"}
+      <ThumbIcon
         size={15}
         color={ink}
       />
