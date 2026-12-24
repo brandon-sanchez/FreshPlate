@@ -8,7 +8,10 @@ import {
 } from "react-native";
 import type { ReactNode } from "react";
 import Animated, { Easing, LinearTransition } from "react-native-reanimated";
-import RecipeCard, { RecipeSkeletonCard } from "@/components/recipe-card";
+import RecipeCard, {
+  RECIPE_CARD_GUTTER,
+  RecipeSkeletonCard,
+} from "@/components/recipe-card";
 import RecipeCarousel from "@/components/recipe-carousel";
 import RecipeFeedMessage from "@/components/recipe-feed-message";
 import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
@@ -208,7 +211,7 @@ export default function RecipeFeed({
         photoEnabled={revealedIds.has(item.recipe_id)}
         stride={stride}
         cardHeight={cardHeight}
-        cardWidth={width - 48}
+        cardWidth={width - RECIPE_CARD_GUTTER * 2}
         reducedMotion={reducedMotion}
         largeText={fontScale > 1.2}
         compact={stackEnabled}

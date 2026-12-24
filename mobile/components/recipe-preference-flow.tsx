@@ -15,7 +15,7 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipePreferenceKey, RecipePreferences } from "@/types/recipes";
-import { fontSize, radius } from "@/constants/theme";
+import { fontSize, radius, spacing } from "@/constants/theme";
 
 type PreferenceStep = {
   key: RecipePreferenceKey;
@@ -509,7 +509,7 @@ export default function RecipePreferenceFlow({
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 4, paddingBottom: 28 },
+  content: { paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 28 },
   headerRow: {
     minHeight: 44,
     flexDirection: "row",

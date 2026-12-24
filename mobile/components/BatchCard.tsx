@@ -46,7 +46,7 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
           : colors.textMuted;
 
   const selectable = selected !== undefined;
-  const borderWidth = selected ? 2 : 1;
+  const borderWidth = selected ? 2 : 0;
   const label = [amount, ...meta, expiry];
   if (useFirst) label.push("use first");
 
@@ -57,9 +57,9 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
       accessibilityLabel={label.join(", ")}
       accessibilityState={selectable ? { checked: selected } : undefined}
       style={({ pressed }) => ({
-        borderRadius: radius.md,
+        borderRadius: card.borderRadius,
         borderWidth,
-        borderColor: selected ? colors.accent : colors.border,
+        borderColor: colors.accent,
         padding: CARD_INSET - borderWidth,
         backgroundColor: colors.surface,
         gap: 6,
