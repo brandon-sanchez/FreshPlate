@@ -38,9 +38,19 @@ export async function fetchRecipeImage(
 export async function fetchFoodImage(
   foodId: string,
   signal?: AbortSignal,
+  {
+    generate = true,
+  }: {
+    /**
+     * `false` only looks up a stored thumbnail and never starts a generation;
+     * a miss returns `unavailable` with reason `disabled`. Defaults to `true`.
+     */
+    generate?: boolean;
+  } = {},
 ): Promise<ImageResult> {
+  const query = generate ? "" : "?generate=false";
   const response = await apiFetch<ImageResponse>(
-    `/api/images/foods/${encodeURIComponent(foodId)}`,
+    `/api/images/foods/${encodeURIComponent(foodId)}${query}`,
     { method: "POST", signal },
   );
   return response.data;

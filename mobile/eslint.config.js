@@ -20,11 +20,6 @@ module.exports = defineConfig([
     rules: { "local/no-literal-style-values": "off" },
   },
   {
-    // TODO(#221): drop once the Home rebuild moves onto the tokens.
-    files: ["app/(tabs)/index.tsx", "components/home-list-skeleton.tsx"],
-    rules: { "local/no-literal-style-values": "off" },
-  },
-  {
     files: ["**/*.{ts,tsx}"],
     ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}", "test-utils/**"],
     plugins: { jsdoc },
