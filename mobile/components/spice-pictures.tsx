@@ -6,6 +6,8 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type StyleProp,
+  type TextStyle,
   type ViewToken,
 } from "react-native";
 import GeneratedPhoto from "@/components/generated-photo";
@@ -99,9 +101,8 @@ function SpicePicture({ basic, enabled }: { basic: KitchenBasic; enabled: boolea
 }
 
 /**
- * Renders a name on up to two lines, widening its item toward the item's
- * maximum to fit the widest word. React Native breaks a word that is wider than
- * its line, so a one-word name gets a single line and is cut short instead.
+ * React Native breaks a word that is wider than its line, so a one-word name
+ * gets a single line and is cut short instead.
  */
 function PictureName({ id, name, fontScale }: { id: string; name: string; fontScale: number }) {
   const { colors, fonts } = useTheme();
@@ -112,13 +113,19 @@ function PictureName({ id, name, fontScale }: { id: string; name: string; fontSc
       testID={`spice-name-${id}`}
       style={[styles.name, { height: NAME_LINES * lineHeight.label * fontScale }]}
     >
-      <Text aria-hidden style={[text, styles.widestWord]}>
-        {words.join("\n")}
-      </Text>
+      <WidestWordSizer words={words} style={text} />
       <Text numberOfLines={words.length > 1 ? NAME_LINES : 1} style={[text, styles.shownName]}>
         {name}
       </Text>
     </View>
+  );
+}
+
+function WidestWordSizer({ words, style }: { words: string[]; style: StyleProp<TextStyle> }) {
+  return (
+    <Text aria-hidden style={[style, styles.widestWord]}>
+      {words.join("\n")}
+    </Text>
   );
 }
 
