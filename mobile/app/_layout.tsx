@@ -33,7 +33,7 @@ const queryClient = new QueryClient({
 // Re-export ErrorBoundary so Expo Router can catch rendering crashes in this layout.
 export { ErrorBoundary } from "expo-router";
 
-/** Makes Expo Router open on the tab group when the app starts. */
+/** Keeps the tab group beneath any screen a deep link opens, so it can go back. */
 export const unstable_settings = {
   initialRouteName: "(tabs)",
 };
