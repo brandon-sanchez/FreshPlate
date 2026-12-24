@@ -1,5 +1,5 @@
 import type { KitchenBasicsList } from "@/lib/kitchen-basics";
-import { guessGroup, resolveName, searchBasics } from "@/lib/kitchen-basics-search";
+import { guessGroup, orderForPictures, resolveName, searchBasics } from "@/lib/kitchen-basics-search";
 
 function group(id: string, name: string, items: string[] = []) {
   return { id, name, basics: items.map((item) => ({ id: item, name: item, onHand: false })) };
@@ -105,6 +105,26 @@ describe("resolveName", () => {
 
   it("keeps a near typo as typed, because it may be a different item", () => {
     expect(resolveName(LIST, "cummin")).toBe("Cummin");
+  });
+});
+
+describe("orderForPictures", () => {
+  const ticked = (id: string, name: string, items: string[]) => ({
+    ...group(id, name, items),
+    basics: group(id, name, items).basics.map((b) => ({ ...b, onHand: b.name !== "Thyme" })),
+  });
+  const list = [
+    ticked("b", "Always on hand", ["Salt", "Water"]),
+    ticked("h", "Dried herbs", ["Oregano", "Thyme", "Sage"]),
+  ];
+  const order = (recent: string[]) => orderForPictures(list, recent).map((b) => b.name);
+
+  it("shows only ticked items, with what every kitchen has last", () => {
+    expect(order([])).toEqual(["Sage", "Oregano", "Water", "Salt"]);
+  });
+
+  it("puts what was just ticked first", () => {
+    expect(order(["Salt", "Oregano"])).toEqual(["Salt", "Oregano", "Sage", "Water"]);
   });
 });
 

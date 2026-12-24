@@ -1,5 +1,10 @@
 import { foodNameKey } from "@/lib/foodName";
-import { allBasics, cleanName, type KitchenBasicsList } from "@/lib/kitchen-basics";
+import {
+  allBasics,
+  cleanName,
+  type KitchenBasic,
+  type KitchenBasicsList,
+} from "@/lib/kitchen-basics";
 
 /** One item offered for what the cook typed. */
 export type BasicSuggestion = {
@@ -228,6 +233,26 @@ export function guessGroup(list: KitchenBasicsList, name: string): string | null
   const [first, ...rest] = list;
   if (!first) return null;
   return rest.reduce((best, group) => (ofKind(group) > ofKind(best) ? group : best), first).id;
+}
+
+/**
+ * Returns the ticked items in the order the picture row shows them: those in
+ * `recentIds` first, in that order, then the rest from the end of the list
+ * back, with salt, oil and other "Always on hand" starters last.
+ */
+export function orderForPictures(
+  list: KitchenBasicsList,
+  recentIds: readonly string[],
+): KitchenBasic[] {
+  const rank = (basic: KitchenBasic) => {
+    const recent = recentIds.indexOf(basic.id);
+    if (recent !== -1) return recent;
+    return recentIds.length + (KIND_BY_KEY.get(looseKey(basic.name)) === "always" ? 1 : 0);
+  };
+  return allBasics(list)
+    .filter((b) => b.onHand)
+    .reverse()
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 function looseKey(name: string): string {

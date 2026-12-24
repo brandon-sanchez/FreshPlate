@@ -1,9 +1,10 @@
 import React from "react";
-import { Alert, DeviceEventEmitter, ScrollView } from "react-native";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { Alert } from "react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 const mockAuth = {
   user: null as { email?: string } | null,
@@ -23,24 +24,8 @@ jest.mock("@/hooks/useProfile", () => ({
   firstNameFromProfile: (name: string | null | undefined) =>
     name?.trim().split(/\s+/)[0] ?? null,
 }));
-jest.mock("@/components/kitchen-basics-editor", () => {
-  const { TextInput } = jest.requireActual("react-native");
-  return function MockKitchenBasicsEditor({
-    onInputFocus,
-    onInputBlur,
-  }: {
-    onInputFocus?: () => void;
-    onInputBlur?: () => void;
-  }) {
-    return (
-      <TextInput
-        accessibilityLabel="New kitchen basic"
-        onFocus={onInputFocus}
-        onBlur={onInputBlur}
-      />
-    );
-  };
-});
+const mockSpices = { data: undefined as object[] | undefined };
+jest.mock("@/hooks/useKitchenBasicsList", () => ({ useKitchenBasicsList: () => mockSpices }));
 
 import ProfileScreen from "@/app/(tabs)/profile";
 
@@ -64,6 +49,8 @@ describe("ProfileScreen", () => {
     mockDeleteAccount.mutate.mockReset();
     mockDeleteAccount.isPending = false;
     mockProfile.data = undefined;
+    mockSpices.data = undefined;
+    mockPush.mockReset();
   });
 
   it("shows the person's name and only a masked email", () => {
@@ -92,7 +79,6 @@ describe("ProfileScreen", () => {
     ]) {
       expect(screen.queryByText(text)).toBeNull();
     }
-    expect(screen.getByText("Kitchen basics")).toBeTruthy();
   });
 
   it("signs out after the person confirms", () => {
@@ -135,54 +121,31 @@ describe("ProfileScreen", () => {
     alert.mockRestore();
   });
 
-  it("keeps a focused field above the keyboard and lets taps through", () => {
+  it("says how many spices are on hand and opens their list", () => {
+    mockSpices.data = [
+      { id: "g1", name: "Herbs", basics: [{ id: "a", name: "Thyme", onHand: true }] },
+      {
+        id: "g2",
+        name: "Sauces",
+        basics: [
+          { id: "b", name: "Soy sauce", onHand: true },
+          { id: "c", name: "Honey", onHand: false },
+        ],
+      },
+    ];
     const screen = renderProfile();
 
-    const scroll = screen.UNSAFE_getByType(ScrollView);
-    expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
-    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    fireEvent.press(screen.getByRole("button", { name: "Spices and staples, 2 on hand" }));
+
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith("/spices");
   });
 
-  it("scrolls the whole Kitchen basics card above the keyboard when adding a basic", () => {
+  it("still opens the spice list when its count can't load", () => {
     const screen = renderProfile();
-    const scrollToKeyboard = scrollToKeyboardOf(screen);
 
-    fireEvent(screen.getByLabelText("New kitchen basic"), "focus");
-    showKeyboard();
+    fireEvent.press(screen.getByRole("button", { name: "Spices and staples" }));
 
-    const card = screen.UNSAFE_getByProps({ testID: "kitchen-basics-card" });
-    expect(scrollToKeyboard).toHaveBeenCalledWith(card.instance, 12, true);
-  });
-
-  it("leaves the scroll alone when the keyboard opens for no basics field", () => {
-    const screen = renderProfile();
-    const scrollToKeyboard = scrollToKeyboardOf(screen);
-    const field = screen.getByLabelText("New kitchen basic");
-
-    showKeyboard();
-    fireEvent(field, "focus");
-    fireEvent(field, "blur");
-    showKeyboard();
-
-    expect(scrollToKeyboard).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/spices");
   });
 });
-
-function scrollToKeyboardOf(screen: ReturnType<typeof renderProfile>) {
-  const scroll = screen.UNSAFE_getByType(ScrollView).instance as ScrollView;
-  const scrollToKeyboard = jest.mocked(
-    scroll.scrollResponderScrollNativeHandleToKeyboard,
-  );
-  scrollToKeyboard.mockClear();
-  return scrollToKeyboard;
-}
-
-function showKeyboard() {
-  act(() => {
-    DeviceEventEmitter.emit("keyboardDidShow", {
-      duration: 250,
-      easing: "keyboard",
-      endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 344 },
-    });
-  });
-}
