@@ -1,5 +1,5 @@
+import { Check } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
 import UrgencyBar from "@/components/UrgencyBar";
 import type { DrawnLot } from "@/lib/foodRows";
@@ -46,7 +46,7 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
           : colors.textMuted;
 
   const selectable = selected !== undefined;
-  const borderWidth = selected ? 2 : 1;
+  const borderWidth = selected ? 2 : 0;
   const label = [amount, ...meta, expiry];
   if (useFirst) label.push("use first");
 
@@ -57,9 +57,9 @@ function BatchCard({ batch, onPress, selected, subUnit = null }: BatchCardProps)
       accessibilityLabel={label.join(", ")}
       accessibilityState={selectable ? { checked: selected } : undefined}
       style={({ pressed }) => ({
-        borderRadius: radius.md,
+        borderRadius: card.borderRadius,
         borderWidth,
-        borderColor: selected ? colors.accent : colors.border,
+        borderColor: colors.accent,
         padding: CARD_INSET - borderWidth,
         backgroundColor: colors.surface,
         gap: 6,
@@ -123,7 +123,7 @@ function Checkbox({ checked }: { checked: boolean }) {
         justifyContent: "center",
       }}
     >
-      {checked ? <Feather name="check" size={15} color={colors.accentInk} /> : null}
+      {checked ? <Check size={15} color={colors.accentInk} /> : null}
     </View>
   );
 }

@@ -11,7 +11,38 @@ module.exports = defineConfig([
   {
     plugins: { local: { rules: { "no-literal-style-values": noLiteralStyleValues } } },
     rules: {
-      "local/no-literal-style-values": ["error", { properties: ["fontSize", "borderRadius"] }],
+      "local/no-literal-style-values": [
+        "error",
+        {
+          properties: [
+            "fontSize",
+            "borderRadius",
+            "borderTopLeftRadius",
+            "borderTopRightRadius",
+            "borderBottomLeftRadius",
+            "borderBottomRightRadius",
+            "borderTopStartRadius",
+            "borderTopEndRadius",
+            "borderBottomStartRadius",
+            "borderBottomEndRadius",
+            "borderStartStartRadius",
+            "borderStartEndRadius",
+            "borderEndStartRadius",
+            "borderEndEndRadius",
+          ],
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@expo/vector-icons", "@expo/vector-icons/*"],
+              message: "Use lucide-react-native icons, the app's one icon set.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
@@ -19,9 +50,14 @@ module.exports = defineConfig([
     rules: { "local/no-literal-style-values": "off" },
   },
   {
-    // TODO(#221): drop once the Home rebuild moves onto the tokens.
+    // TODO(#343): drop once Home moves onto the tokens and Lucide.
     files: ["app/(tabs)/index.tsx", "components/home-list-skeleton.tsx"],
-    rules: { "local/no-literal-style-values": "off" },
+    rules: { "local/no-literal-style-values": "off", "no-restricted-imports": "off" },
+  },
+  {
+    // TODO(#343): drop once Home stops rendering FontAwesome, whose font this preloads.
+    files: ["app/_layout.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     // Tests declare jest.mock() before importing the module under test.

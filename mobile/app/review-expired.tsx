@@ -1,8 +1,7 @@
+import { Check } from "lucide-react-native";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { useLotOutcome } from "@/hooks/useLotOutcome";
@@ -10,7 +9,7 @@ import { useLeaveWhenEmptied } from "@/hooks/useLeaveWhenEmptied";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import ExpiredLotRow from "@/components/ExpiredLotRow";
-import EmptyState from "@/components/EmptyState";
+import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import { expiredLots } from "@/lib/foodRows";
 import { fontSize, radius } from "@/constants/theme";
 
@@ -39,20 +38,9 @@ export default function ReviewExpiredScreen() {
 
   const emptied = useLeaveWhenEmptied(expired.length > 0);
 
-  const header = (
-    <Stack.Screen
-      options={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerShadowVisible: false,
-        headerTintColor: colors.text,
-      }}
-    />
-  );
-
   if (inventory.isPending) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <LoadingState />
       </View>
     );
@@ -61,34 +49,23 @@ export default function ReviewExpiredScreen() {
   if (inventory.isError && !inventory.data) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <ErrorState onRetry={() => inventory.refetch()} />
       </View>
     );
   }
 
   if (emptied) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg }}>{header}</View>;
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
   if (expired.length === 0) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <EmptyState
           icon={
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: radius.pill,
-                backgroundColor: colors.accentSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <FontAwesome name="check" size={24} color={colors.accent} />
-            </View>
+            <EmptyStateIcon>
+              <Check size={24} color={colors.accent} />
+            </EmptyStateIcon>
           }
           title="Nothing expired"
           message="Every batch in your kitchen is still in date."
@@ -114,7 +91,6 @@ export default function ReviewExpiredScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {header}
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
         <View style={{ marginBottom: 14 }}>
           <Text

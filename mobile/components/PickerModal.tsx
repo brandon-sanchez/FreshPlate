@@ -1,6 +1,6 @@
 import { View, Text, Pressable, Modal, ScrollView } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize } from "@/constants/theme";
+import { fontSize, radius } from "@/constants/theme";
 
 type PickerModalProps = {
   visible: boolean;
@@ -25,8 +25,8 @@ function PickerModal({
         <View
           style={{
             backgroundColor: colors.surface,
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
+            borderTopLeftRadius: radius.lg,
+            borderTopRightRadius: radius.lg,
             paddingHorizontal: spacing.xxl,
             paddingTop: spacing.xl,
             paddingBottom: 40,

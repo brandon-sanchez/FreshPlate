@@ -1,3 +1,4 @@
+import { Bookmark } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
@@ -9,16 +10,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Feather from "@expo/vector-icons/Feather";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { RecipePressable } from "@/components/recipe-motion";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
+import { colors as palette, fontSize, radius } from "@/constants/theme";
 
 const ON_PHOTO_FILL = "rgba(255,255,255,0.92)";
-const ON_PHOTO_INK = "#1B1F1C";
+const ON_PHOTO_INK = palette.light.text;
 const ICON_SIZE = 19;
 
 type RecipeSaveButtonProps = {
@@ -140,10 +139,10 @@ export default function RecipeSaveButton({
       />
       <Animated.View style={[styles.icon, iconStyle]}>
         <Animated.View style={[styles.glyph, outlineStyle]}>
-          <Feather name="bookmark" size={ICON_SIZE} color={restingInk} />
+          <Bookmark size={ICON_SIZE} color={restingInk} />
         </Animated.View>
         <Animated.View style={[styles.glyph, filledStyle]}>
-          <FontAwesome name="bookmark" size={ICON_SIZE} color={savedInk} />
+          <Bookmark size={ICON_SIZE} color={savedInk} fill={savedInk} />
         </Animated.View>
       </Animated.View>
       {!round && (

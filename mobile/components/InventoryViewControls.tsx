@@ -1,3 +1,4 @@
+import { ArrowUpDown, SlidersVertical } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -6,8 +7,6 @@ import {
   Text,
   View,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -154,7 +153,7 @@ export default function InventoryViewControls({
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Ionicons name="swap-vertical" size={13} color={colors.textMuted} />
+          <ArrowUpDown size={13} color={colors.textMuted} />
           <View style={{ flex: 1, overflow: "hidden" }}>
             <Animated.Text
               key={summary}
@@ -255,8 +254,7 @@ function FilterButton({
           fillStyle,
         ]}
       >
-        <Feather
-          name="sliders"
+        <SlidersVertical
           size={17}
           color={active > 0 ? colors.accentInk : colors.textMuted}
         />

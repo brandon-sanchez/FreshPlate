@@ -7,7 +7,7 @@ import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import BatchCard from "@/components/BatchCard";
 import FoodPhoto, { FOOD_HEADER_PHOTO_SIZE } from "@/components/food-photo";
-import SectionLabel from "@/components/SectionLabel";
+import { SectionHeader } from "@/components/ui/section-header";
 import LotOutcomeSwipe from "@/components/LotOutcomeSwipe";
 import { type InventoryItem, useInventoryItems } from "@/hooks/useInventoryItems";
 import { useLeaveWhenEmptied } from "@/hooks/useLeaveWhenEmptied";
@@ -108,14 +108,7 @@ export default function FoodDetailScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen
-        options={{
-          title: "",
-          headerStyle: { backgroundColor: colors.bg },
-          headerShadowVisible: false,
-          headerTintColor: colors.text,
-        }}
-      />
+      <Stack.Screen options={{ title: "" }} />
       <ScrollView contentContainerStyle={{
           padding: 16,
           paddingBottom: selection === null ? 40 : 150,
@@ -156,7 +149,7 @@ export default function FoodDetailScreen() {
 
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8, marginBottom: -4 }}>
           <View style={{ flex: 1 }}>
-            <SectionLabel text="Batches" inline />
+            <SectionHeader title="Batches" />
           </View>
           {batches.length > 1 && selection === null ? (
             <Pressable

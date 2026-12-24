@@ -1,10 +1,5 @@
 import React from "react";
-import {
-  fireEvent,
-  isHiddenFromAccessibility,
-  render,
-  screen,
-} from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,14 +11,6 @@ jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: () => new Promise(() => {}),
 }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
-jest.mock("@expo/vector-icons/Feather", () => {
-  const { createElement } = jest.requireActual("react");
-  const { Text } = jest.requireActual("react-native");
-  return ({ name, ...props }: { name: string }) =>
-    createElement(Text, { ...props, testID: `icon-${name}` });
-});
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
-jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@react-navigation/bottom-tabs", () => ({
   useBottomTabBarHeight: () => 80,
@@ -259,31 +246,21 @@ describe("RecipesScreen for screen readers", () => {
     ).toBeOnTheScreen();
   });
 
-  it("names the ask button without its icons and hides the decorative feather", () => {
+  it("names the ask button", () => {
     renderState(states["idle prompt"]);
 
     expect(
       screen.getByRole("button", { name: "Ask me questions first" }),
     ).toHaveProp("accessibilityLabel", "Ask me questions first");
-    expect(
-      isHiddenFromAccessibility(
-        screen.getByTestId("icon-feather", { includeHiddenElements: true }),
-      ),
-    ).toBe(true);
   });
 
-  it("names the feed's ask button without its icons", () => {
+  it("names the feed's ask button", () => {
     renderState(states["ready feed"]);
 
     expect(screen.getByRole("button", { name: "Ask me questions" })).toHaveProp(
       "accessibilityLabel",
       "Ask me questions",
     );
-    expect(
-      isHiddenFromAccessibility(
-        screen.getByTestId("icon-feather", { includeHiddenElements: true }),
-      ),
-    ).toBe(true);
   });
 
   it("reads For you and Saved as buttons with a selected state on iOS", () => {

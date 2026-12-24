@@ -1,5 +1,5 @@
+import { type LucideIcon, Minus, Plus, X } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
 import { useTheme } from "@/hooks/useTheme";
 import { formatAmount } from "@/lib/amount";
@@ -58,7 +58,7 @@ export default function CookChecklistCard({
         </View>
         <View style={styles.stepper}>
           <StepButton
-            icon="minus"
+            icon={Minus}
             label={`Use less ${line.name}`}
             disabled={line.amount <= 0}
             onPress={() => onChangeAmount(stepAmount(line, -1))}
@@ -73,7 +73,7 @@ export default function CookChecklistCard({
             {amountText}
           </Text>
           <StepButton
-            icon="plus"
+            icon={Plus}
             label={`Use more ${line.name}`}
             onPress={() => onChangeAmount(stepAmount(line, 1))}
           />
@@ -101,7 +101,7 @@ export default function CookChecklistCard({
           hitSlop={8}
           style={styles.remove}
         >
-          <Feather name="x" size={13} color={colors.textMuted} />
+          <X size={13} color={colors.textMuted} />
           <Text style={[styles.note, { color: colors.textMuted, fontFamily: fonts.bodyStrong }]}>
             Remove
           </Text>
@@ -112,12 +112,12 @@ export default function CookChecklistCard({
 }
 
 function StepButton({
-  icon,
+  icon: Icon,
   label,
   disabled = false,
   onPress,
 }: {
-  icon: "minus" | "plus";
+  icon: LucideIcon;
   label: string;
   disabled?: boolean;
   onPress: () => void;
@@ -136,7 +136,7 @@ function StepButton({
         { backgroundColor: colors.accent, opacity: disabled ? 0.4 : 1 },
       ]}
     >
-      <Feather name={icon} size={16} color={colors.accentInk} />
+      <Icon size={16} color={colors.accentInk} />
     </Pressable>
   );
 }

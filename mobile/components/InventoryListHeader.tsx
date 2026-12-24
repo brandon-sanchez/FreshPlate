@@ -1,9 +1,9 @@
+import { ChevronRight, Search } from "lucide-react-native";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import { fontSize, radius } from "@/constants/theme";
-import { DECORATIVE } from "@/lib/accessibility";
 
 type InventoryListHeaderProps = {
   /** How many foods the household has. */
@@ -81,7 +81,7 @@ function SearchField({
         backgroundColor: colors.surfaceAlt,
       }}
     >
-      <FontAwesome name="search" size={14} color={colors.textMuted} {...DECORATIVE} />
+      <Search size={14} color={colors.textMuted} />
       <TextInput
         defaultValue={initialValue}
         onChangeText={onChange}
@@ -187,23 +187,13 @@ export function TopBar({
     </Text>
   ) : null;
   return (
-    <View
+    <ScreenHeader
+      title={title}
       style={{
         paddingHorizontal: padded ? 16 : 0,
         paddingTop: padded ? 12 : 0,
       }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fonts.display,
-          fontSize: fontSize.largeTitle,
-          letterSpacing: -0.5,
-          color: colors.text,
-        }}
-      >
-        {title}
-      </Text>
       {subtitleText && onSubtitlePress ? (
         <Pressable
           onPress={onSubtitlePress}
@@ -220,12 +210,12 @@ export function TopBar({
           })}
         >
           {subtitleText}
-          <FontAwesome name="angle-right" size={13} color={colors.crit} />
+          <ChevronRight size={13} color={colors.crit} />
         </Pressable>
       ) : subtitleText ? (
         <View style={{ marginTop: 2 }}>{subtitleText}</View>
       ) : null}
-    </View>
+    </ScreenHeader>
   );
 }
 

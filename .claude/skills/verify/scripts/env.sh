@@ -1,14 +1,9 @@
+# shellcheck shell=bash disable=SC2034
 # Shared settings for the verify helpers. Source it; don't execute it.
 # Every value can be overridden from the environment before sourcing.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd -P)"
 SKILL_DIR="$REPO_ROOT/.claude/skills/verify"
-
-# The simulator that has Expo Go 54 (matches Expo SDK 54) and Brandon's
-# signed-in FreshPlate session. Sign-in is Google/Apple OAuth only, so a
-# different device starts signed out and cannot be driven past the login screen.
-VERIFY_UDID="${VERIFY_UDID:-60ACCFBE-1E1D-4C9B-A88E-497999D8DB5F}"
-EXPO_GO_BUNDLE_ID="host.exp.Exponent"
 
 API_PORT="${API_PORT:-8000}"
 METRO_PORT="${METRO_PORT:-8081}"
@@ -19,6 +14,35 @@ RUNS_DIR="$REPO_ROOT/.verify/runs"
 CURRENT_RUN="$REPO_ROOT/.verify/current"
 # Processes and devices this skill started, so cleanup only stops those.
 STATE_DIR="$REPO_ROOT/.verify/state"
+
+CHECKS_FAILED=0
+note() {
+  echo "$*"
+  if [ -L "$CURRENT_RUN" ]; then echo "$*" >> "$(readlink "$CURRENT_RUN")/launch.log"; fi
+}
+ok()   { echo "ok    $*"; }
+bad()  { echo "FAIL  $*"; CHECKS_FAILED=1; }
+warn() { echo "warn  $*"; }
+
+VERIFY_PLATFORM="${VERIFY_PLATFORM:-$(cat "$STATE_DIR/platform" 2>/dev/null || echo ios)}"
+case "$VERIFY_PLATFORM" in
+  ios|android) ;;
+  *) echo "unknown platform '$VERIFY_PLATFORM' (use ios or android)" >&2; exit 2 ;;
+esac
+# shellcheck source=platform/ios.sh
+source "$SKILL_DIR/scripts/platform/$VERIFY_PLATFORM.sh"
+PLATFORM_FUNCTIONS=(device_start device_stop app_cold_open app_open_url device_screenshot
+  device_screenshot_hint record_start record_stop doctor_device doctor_session)
+for fn in "${PLATFORM_FUNCTIONS[@]}"; do
+  if ! declare -F "$fn" >/dev/null; then
+    echo "platform/$VERIFY_PLATFORM.sh does not define $fn" >&2
+    exit 2
+  fi
+done
+if [ -z "${METRO_BUNDLED_LINE:-}" ]; then
+  echo "platform/$VERIFY_PLATFORM.sh does not set METRO_BUNDLED_LINE" >&2
+  exit 2
+fi
 
 run_dir() {
   if [ ! -L "$CURRENT_RUN" ]; then

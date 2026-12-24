@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import SectionLabel from "@/components/SectionLabel";
+import { ChevronDown, ChevronRight } from "lucide-react-native";
+import { SectionHeader } from "@/components/ui/section-header";
 import { useTheme } from "@/hooks/useTheme";
 import {
   type UsedUpFood,
@@ -35,9 +35,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * {@link useRecentlyUsedUp}. Renders nothing when no food matches.
  */
 export default function RecentlyUsedUp({ search, onRestored, onExpand }: RecentlyUsedUpProps) {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const usedUp = useRecentlyUsedUp();
   const [open, setOpen] = useState(false);
+  const ChevronIcon = open ? ChevronDown : ChevronRight;
   const expandOnLayout = useScrollOnceAfterOpen(onExpand);
 
   const needle = search.trim().toLowerCase();
@@ -47,39 +48,18 @@ export default function RecentlyUsedUp({ search, onRestored, onExpand }: Recentl
   const count = `${foods.length} food${foods.length === 1 ? "" : "s"}`;
   return (
     <View testID="recently-used-up" style={{ paddingHorizontal: SIDE_MARGIN }}>
-      <Pressable
+      <SectionHeader
+        title="Recently used up"
+        count={foods.length}
+        leading={<ChevronIcon size={14} color={colors.textMuted} />}
         onPress={() => {
           if (!open) expandOnLayout.arm();
           setOpen(!open);
         }}
-        accessibilityRole="button"
         accessibilityLabel={`Recently used up, ${count}`}
         accessibilityState={{ expanded: open }}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          minHeight: 28,
-          paddingTop: 14,
-          paddingBottom: 8,
-        }}
-      >
-        <Feather name={open ? "chevron-down" : "chevron-right"} size={14} color={colors.textMuted} />
-        <Text
-          style={{
-            fontFamily: fonts.bodyStrong,
-            fontSize: fontSize.caption,
-            color: colors.textMuted,
-            textTransform: "uppercase",
-            letterSpacing: 1,
-          }}
-        >
-          Recently used up
-        </Text>
-        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textSubtle }}>
-          {foods.length}
-        </Text>
-      </Pressable>
+        style={{ paddingTop: 14, paddingBottom: 8 }}
+      />
       {open ? (
         <View testID="recently-used-up-list" style={{ gap: 6 }} onLayout={expandOnLayout.onLayout}>
           {foods.map((food) => (
@@ -196,7 +176,7 @@ function UsedUpRow({ food, onRestored, onExpand }: UsedUpRowProps) {
           style={{ gap: 8 }}
           onLayout={expandOnLayout.onLayout}
         >
-          <SectionLabel text="How much is left?" inline />
+          <SectionHeader title="How much is left?" />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View
               style={{

@@ -1,3 +1,4 @@
+import { CircleCheckBig, CloudOff, ShoppingBag } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
@@ -7,7 +8,10 @@ import {
 } from "react-native";
 import type { ReactNode } from "react";
 import Animated, { Easing, LinearTransition } from "react-native-reanimated";
-import RecipeCard, { RecipeSkeletonCard } from "@/components/recipe-card";
+import RecipeCard, {
+  RECIPE_CARD_GUTTER,
+  RecipeSkeletonCard,
+} from "@/components/recipe-card";
 import RecipeCarousel from "@/components/recipe-carousel";
 import RecipeFeedMessage from "@/components/recipe-feed-message";
 import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
@@ -207,7 +211,7 @@ export default function RecipeFeed({
         photoEnabled={revealedIds.has(item.recipe_id)}
         stride={stride}
         cardHeight={cardHeight}
-        cardWidth={width - 48}
+        cardWidth={width - RECIPE_CARD_GUTTER * 2}
         reducedMotion={reducedMotion}
         largeText={fontScale > 1.2}
         compact={stackEnabled}
@@ -260,7 +264,7 @@ export default function RecipeFeed({
     />
   ) : prefetchError ? (
     <RecipeFeedMessage
-      icon="cloud-off"
+      icon={CloudOff}
       isError
       message={
         recipes.length
@@ -392,7 +396,7 @@ function RecipeFeedTerminator({
   const copy = recipeFeedEndingCopy(ending, diet);
   return (
     <RecipeFeedMessage
-      icon={ending.kind === "empty" ? "shopping-bag" : "check-circle"}
+      icon={ending.kind === "empty" ? ShoppingBag : CircleCheckBig}
       title={copy.title}
       message={copy.message}
       actions={[

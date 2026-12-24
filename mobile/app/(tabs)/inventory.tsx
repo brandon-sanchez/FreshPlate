@@ -1,3 +1,4 @@
+import { Archive } from "lucide-react-native";
 import {
   useCallback,
   useDeferredValue,
@@ -10,7 +11,6 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   LayoutAnimationConfig,
   useReducedMotion,
@@ -42,6 +42,7 @@ import {
   type FoodSection,
   type GroupBy,
   groupFoodRows,
+  holdsLot,
   stackLots,
 } from "@/lib/foodRows";
 import { sortSections, type SortBy } from "@/lib/foodSort";
@@ -53,10 +54,12 @@ import {
   type InventoryFilters,
 } from "@/lib/inventoryFilters";
 import { ListChange } from "@/lib/listMotion";
+import { useNewItemGlowStore } from "@/stores/newItemGlow";
 
 const INITIAL_CELLS = 12;
 const WINDOW_SCREENS = 9;
 const ROWS_PER_BATCH = 3;
+const GLOW_WAIT_MS = 4000;
 
 type ListSection = {
   key: string;
@@ -87,17 +90,13 @@ export default function InventoryScreen() {
   const view = useInventoryView();
   const { groupBy, sortBy, setGroupBy, setSortBy } = view;
 
-  /* The `added` query param pulses the matching row once per navigation, then
-   * clears so subsequent re-renders don't replay the animation. */
   const { added } = useLocalSearchParams<{ added?: string }>();
-  const [highlightId, setHighlightId] = useState<string | null>(null);
   const seenRows = useSeenKeys<FoodRow>((row) => row.foodId);
+  const awaitedLot = useRef<{ id: string; deadline: number } | null>(null);
   useEffect(() => {
     if (!added) return;
-    setHighlightId(added);
+    awaitedLot.current = { id: added, deadline: Date.now() + GLOW_WAIT_MS };
     router.setParams({ added: undefined });
-    const t = setTimeout(() => setHighlightId(null), 1800);
-    return () => clearTimeout(t);
   }, [added, router]);
 
   const [query, setQuery] = useState("");
@@ -173,25 +172,24 @@ export default function InventoryScreen() {
   );
   const toggleSection = useCallback(
     (key: string) => {
+      awaitedLot.current = null;
       animate(ListChange.collapse);
       setOpenGroups((g) => ({ ...g, [key]: !(g[key] !== false) }));
     },
     [animate],
   );
 
-  /* Auto-open the collapsible section containing the highlighted row so the
-   * pulse animation isn't hidden behind a closed group. */
   useEffect(() => {
-    if (!highlightId) return;
-    for (const s of sections) {
-      if (s.data.some((row) => holdsLot(row, highlightId))) {
-        if (openGroups[s.key] === false) {
-          setOpenGroups((g) => ({ ...g, [s.key]: true }));
-        }
-        return;
-      }
-    }
-  }, [highlightId, sections, openGroups]);
+    const lot = awaitedLot.current;
+    if (!lot || inventory.isFetching) return;
+    const section = sections.find((s) => s.data.some((row) => holdsLot(row, lot.id)));
+    if (!section) return;
+    awaitedLot.current = null;
+    const waitLeft = lot.deadline - Date.now();
+    if (waitLeft <= 0) return;
+    setOpenGroups((g) => (g[section.key] === false ? { ...g, [section.key]: true } : g));
+    useNewItemGlowStore.getState().play(lot.id, waitLeft);
+  }, [added, inventory.isFetching, sections]);
 
   const activeFilterCount = countActiveFilters(filters);
   const allRows = useMemo(() => stackLots(items), [items]);
@@ -206,14 +204,13 @@ export default function InventoryScreen() {
     ({ item: row, index }: { item: FoodRow; index: number }) => (
       <InventoryListRow
         row={row}
-        highlight={highlightId !== null && holdsLot(row, highlightId)}
         photoEnabled={seen.has(row.foodId)}
         onPress={openFood}
         entering={motion.rowEntering(index)}
         exiting={motion.rowExiting}
       />
     ),
-    [highlightId, seen, openFood, motion],
+    [seen, openFood, motion],
   );
   const renderSectionHeader = useCallback(
     ({ section }: { section: ListSection }) => (
@@ -336,7 +333,7 @@ export default function InventoryScreen() {
           />
           <EmptyState
             icon={
-              <FontAwesome name="archive" size={36} color={colors.textSubtle} />
+              <Archive size={36} color={colors.textSubtle} />
             }
             title="Your fridge is empty"
             message="Track what's in your fridge and pantry so you waste less and cook more."
@@ -413,8 +410,4 @@ function capRows(
 
 function rowKey(row: FoodRow): string {
   return row.key;
-}
-
-function holdsLot(row: FoodRow, lotId: string): boolean {
-  return row.lots.some((lot) => lot.id === lotId);
 }

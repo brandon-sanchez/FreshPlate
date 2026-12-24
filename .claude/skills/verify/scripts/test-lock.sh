@@ -21,6 +21,7 @@ A="$S/checkout-a"; B="$S/checkout-b"; STRANGER="$S/stranger"
 mkdir -p "$A/backend" "$A/mobile" "$B/backend" "$STRANGER"
 PIDS=()
 FAILED=0
+export VERIFY_PLATFORM=ios VERIFY_SIMULATOR_APP=0 ANDROID_HOME="$S/no-android-sdk"
 
 # shellcheck source=env.sh
 source "$SCRIPTS/env.sh"
@@ -123,6 +124,7 @@ echo packager-status:running > "$REPO/mobile/status"
 REPO_LOCK="$REPO/.git/verify.lock"
 cat > "$S/bin/xcrun" <<XCRUN
 #!/usr/bin/env bash
+echo "\$*" >> "$S/xcrun.log"
 case "\$*" in
   "simctl list devices") echo "    Fake ($FAKE_UDID) (Booted)" ;;
   *bootstatus*) sleep "\${FAKE_BOOT_SECONDS:-0}" ;;
@@ -137,6 +139,8 @@ launch_status() { # launch_status [udid]
 }
 
 status=$(launch_status)
+expect "launch.sh drives the stand-in simulator whatever platform the caller exported" ios \
+  "$([ -s "$S/xcrun.log" ] && echo ios || echo other)"
 expect "a failed launch.sh exits non-zero" nonzero "$([ "$status" -ne 0 ] && echo nonzero || echo zero)"
 expect "a failed launch.sh releases its lock" gone "$([ -d "$REPO_LOCK" ] && echo present || echo gone)"
 

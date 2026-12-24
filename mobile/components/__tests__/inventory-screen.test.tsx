@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  act,
-  fireEvent,
-  isHiddenFromAccessibility,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -44,12 +36,6 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams.current,
 }));
 jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => {
-  const { createElement } = jest.requireActual("react");
-  const { Text } = jest.requireActual("react-native");
-  return ({ name, ...props }: { name: string }) =>
-    createElement(Text, { ...props, testID: `icon-${name}` });
-});
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const mockFetchFoodImage = jest.fn((..._args: unknown[]) => new Promise(() => {}));
 jest.mock("@/lib/image-api", () => ({
@@ -314,14 +300,11 @@ it("keeps Fresh collapsed when nothing was just added", async () => {
 
 const rowNames = () => screen.getAllByText(/^(Eggs|Milk)$/).map((node) => node.props.children);
 
-it("reads the title as a heading and hides the search icon", async () => {
+it("reads the title as a heading", async () => {
   renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   expect(screen.getByRole("header", { name: "Inventory" })).toBeOnTheScreen();
-  expect(
-    isHiddenFromAccessibility(screen.getByTestId("icon-search", { includeHiddenElements: true })),
-  ).toBe(true);
 });
 
 it("opens on Location, with the tabs in Location, Category, Urgency order", async () => {

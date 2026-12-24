@@ -1,17 +1,17 @@
+import { type LucideIcon } from "lucide-react-native";
 import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import Feather from "@expo/vector-icons/Feather";
 import BlockButton from "@/components/block-button";
 import { motionDuration } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 
 type RecipeFeedMessageProps = {
-  /** Feather icon shown in the tinted circle above the text. */
-  icon: "check-circle" | "cloud-off" | "shopping-bag";
+  /** Icon shown in the tinted circle above the text. */
+  icon: LucideIcon;
   /** Optional headline above the message. */
   title?: string;
   /** The sentence that explains the state. */
@@ -31,7 +31,7 @@ type RecipeFeedMessageProps = {
  * with Reduce Motion on, it appears at once.
  */
 export default function RecipeFeedMessage({
-  icon,
+  icon: Icon,
   title,
   message,
   isError = false,
@@ -58,7 +58,7 @@ export default function RecipeFeedMessage({
         <View
           style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}
         >
-          <Feather name={icon} size={24} color={colors.accent} />
+          <Icon size={24} color={colors.accent} />
         </View>
         {title ? (
           <Text
@@ -90,7 +90,7 @@ export default function RecipeFeedMessage({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 32,
     alignItems: "center",
     gap: 20,

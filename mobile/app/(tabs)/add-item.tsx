@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -16,14 +16,14 @@ import {
   addItemSuccessToast,
   useAddItem,
 } from "@/hooks/useAddItem";
-import { fontSize } from "@/constants/theme";
+import { ScreenHeader } from "@/components/ui/screen-header";
 
 type EntryMode = "Manual" | "Scan";
 
 const ENTRY_MODES: EntryMode[] = ["Manual", "Scan"];
 
 export default function AddItemScreen() {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const tabBarHeight = useBottomTabBarHeight();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -40,14 +40,7 @@ export default function AddItemScreen() {
           backgroundColor: colors.bg,
         }}
       >
-        <Text
-          style={[
-            styles.title,
-            { color: colors.text, fontFamily: fonts.display },
-          ]}
-        >
-          Add Item
-        </Text>
+        <ScreenHeader title="Add Item" />
         <SegmentedControl
           options={ENTRY_MODES}
           selected={mode}
@@ -109,11 +102,3 @@ function ManualForm({ tabBarHeight }: ManualFormProps) {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  title: {
-    fontSize: fontSize.title,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-  },
-});

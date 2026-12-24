@@ -38,12 +38,10 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams.current,
 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 const mockFetchFoodImage = jest.fn();
 jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: (...args: unknown[]) => mockFetchFoodImage(...args),
 }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
 const mockFocused = { current: true };
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),

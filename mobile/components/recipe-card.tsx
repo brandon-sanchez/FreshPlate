@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { ThumbsDown, ThumbsUp } from "lucide-react-native";
 import RecipeCardSwipe, {
   SWIPE_COOK_LABEL,
   SWIPE_DISCARD_LABEL,
@@ -18,7 +18,10 @@ import RecipeStats, { recipeStatsLabel } from "@/components/recipe-stats";
 import { RecipeActivity, RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
 import type { RecipeSuggestion } from "@/types/recipes";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
+
+/** Space in points between a recipe card and each side of the screen. */
+export const RECIPE_CARD_GUTTER = spacing.lg;
 
 type RecipeCardProps = {
   /** The recipe the card shows. */
@@ -142,7 +145,7 @@ const RecipeCard = memo(function RecipeCard({
   const cook = useCallback(() => onCook(recipe), [onCook, recipe]);
   const discard = useCallback(() => onDiscard(recipe), [onDiscard, recipe]);
   return (
-    <View style={{ height: stride, paddingHorizontal: 24 }}>
+    <View style={{ height: stride, paddingHorizontal: RECIPE_CARD_GUTTER }}>
       <RecipeCardSwipe
         testKey={recipe.recipe_id}
         reducedMotion={reducedMotion}
@@ -379,6 +382,7 @@ function RecipeFeedbackButton({
   const { colors, fonts } = useTheme();
   const ink = tone === "less" ? colors.crit : colors.accent;
   const label = tone === "less" ? "Less like this" : "More like this";
+  const ThumbIcon = tone === "less" ? ThumbsDown : ThumbsUp;
   return (
     <RecipePressable
       onPress={onPress}
@@ -393,8 +397,7 @@ function RecipeFeedbackButton({
         },
       ]}
     >
-      <Feather
-        name={tone === "less" ? "thumbs-down" : "thumbs-up"}
+      <ThumbIcon
         size={15}
         color={ink}
       />
@@ -454,7 +457,7 @@ export function RecipeSkeletonCard({
       accessibilityRole="progressbar"
       accessibilityLabel="Finding more recipes"
       accessibilityState={{ busy: true }}
-      style={{ paddingHorizontal: 24 }}
+      style={{ paddingHorizontal: RECIPE_CARD_GUTTER }}
     >
       <View
         style={[

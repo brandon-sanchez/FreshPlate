@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import {
   useCallback,
   useEffect,
@@ -17,7 +18,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import Feather from "@expo/vector-icons/Feather";
+import { RECIPE_CARD_GUTTER } from "@/components/recipe-card";
 import { RecipePressable } from "@/components/recipe-motion";
 import RecipeSweepExit from "@/components/recipe-sweep-exit";
 import { useTheme } from "@/hooks/useTheme";
@@ -204,7 +205,7 @@ export default function RecipeCarousel({
             { opacity: activeIndex === 0 ? 0.3 : 1 },
           ]}
         >
-          <Feather name="chevron-up" size={20} color={colors.accent} />
+          <ChevronUp size={20} color={colors.accent} />
         </RecipePressable>
         <Text
           accessibilityLiveRegion="polite"
@@ -230,7 +231,7 @@ export default function RecipeCarousel({
             { opacity: activeIndex === lastIndex ? 0.3 : 1 },
           ]}
         >
-          <Feather name="chevron-down" size={20} color={colors.accent} />
+          <ChevronDown size={20} color={colors.accent} />
         </RecipePressable>
       </View>
     </View>
@@ -331,8 +332,8 @@ function CarouselSlot({
                 position: "absolute",
                 top: 0,
                 bottom: 0,
-                left: 24,
-                right: 24,
+                left: RECIPE_CARD_GUTTER,
+                right: RECIPE_CARD_GUTTER,
                 borderRadius: radius.xl,
                 backgroundColor: dimColor,
               },
