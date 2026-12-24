@@ -14,10 +14,10 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
+import { colors as palette, fontSize, radius } from "@/constants/theme";
 
 const ON_PHOTO_FILL = "rgba(255,255,255,0.92)";
-const ON_PHOTO_INK = "#1B1F1C";
+const ON_PHOTO_INK = palette.light.text;
 const ICON_SIZE = 19;
 
 type RecipeSaveButtonProps = {

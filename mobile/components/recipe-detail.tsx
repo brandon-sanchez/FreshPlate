@@ -21,7 +21,7 @@ import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
 import { formatIngredientAmount, formatIngredientName } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { colors as palette, fontSize, lineHeight, radius } from "@/constants/theme";
 
 // Height of the hero photo below the status bar, in points.
 const HERO_HEIGHT = 240;
@@ -252,7 +252,7 @@ export function RecipeView({
         accessibilityLabel="Close recipe details"
         style={[styles.heroButton, { top: insets.top + 8, left: 16 }]}
       >
-        <ChevronLeft size={24} color="#1B1F1C" />
+        <ChevronLeft size={24} color={palette.light.text} />
       </RecipePressable>
       <RecipeSaveButton
         variant="round"
