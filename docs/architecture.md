@@ -71,7 +71,7 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `foods` | A food in one household. Foods are archived, never deleted, and a merged food points at the food it was merged into. |
 | `lots` | One batch of a food. A batch that runs out gets `depleted_at` and a `depleted_reason` of `used`, `tossed`, or `corrected`. It is never deleted. |
 | `food_units` | A household's own unit word for one food, such as 1 clove = 0.1 head. |
-| `food_profiles`, `food_profile_aliases` | Shared reference facts, such as density and grams per item, from USDA FoodData Central plus language-model estimates where USDA has gaps. Aliases let "Basmati rice" and "White rice" share the rice profile. |
+| `food_profiles`, `food_profile_aliases` | Shared reference facts, such as density, grams per item and calories per 100 g, from USDA FoodData Central plus language-model estimates where USDA has gaps. Aliases let "Basmati rice" and "White rice" share the rice profile. |
 | `food_stock` (view) | One row per live food with its unexpired total as `available`, its expired amount, soonest expiry, and lot count. Expired lots never count toward `available`. |
 | `food_facts` (view) | One row per food with everything the backend unit converter needs. |
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |

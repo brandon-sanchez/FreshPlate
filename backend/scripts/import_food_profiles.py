@@ -6,13 +6,13 @@ Usage:
         --output ../supabase/migrations/<timestamp>_seed_food_profiles.sql
 
 The script reads the catalogue in ``scripts/data/food_profile_catalog.csv``,
-builds one profile per row from USDA SR Legacy portions, and writes the seed
-migration. Without ``--usda-dir`` it downloads the SR Legacy CSV zip (about
-6 MB, public domain, no API key) and keeps the two CSVs it reads in
-``backend/.local/usda-sr-legacy``, which git ignores, for later runs.
+builds one profile per row from USDA SR Legacy portions and calories, and
+writes the seed migration. Without ``--usda-dir`` it downloads the SR Legacy
+CSV zip (about 6 MB, public domain, no API key) and keeps the three CSVs it
+reads in ``backend/.local/usda-sr-legacy``, which git ignores, for later runs.
 
 It prints a report of profiles with no density, an implausible density that
-was not seeded, or no whole-item weight. Review it when editing the
+was not seeded, no whole-item weight, or no calories. Review it when editing the
 catalogue's ``each_portion`` column. It exits with an error, writing nothing,
 when the catalogue is invalid, a row's ``fdc_id`` is missing from SR Legacy
 or its ``usda_description`` does not match, or ``--output`` already exists.
@@ -47,17 +47,17 @@ _BACKEND = Path(__file__).resolve().parents[1]
 _USDA_ZIP_URL = "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip"
 _DEFAULT_CATALOG = _BACKEND / "scripts/data/food_profile_catalog.csv"
 _DEFAULT_USDA_DIR = _BACKEND / ".local/usda-sr-legacy"
-_USDA_FILES = ("food.csv", "food_portion.csv")
+_USDA_FILES = ("food.csv", "food_portion.csv", "food_nutrient.csv")
 
 
 def download_usda(directory: Path) -> Path:
-    """Download SR Legacy's ``food.csv`` and ``food_portion.csv`` if absent.
+    """Download the SR Legacy CSVs the importer reads if any is absent.
 
-    Downloads the SR Legacy zip to a temporary file and extracts only the two
-    CSVs the importer reads. Each CSV is written under a temporary name and
-    renamed into place once complete, so an interrupted run never leaves a
-    truncated CSV that a later run would reuse. Does nothing when both are
-    already present.
+    Downloads the SR Legacy zip to a temporary file and extracts only
+    ``food.csv``, ``food_portion.csv`` and ``food_nutrient.csv``. Each CSV is
+    written under a temporary name and renamed into place once complete, so
+    an interrupted run never leaves a truncated CSV that a later run would
+    reuse. Does nothing when all three are already present.
 
     Args:
         directory: Where the CSVs are kept; created if missing.
@@ -152,6 +152,7 @@ def _print_report(profiles: list[FoodProfile]) -> None:
             for p in profiles
             if "each" not in p.unit_grams
         ],
+        "No calories": [p.profile_key for p in profiles if p.kcal_per_100g is None],
     }
     for title, lines in sections.items():
         print(f"{title} ({len(lines)}):", *lines, sep="\n  ")

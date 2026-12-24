@@ -1,36 +1,47 @@
 #!/usr/bin/env bash
 # Start (or reuse) everything a verification run needs, then open FreshPlate
-# in Expo Go on the pinned simulator.
+# in Expo Go on the pinned iOS simulator or Android emulator.
 #
-# Usage: launch.sh [run-name]
+# Usage: launch.sh [run-name] [--platform ios|android]
+# The platform defaults to $VERIFY_PLATFORM, then ios.
 # Prints the run directory. Evidence for this run goes there.
 set -euo pipefail
+
+name=run
+while [ $# -gt 0 ]; do
+  case $1 in
+    --platform) export VERIFY_PLATFORM="${2:?--platform needs ios or android}"; shift 2 ;;
+    -*) echo "unknown option '$1'; usage: launch.sh [run-name] [--platform ios|android]" >&2; exit 2 ;;
+    *) name=$1; shift ;;
+  esac
+done
+export VERIFY_PLATFORM="${VERIFY_PLATFORM:-ios}"
 source "$(dirname "$0")/env.sh"
 
 acquire_lock || exit 3
+release_on_failure() {
+  local status=$?
+  if [ "$status" -ne 0 ] && [ "$THIS_RUN_TOOK_LOCK" -eq 1 ]; then
+    release_lock >&2
+  fi
+}
+trap release_on_failure EXIT
+trap 'exit 143' TERM
+# bash 3.2 reports status 0 to the EXIT trap when SIGINT lands in a command substitution.
+trap 'exit 130' INT
 
-name="${1:-run}"
+active=$(cat "$STATE_DIR/platform" 2>/dev/null || true)
+if [ -n "$active" ] && [ "$active" != "$VERIFY_PLATFORM" ]; then
+  echo "this checkout still has an active $active run; run cleanup.sh first" >&2
+  exit 1
+fi
+
 run="$RUNS_DIR/$(date +%Y%m%d-%H%M%S)-$name"
 mkdir -p "$run" "$STATE_DIR"
 ln -sfn "$run" "$CURRENT_RUN"
-note() { echo "$*" | tee -a "$run/launch.log"; }
 
-# Simulator. Only a device this script booted is shut down by cleanup.sh.
-state=$(xcrun simctl list devices | grep "$VERIFY_UDID" | sed -E 's/.*\((Booted|Shutdown)\).*/\1/')
-if [ "$state" != "Booted" ]; then
-  xcrun simctl boot "$VERIFY_UDID"
-  echo "$VERIFY_UDID" > "$STATE_DIR/booted-sim"
-  note "simulator: booted $VERIFY_UDID"
-else
-  note "simulator: reused booted $VERIFY_UDID"
-fi
-xcrun simctl bootstatus "$VERIFY_UDID" -b >/dev/null
-# The device is shown in the Claude app's simulator panel (the agent attaches
-# it after launch). The standalone Simulator window is only needed for the
-# cliclick fallback in sessions without the simulator tool.
-if [ "${VERIFY_SIMULATOR_APP:-0}" = 1 ]; then
-  open -a Simulator --args -CurrentDeviceUDID "$VERIFY_UDID"
-fi
+echo "$VERIFY_PLATFORM" > "$STATE_DIR/platform"
+device_start "$run"
 
 # start_or_reuse <label> <port> <cwd> <ready-check> <command...>
 # A process already on the port is reused only if it runs from this repo,
@@ -72,24 +83,30 @@ start_or_reuse metro "$METRO_PORT" "$REPO_ROOT/mobile" \
   "curl -sf http://127.0.0.1:$METRO_PORT/status | grep -q packager-status:running" \
   npx expo start --port "$METRO_PORT"
 
-# Relaunch Expo Go on the project so the run starts from a cold JS load.
-xcrun simctl terminate "$VERIFY_UDID" "$EXPO_GO_BUNDLE_ID" 2>/dev/null || true
-xcrun simctl openurl "$VERIFY_UDID" "$EXP_URL"
-note "app: opened $EXP_URL"
-
-# Ready means the JS bundle reached the device. Metro logs "iOS Bundled" when
-# it does. A reused Metro's log isn't readable, so fall back to a fixed wait.
 metro_log="$STATE_DIR/metro.log"
-if [ -f "$STATE_DIR/metro.pid" ] && [ -e "$metro_log" ]; then
-  start_lines=$(wc -l < "$metro_log")
+
+metro_started_here() {
+  [ -f "$STATE_DIR/metro.pid" ] && [ -e "$metro_log" ]
+}
+
+wait_for_bundle_after_line() {
   for _ in $(seq 1 180); do
-    if tail -n +"$((start_lines + 1))" "$metro_log" | grep -q "iOS Bundled"; then break; fi
+    if tail -n +"$(($1 + 1))" "$metro_log" | grep -q "$METRO_BUNDLED_LINE"; then return; fi
     sleep 1
   done
+  note "metro: no finished bundle after 180s; the screenshot may show a loading screen"
+}
+
+lines_before_open=0
+if metro_started_here; then lines_before_open=$(wc -l < "$metro_log"); fi
+app_cold_open
+note "app: opened $EXP_URL"
+if metro_started_here; then
+  wait_for_bundle_after_line "$lines_before_open"
 else
   sleep 20
 fi
 sleep 4
-xcrun simctl io "$VERIFY_UDID" screenshot "$run/00-launch.png" >/dev/null 2>&1
+device_screenshot "$run/00-launch.png"
 note "ready: screenshot $run/00-launch.png (check it shows the tab bar, not the login screen)"
 echo "$run"

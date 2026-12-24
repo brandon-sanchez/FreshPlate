@@ -47,9 +47,10 @@ import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 /**
- * The Recipes tab: a feed generated for this kitchen, and the household's
- * saved recipes. The recipe opened from either one is checked against the
- * kitchen before it can be cooked.
+ * Shows the Recipes tab: the generated recipe feed, the household's saved
+ * recipes, and the questions that tune the feed. The recipe opened from the
+ * feed or the saved list is checked against the kitchen before it can be
+ * cooked.
  */
 export default function RecipesScreen() {
   const router = useRouter();
