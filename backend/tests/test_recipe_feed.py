@@ -546,6 +546,59 @@ def test_feed_refills_season_with_the_basics_the_session_started_with(
     assert recipe["match_percent"] == 100
 
 
+def test_a_feed_refill_keeps_to_the_diet_the_session_started_with(
+    signing_key: SigningKey,
+    patch_jwks,
+) -> None:
+    patch_jwks([signing_key])
+    inventory = [
+        {
+            "id": "eggs",
+            "name": "Eggs",
+            "available": 6,
+            "stock_base": "each",
+            "each_label": "each",
+            "category": "Dairy & Eggs",
+        },
+        *_inventory(),
+    ]
+    provider = PromptRecordingProvider(
+        [
+            *batch_responses(*(_recipe(f"Recipe {index}") for index in range(1, 6))),
+            *batch_responses(_recipe("Recipe 6")),
+        ]
+    )
+    app = create_app()
+    _install_dependencies(
+        app,
+        provider,
+        StubRetriever(),
+        InMemoryRecipeFeedStore(),
+        inventory,
+        basics=["Salt", "Butter"],
+    )
+
+    with TestClient(app) as client:
+        first = client.post(
+            "/api/recipes/sessions",
+            headers=_auth_headers(signing_key),
+            json={"household_id": HOUSEHOLD_ID, "preferences": {"diet": "Vegan"}},
+        )
+        refill = client.post(
+            f"/api/recipes/sessions/{first.json()['data']['session_id']}/pages",
+            headers=_auth_headers(signing_key),
+            json={"cursor": "5", "limit": 5},
+        )
+
+    assert [card["title"] for card in refill.json()["data"]["recipes"]] == ["Recipe 6"]
+    prompt = _refill_prompt(provider)
+    assert "Do not repeat these shown titles:\nRecipe 1" in prompt
+    assert "f1: Baby Spinach" in prompt
+    assert "k1: Salt" in prompt
+    assert "Eggs" not in prompt
+    assert "Butter" not in prompt
+
+
 def test_feed_cards_from_the_requested_kitchen_carry_ids_and_expiring_foods(
     signing_key: SigningKey,
     patch_jwks,
