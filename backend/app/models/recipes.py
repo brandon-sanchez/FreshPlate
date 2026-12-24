@@ -173,6 +173,7 @@ class CookDeduction(BaseModel):
 
     @model_validator(mode="after")
     def check_expected(self) -> CookDeduction:
+        """Reject an expected amount above the confirmed amount."""
         if self.expected_amount > self.confirmed_amount:
             raise ValueError("expected_amount cannot be above confirmed_amount")
         return self
@@ -219,6 +220,7 @@ class CookIngredientLine(BaseModel):
 
     @model_validator(mode="after")
     def check_line(self) -> CookIngredientLine:
+        """Reject a blank ingredient or a stock amount its mode forbids."""
         if not self.ingredient.strip():
             raise ValueError("Ingredient must not be blank")
         if self.mode == "draw" and self.stock_amount is None:
@@ -256,6 +258,7 @@ class CookConfirmationRequest(BaseModel):
     @field_validator("recipe_snapshot")
     @classmethod
     def snapshot_matches(cls, value: dict[str, Any], info):
+        """Reject a snapshot whose ``recipe_id`` differs from the request's."""
         recipe_id = info.data.get("recipe_id")
         if value.get("recipe_id") != str(recipe_id):
             raise ValueError("Recipe snapshot identity does not match recipe_id")
