@@ -57,6 +57,7 @@ type CookSessionState = {
  * app returns to the foreground. A timer paused, cleared or reset before its
  * end never calls it.
  *
+ * @param options - What the session follows and whom it alerts.
  * @param options.activeCookStore - The active cook to follow.
  * @param options.onTimerEnded - Alerts the cook that a step's timer ended.
  */
