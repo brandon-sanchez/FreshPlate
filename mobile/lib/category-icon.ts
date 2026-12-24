@@ -13,8 +13,7 @@ import {
   Wheat,
 } from "lucide-react-native";
 
-// Mirrors the FontAwesome names seeded into `food_categories.icon`.
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
+const LUCIDE_BY_FONT_AWESOME_NAME: Record<string, LucideIcon> = {
   leaf: Leaf,
   tint: Droplet,
   cutlery: Utensils,
@@ -35,5 +34,5 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
  *   names fall back to the produce leaf.
  */
 export function categoryIcon(name: string | null | undefined): LucideIcon {
-  return (name && CATEGORY_ICONS[name]) || Leaf;
+  return (name && LUCIDE_BY_FONT_AWESOME_NAME[name]) || Leaf;
 }
