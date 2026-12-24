@@ -89,8 +89,6 @@ BEGIN
     IF auth.uid() IS NULL THEN
         RAISE EXCEPTION 'Authentication required' USING ERRCODE = '28000';
     END IF;
-    -- The row lock serializes two phones answering for the same cook, so the
-    -- list one of them writes is never mixed with the other's.
     SELECT household_id INTO v_household_id FROM public.cook_events
     WHERE id = p_cook_event_id
     FOR UPDATE;
@@ -106,8 +104,6 @@ BEGIN
         RAISE EXCEPTION 'Invalid eaters' USING ERRCODE = '22023';
     END IF;
 
-    -- JSON numbers are always finite, so requiring the number type keeps
-    -- NaN and Infinity, which only arrive as strings, out of servings.
     FOR v_member, v_position IN SELECT value, ordinality
         FROM jsonb_array_elements(p_members) WITH ORDINALITY LOOP
         IF jsonb_typeof(v_member) IS DISTINCT FROM 'object'
@@ -175,8 +171,6 @@ REVOKE ALL ON FUNCTION public.set_cook_eaters(UUID, JSONB, NUMERIC)
     FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.set_cook_eaters(UUID, JSONB, NUMERIC) TO authenticated;
 
--- security_invoker applies the caller's row-level security on cook_events and
--- cook_event_eaters, so members see shares of their own households' cooks only.
 CREATE VIEW public.cook_eater_shares WITH (security_invoker = true) AS
 SELECT
     e.id AS cook_event_id,

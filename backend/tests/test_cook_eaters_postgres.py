@@ -20,11 +20,11 @@ from tests.pg_support import (
     disposable_database,
     household,
     q,
+    while_holding,
 )
 
 pytestmark = pytest.mark.skipif(not DSN, reason="Requires disposable local PostgreSQL")
 
-# Timestamped names sort into the order the migrations ship in.
 BEFORE_EATERS = tuple(sorted((
     *FOODS_MIGRATIONS,
     "20260905130000_add_demo_household_reset.sql",
@@ -116,6 +116,21 @@ def test_cooks_recorded_before_eaters_existed_get_the_cook_eating_one_serving(da
     )
 
     assert row == {"user_id": USER, "servings": 1}
+
+
+def test_two_phones_answering_at_once_leave_only_the_later_answer(database):
+    home = shared_household(database)
+    event = cook(database, home)
+    later = [{"user_id": USER, "servings": 2}]
+
+    while_holding(
+        database,
+        set_eaters_sql(event, [{"user_id": OTHER, "servings": 3}], 1),
+        lambda: set_eaters(database, event, later, 0),
+        role="authenticated", user=OTHER,
+    )
+
+    assert eaters(database, event) == {"members": later, "guests": 0}
 
 
 def test_set_cook_eaters_replaces_members_and_guests_and_repeats_the_same(database):
