@@ -29,6 +29,11 @@ export function RecipeScreenHeader() {
   );
 }
 
+/**
+ * Shows the Recipes context line and a button that opens the preference
+ * questions, labeled "Edit answers" once any are answered. Stacks vertically
+ * at large text sizes.
+ */
 export function RecipeContextBar({
   itemCount,
   preferences,

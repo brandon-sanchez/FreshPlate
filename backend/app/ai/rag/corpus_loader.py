@@ -36,22 +36,33 @@ class CorpusLoadError(RuntimeError):
 
 
 class BatchEmbedder(Protocol):
+    """An embedding client that embeds a batch of corpus texts in one call."""
+
     async def embed_many(
         self,
         texts: Sequence[str],
         *,
         task_type: str,
         deadline: PipelineDeadline,
-    ) -> list[list[float]]: ...
+    ) -> list[list[float]]:
+        """Return one embedding per text, in input order.
+
+        Raises:
+            ProviderError: When embedding fails. A 429 status marks a rate
+                limit, which the loader waits out and retries.
+        """
 
 
 class CorpusWriter(Protocol):
+    """A store that writes embedded corpus rows."""
+
     async def upsert(
         self,
         rows: Sequence[Mapping[str, Any]],
         *,
         timeout_seconds: float,
-    ) -> None: ...
+    ) -> None:
+        """Insert ``rows``, replacing any existing row with the same recipe id."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +74,7 @@ class CorpusCheckpoint:
     next_index: int
 
     def as_dict(self) -> dict[str, Any]:
+        """Return the JSON object that `write` stores."""
         return {
             "version": CHECKPOINT_VERSION,
             "fingerprint": self.fingerprint,
@@ -82,6 +94,12 @@ class CorpusCheckpoint:
 
     @classmethod
     def read(cls, path: Path) -> "CorpusCheckpoint":
+        """Load a checkpoint that `write` stored.
+
+        Raises:
+            CorpusLoadError: When the file is unreadable, has another version,
+                or holds invalid progress.
+        """
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, TypeError, ValueError) as exc:
@@ -122,6 +140,7 @@ class CorpusLoadSummary:
 
     @property
     def completed(self) -> bool:
+        """Whether every selected recipe is loaded."""
         return self.resumed_from + self.processed_this_run == self.total_recipes
 
 

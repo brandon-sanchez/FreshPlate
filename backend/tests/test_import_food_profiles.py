@@ -23,10 +23,13 @@ def test_writes_the_seed_and_reports_gaps(tmp_path, capsys):
         str(FIXTURES / "food_profile_catalog.csv"),
     ]
     assert main([*args, "--output", str(output)]) == 0
-    assert "('basmati rice', 'rice')" in output.read_text()
+    seed = output.read_text()
+    assert "('basmati rice', 'rice')" in seed
+    assert "\"tsp\": 2.8}'::jsonb, 149, 'usda', 'fdc:169230')" in seed
     report = capsys.readouterr().out
     assert "No whole-item (each) weight (4):" in report
     assert "garlic [clove, cup, tsp]" in report
+    assert "No calories (1):\n  lettuce\n" in report
 
 
 def test_description_mismatch_fails_without_writing(tmp_path, capsys):
@@ -72,7 +75,7 @@ def test_refuses_to_overwrite_an_existing_migration(tmp_path, capsys):
 def sr_legacy_zip() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as bundle:
-        for name in ("food.csv", "food_portion.csv"):
+        for name in ("food.csv", "food_portion.csv", "food_nutrient.csv"):
             bundle.write(FIXTURES / name, f"FoodData_Central_sr_legacy/{name}")
     return buffer.getvalue()
 
@@ -103,6 +106,7 @@ def test_an_interrupted_download_leaves_no_csv_behind(tmp_path, monkeypatch):
     assert download_usda(target) == target
     assert sorted(path.name for path in target.iterdir()) == [
         "food.csv",
+        "food_nutrient.csv",
         "food_portion.csv",
     ]
     assert (target / "food.csv").read_bytes() == (FIXTURES / "food.csv").read_bytes()

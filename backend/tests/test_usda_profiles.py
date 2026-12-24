@@ -262,3 +262,13 @@ def test_seed_sql_is_sorted_and_guards_non_usda_rows(profiles):
     assert forward.index("'all-purpose flour'") < forward.index("'tomato'")
     assert "('basmati rice', 'rice')" in forward
     assert "('rice', 'rice')" in forward
+
+
+def test_profiles_carry_usda_energy_per_100_grams(profiles):
+    assert profiles["garlic"].kcal_per_100g == D("149")
+    assert profiles["cherry tomato"].kcal_per_100g == D("18")
+    assert profiles["lettuce"].kcal_per_100g is None
+    seed = render_seed_sql([profiles["lettuce"], profiles["rice"]])
+    assert "::jsonb, NULL, 'usda', 'fdc:169248')" in seed
+    assert ", 365, 'usda', 'fdc:168877')" in seed
+    assert "kcal_per_100g = EXCLUDED.kcal_per_100g" in seed
