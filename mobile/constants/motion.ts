@@ -22,7 +22,7 @@ export const motionSpring = {
 export const motionScale = {
   /** Where a toggled icon starts before it springs back to full size. */
   toggle: 0.8,
-  /** How far a card shrinks for a moment to confirm a swipe that started a cook. */
+  /** How far a card shrinks for a moment to confirm a right swipe. */
   press: 0.96,
 } as const;
 

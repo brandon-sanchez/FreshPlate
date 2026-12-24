@@ -47,8 +47,10 @@ type RecipeCardProps = {
   onPreview: (recipe: RecipeSuggestion) => void;
   /** Called by "More like this". */
   onMoreLikeThis: (recipe: RecipeSuggestion) => void;
-  /** Starts a cook; called by a right swipe or the "Cook this" screen reader action. */
+  /** Asks to cook the recipe; called by a right swipe or the "Cook this" screen reader action. */
   onCook: (recipe: RecipeSuggestion) => void;
+  /** Called when a left swipe commits, or first by the "Not this" screen reader action. */
+  onDiscardStart: () => void;
   /**
    * Takes the card out of the feed; called once a left swipe has thrown it
    * off the screen, or by the "Not this" screen reader action.
@@ -66,8 +68,8 @@ type RecipeCardProps = {
  * Renders one recipe in the feed: photo with the save toggle, title, Time and
  * Serves, the ingredient teaser, and the "Less like this" and "More like this"
  * buttons. Tapping anywhere else on the card opens the preview. A right swipe
- * starts a cook and a left swipe discards the card; screen readers get both as
- * actions on the card. The feed plays the card's exit when a button sweeps it
+ * asks to cook it and a left swipe discards the card; screen readers get both
+ * as actions on the card. The feed plays the card's exit when a button sweeps it
  * away.
  */
 const RecipeCard = memo(function RecipeCard({
@@ -85,6 +87,7 @@ const RecipeCard = memo(function RecipeCard({
   onPreview,
   onMoreLikeThis,
   onCook,
+  onDiscardStart,
   onDiscard,
   saved,
   onToggleSave,
@@ -147,6 +150,7 @@ const RecipeCard = memo(function RecipeCard({
         testKey={recipe.recipe_id}
         reducedMotion={reducedMotion}
         onCook={cook}
+        onDiscardStart={onDiscardStart}
         onDiscard={discard}
       >
         <NativeAnimated.View
@@ -184,7 +188,10 @@ const RecipeCard = memo(function RecipeCard({
                 const actions: Record<string, () => void> = {
                   activate: () => onPreview(recipe),
                   [SWIPE_COOK_LABEL]: cook,
-                  [SWIPE_DISCARD_LABEL]: discard,
+                  [SWIPE_DISCARD_LABEL]: () => {
+                    onDiscardStart();
+                    discard();
+                  },
                 };
                 actions[nativeEvent.actionName]?.();
               }}

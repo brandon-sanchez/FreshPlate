@@ -54,8 +54,16 @@ type RecipeFeedProps = {
   header: ReactNode;
   /** Opens the preview sheet; called when a card is tapped. */
   onPreview: (recipe: RecipeSuggestion) => void;
-  /** Starts a cook of the recipe from a right swipe on its card. */
+  /**
+   * Called with a card's recipe on a right swipe or its "Cook this" screen
+   * reader action. The card stays in the feed.
+   */
   onCook: (recipe: RecipeSuggestion) => void;
+  /**
+   * Called as the user starts to discard a card or asks for more or less like
+   * one, so a right swipe that hasn't started its cook can be dropped.
+   */
+  onCancelSwipe: () => void;
 };
 
 // Viewport points the stacked carousel keeps beside its card: the 44 pt
@@ -74,8 +82,8 @@ const replacementTransition = LinearTransition.duration(360).easing(
 
 /**
  * The vertical feed of generated recipe cards with prefetch, dismiss, save and
- * cook actions. A right swipe on a card starts a cook through `onCook`. A left
- * swipe discards the card through `onDismiss` and shows an Undo toast that
+ * cook actions. A right swipe on a card asks to cook it through `onCook`. A
+ * left swipe discards the card through `onDismiss` and shows an Undo toast that
  * brings it back through `onRestore`.
  */
 export default function RecipeFeed({
@@ -101,6 +109,7 @@ export default function RecipeFeed({
   header,
   onPreview,
   onCook,
+  onCancelSwipe,
 }: RecipeFeedProps) {
   const { colors } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
@@ -179,8 +188,11 @@ export default function RecipeFeed({
     onDismiss,
   });
   const lessLikeThis = useCallback(
-    (recipe: RecipeSuggestion) => steer("less", recipe),
-    [steer],
+    (recipe: RecipeSuggestion) => {
+      onCancelSwipe();
+      steer("less", recipe);
+    },
+    [onCancelSwipe, steer],
   );
   const discard = useCallback(
     (recipe: RecipeSuggestion) => {
@@ -194,8 +206,11 @@ export default function RecipeFeed({
     [onDismiss, onRestore],
   );
   const moreLikeThis = useCallback(
-    (recipe: RecipeSuggestion) => steer("more", recipe),
-    [steer],
+    (recipe: RecipeSuggestion) => {
+      onCancelSwipe();
+      steer("more", recipe);
+    },
+    [onCancelSwipe, steer],
   );
   const renderCard = useCallback(
     ({ item }: { item: RecipeSuggestion; index: number }) => (
@@ -214,6 +229,7 @@ export default function RecipeFeed({
         onPreview={onPreview}
         onMoreLikeThis={moreLikeThis}
         onCook={onCook}
+        onDiscardStart={onCancelSwipe}
         onDiscard={discard}
         saved={savedIds.has(item.recipe_id)}
         onToggleSave={onToggleSave}
@@ -236,6 +252,7 @@ export default function RecipeFeed({
       isSavePending,
       onPreview,
       onCook,
+      onCancelSwipe,
       discard,
     ],
   );

@@ -1,5 +1,7 @@
 """Cook endpoints: plan the checklist, check readiness, confirm a cook."""
 
+import asyncio
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -115,9 +117,9 @@ async def check_cook_readiness(
             read.
     """
     try:
-        lines = await foods.list_food_lines(payload.household_id)
-        last_confirmed = await history.last_confirmed_amounts(
-            payload.household_id, payload.recipe_id
+        lines, last_confirmed = await asyncio.gather(
+            foods.list_food_lines(payload.household_id),
+            history.last_confirmed_amounts(payload.household_id, payload.recipe_id),
         )
     except (FoodLinesError, CookHistoryError) as exc:
         raise HTTPException(
