@@ -15,7 +15,8 @@ import os
 import subprocess
 import time
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
@@ -69,6 +70,10 @@ class DB:
         out = self.run(sql, **kwargs)
         return json.loads(out) if out else None
 
+    def apply(self, migrations: tuple[str, ...]) -> None:
+        for migration in migrations:
+            self.run((MIGRATIONS / migration).read_text())
+
 
 FOODS_MIGRATIONS = (
     "20260329180000_create_inventory_tables.sql",
@@ -77,15 +82,39 @@ FOODS_MIGRATIONS = (
     "20261107120000_add_foods_and_lots.sql",
 )
 
+UNGROUPED_BASICS_MIGRATIONS = (
+    *FOODS_MIGRATIONS,
+    "20260804220854_recipe_feed_sessions.sql",
+    "20260805190000_recipe_feed_retrieval_cursor.sql",
+    "20260905063603_secure_atomic_recipe_feed_refills.sql",
+    "20261116140000_add_kitchen_basics.sql",
+)
+BASIC_GROUPS_MIGRATION = "20261223120000_add_kitchen_basic_groups.sql"
+KITCHEN_BASICS_MIGRATIONS = (*UNGROUPED_BASICS_MIGRATIONS, BASIC_GROUPS_MIGRATION)
+
 
 _HOSTED_TABLES_NO_MIGRATION_CREATES = """
   CREATE TABLE public.profiles(id uuid primary key references auth.users(id) on delete cascade);
-  CREATE TABLE public.households(id uuid primary key, created_by uuid references public.profiles(id) on delete set null);
+  CREATE TABLE public.households(
+    id uuid primary key default gen_random_uuid(),
+    created_by uuid references public.profiles(id) on delete set null,
+    name text NOT NULL DEFAULT 'My Household',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  );
+  ALTER TABLE public.households ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY "Authenticated users can create households" ON public.households
+    FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+  CREATE POLICY "Creator can update household" ON public.households
+    FOR UPDATE USING (created_by = auth.uid());
   CREATE TABLE public.household_members(
     household_id uuid references public.households(id) on delete cascade,
     user_id uuid references public.profiles(id) on delete cascade,
     role text NOT NULL DEFAULT 'member'
   );
+  CREATE POLICY "Users can read own households" ON public.households
+    FOR SELECT USING (id IN (
+      SELECT household_id FROM public.household_members WHERE user_id = auth.uid()));
 """
 
 
@@ -122,8 +151,7 @@ def disposable_database(migrations: tuple[str, ...]) -> Iterator[DB]:
         """)
         db.run(_HOSTED_TABLES_NO_MIGRATION_CREATES)
         db.run(f"INSERT INTO public.profiles VALUES ({q(USER)}), ({q(OTHER)});")
-        for migration in migrations:
-            db.run((MIGRATIONS / migration).read_text())
+        db.apply(migrations)
         yield db
     finally:
         admin.run(f"DROP DATABASE {name} WITH (FORCE)")
@@ -171,31 +199,45 @@ def add_lot(
     return db.run(sql, role=role, user=user, check=False)
 
 
+@contextmanager
+def holding(db: DB, sql: str, *, role=None, user=None) -> Iterator[None]:
+    """Keep sql's locks in another session's open transaction, then commit it."""
+    proc = subprocess.Popen(
+        [*PSQL, db.dsn],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        proc.stdin.write(session_prefix(role, user) + f"BEGIN; {sql} SELECT 'holding';\n")
+        proc.stdin.flush()
+        while (line := proc.stdout.readline()) and line.strip() != "holding":
+            pass
+        assert line.strip() == "holding", proc.stderr.read()
+        yield
+        proc.stdin.write("COMMIT;\n")
+    finally:
+        proc.stdin.close()
+        returncode = proc.wait(timeout=10)
+    assert returncode == 0, proc.stderr.read()
+
+
+def wait_until_blocked(db: DB, *actions: Future) -> None:
+    """Return once every action has finished or is waiting on a lock."""
+    deadline = time.monotonic() + 5
+    waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    while int(db.run(waiting)) < sum(not action.done() for action in actions):
+        assert time.monotonic() < deadline, "an action neither finished nor waited"
+        time.sleep(0.05)
+
+
 def while_holding(db: DB, hold_sql: str, action, *, role=None, user=None):
     """Run action while another session holds hold_sql's locks in an open transaction.
 
     Commits the holder only after action is seen waiting on a lock, so every
     caller exercises real overlap, then returns action's result.
     """
-    proc = subprocess.Popen(
-        [*PSQL, db.dsn],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-    )
-    proc.stdin.write(session_prefix(role, user) + f"BEGIN; {hold_sql} SELECT 'holding';\n")
-    proc.stdin.flush()
-    while (line := proc.stdout.readline()) and line.strip() != "holding":
-        pass
-    assert line.strip() == "holding", proc.stderr.read()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(action)
-        deadline = time.monotonic() + 5
-        waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
-        while db.run(waiting) == "0":
-            assert time.monotonic() < deadline and not future.done(), (
-                "action never waited on the held lock"
-            )
-            time.sleep(0.05)
-        proc.stdin.write("COMMIT;\n")
-        proc.stdin.close()
-        assert proc.wait(timeout=10) == 0, proc.stderr.read()
+        with holding(db, hold_sql, role=role, user=user):
+            future = pool.submit(action)
+            wait_until_blocked(db, future)
+            assert not future.done(), "action never waited on the held lock"
         return future.result(timeout=10)
