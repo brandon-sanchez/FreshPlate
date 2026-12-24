@@ -66,12 +66,14 @@ class SupabaseFoodProfileStore:
             self._legacy_jwt = True
         self._http_client = http_client
 
-    async def list_unestimated_food_facts(self) -> list[dict[str, Any]]:
-        """Return live ``food_facts`` rows whose profile was never estimated.
+    async def list_estimate_candidates(self) -> list[dict[str, Any]]:
+        """Return live ``food_facts`` rows whose profile may need an estimate.
 
-        Covers every household, in food id order. Archived foods are left
-        out. Rows with no profile are included, since their facts were never
-        estimated either.
+        A row qualifies when its profile's unit facts were never estimated,
+        or when its profile has no calories and was never asked for them.
+        ``needs_estimate`` makes the final call. Covers every household, in
+        food id order. Archived foods are left out. Rows with no profile are
+        included, since their facts were never estimated either.
 
         Raises:
             FoodProfileStoreError: When Supabase cannot be reached or rejects
@@ -84,7 +86,11 @@ class SupabaseFoodProfileStore:
                 "food_facts",
                 params={
                     "archived_at": "is.null",
-                    "profile_estimated_at": "is.null",
+                    "or": (
+                        "(profile_estimated_at.is.null,"
+                        "and(profile_kcal_per_100g.is.null,"
+                        "profile_kcal_estimated_at.is.null))"
+                    ),
                     "order": "id",
                     "limit": str(_PAGE_SIZE),
                     "offset": str(len(rows)),
@@ -103,9 +109,10 @@ class SupabaseFoodProfileStore:
     ) -> str | None:
         """Store an estimate on its profile and link the food to that profile.
 
-        Calls ``save_food_profile_estimate``, which writes the facts only when
-        the profile was never estimated and pins an unmatched food to the
-        profile. Calling it again for the same profile changes no facts.
+        Calls ``save_food_profile_estimate``, which writes unit facts and
+        calories each only when the profile was never estimated for them, and
+        pins an unmatched food to the profile. Calling it again for the same
+        profile changes no facts.
 
         Args:
             food_id: The ``foods.id`` the estimate was made for.
@@ -129,6 +136,7 @@ class SupabaseFoodProfileStore:
                 "p_unit_grams": {
                     unit: _number(grams) for unit, grams in estimate.unit_grams.items()
                 },
+                "p_kcal_per_100g": _number(estimate.kcal_per_100g),
                 "p_estimated_by": estimate.estimated_by,
             },
         )

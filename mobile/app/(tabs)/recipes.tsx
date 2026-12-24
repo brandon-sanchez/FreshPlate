@@ -55,11 +55,12 @@ type OpenRecipe = {
 const SWIPE_CHECK_LIMIT_MS = 1000;
 
 /**
- * The Recipes tab: a feed generated for this kitchen, and the household's
- * saved recipes. A recipe opened from either one, or swiped right in the feed,
- * is checked against the kitchen before it can be cooked. A swipe starts the
- * cook only if the check passes within `SWIPE_CHECK_LIMIT_MS`; otherwise it
- * opens the preview, where the cook button takes over.
+ * Shows the Recipes tab: the generated recipe feed, the household's saved
+ * recipes, and the questions that tune the feed. A recipe opened from the feed
+ * or the saved list, or swiped right in the feed, is checked against the
+ * kitchen before it can be cooked. A swipe starts the cook only if the check
+ * passes within `SWIPE_CHECK_LIMIT_MS`; otherwise it opens the preview, where
+ * the cook button takes over.
  */
 export default function RecipesScreen() {
   const router = useRouter();

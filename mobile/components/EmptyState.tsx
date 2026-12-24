@@ -11,6 +11,11 @@ type EmptyStateProps = {
   onCtaPress?: () => void;
 };
 
+/**
+ * Shows a centered message for a screen with nothing to list, with an
+ * optional icon. The call-to-action button shows only when both `ctaLabel`
+ * and `onCtaPress` are set.
+ */
 function EmptyState({ icon, title, message, ctaLabel, onCtaPress }: EmptyStateProps) {
   const { colors, fonts } = useTheme();
 
