@@ -1,5 +1,3 @@
-"""Every public table, view and client-callable function carries a COMMENT ON."""
-
 from __future__ import annotations
 
 import pytest
