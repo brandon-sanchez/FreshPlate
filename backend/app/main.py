@@ -1,3 +1,5 @@
+"""FastAPI app factory: routers, logging, middleware and error handlers."""
+
 import logging
 from contextlib import asynccontextmanager
 
@@ -79,9 +81,11 @@ def configure_logging() -> None:
 
 
 def configure_exception_handlers(app: FastAPI) -> None:
-    """Project convention: error responses are `{"error": "...", "code": "..."}` at the
-    top level. When a handler raises HTTPException with a dict detail matching that
-    shape, surface it directly instead of wrapping it under `detail`.
+    """Register a handler that returns HTTP errors as `{"error", "code"}` bodies.
+
+    An HTTPException whose detail is a dict with an ``error`` key is returned
+    as that dict. Any other detail becomes
+    `{"error": str(detail), "code": "HTTP_<status>"}`.
     """
 
     @app.exception_handler(HTTPException)

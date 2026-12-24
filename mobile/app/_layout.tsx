@@ -33,7 +33,7 @@ const queryClient = new QueryClient({
 // Re-export ErrorBoundary so Expo Router can catch rendering crashes in this layout.
 export { ErrorBoundary } from "expo-router";
 
-// Tells Expo Router which tab to show first when the app opens.
+/** Keeps the tab group beneath any screen a deep link opens, so it can go back. */
 export const unstable_settings = {
   initialRouteName: "(tabs)",
 };
@@ -41,7 +41,10 @@ export const unstable_settings = {
 // Keep the splash screen visible until fonts are loaded.
 SplashScreen.preventAutoHideAsync();
 
-//  Root Layout
+/**
+ * Keeps the splash screen up until the app's fonts load, then renders the
+ * navigation stack inside the app's providers.
+ */
 export default function RootLayout() {
   // useFonts returns [loaded: boolean, error: Error | null]
   const [loaded, error] = useFonts({

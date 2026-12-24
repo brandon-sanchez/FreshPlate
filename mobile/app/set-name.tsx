@@ -8,6 +8,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
 
+/** Asks for the person's first and last name and saves them as their profile's display name. */
 export default function SetNameScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();

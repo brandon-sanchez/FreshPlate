@@ -88,7 +88,12 @@ async function loadHouseholdId(userId: string): Promise<string | null> {
 
 let initialized = false;
 
-//  Auth Store
+/**
+ * Holds the Supabase session, user and household id. `initialize` restores
+ * the saved session and follows auth changes, and signs out a user whose
+ * household is missing or fails to load. `isLoading` stays `true` until the
+ * first session check settles.
+ */
 export const useAuthStore = create<AuthState>((set) => ({
   session: null,
   user: null,
