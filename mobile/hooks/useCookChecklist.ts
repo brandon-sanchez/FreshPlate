@@ -38,10 +38,11 @@ const COOK_ALREADY_CONFIRMED = "COOK_ALREADY_CONFIRMED";
  * both queries, marks the lines whose stock fell, and keeps the cook. Any
  * other failure shows an error toast and keeps the cook.
  *
- * @param onConfirmed - Receives the cooked recipe before the active cook is
- *   cleared, so the caller can keep showing it, and the recorded cook event's
- *   id. The id is `null` when the cook was already confirmed and its event
- *   couldn't be read.
+ * @param options - The checklist's callbacks.
+ * @param options.onConfirmed - Receives the cooked recipe before the active
+ *   cook is cleared, so the caller can keep showing it, and the recorded cook
+ *   event's id. The id is `null` when the cook was already confirmed and its
+ *   event couldn't be read.
  */
 export function useCookChecklist({
   onConfirmed,

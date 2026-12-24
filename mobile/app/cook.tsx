@@ -18,10 +18,10 @@ type Stage =
   | { kind: "done"; recipe: RecipeSuggestion; askEatersFor: string | null };
 
 /**
- * The active cook's recipe, reachable from the "Cooking" banner after any
- * restart, its done-cooking checklist, and the success screen after the cook
- * is confirmed. The `stage=checklist` param opens the checklist first. The
- * success screen asks who ate, offers to save the recipe, then goes to
+ * Shows the active cook's recipe, reachable from the "Cooking" banner after
+ * any restart, its done-cooking checklist, and the success screen after the
+ * cook is confirmed. The `stage=checklist` param opens the checklist first.
+ * The success screen asks who ate, offers to save the recipe, then goes to
  * Inventory, where the deducted stock shows. The screen closes if the cook
  * ends any other way.
  */

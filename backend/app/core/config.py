@@ -1,3 +1,5 @@
+"""Backend settings, read from the environment and ``backend/.env``."""
+
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
@@ -75,6 +77,7 @@ class Settings(BaseSettings):
     @field_validator("supabase_url")
     @classmethod
     def secure_supabase_url(cls, value: str) -> str:
+        """Apply `validate_supabase_url` to ``supabase_url``."""
         return validate_supabase_url(value)
 
     @property
