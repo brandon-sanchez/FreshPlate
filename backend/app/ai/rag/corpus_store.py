@@ -36,6 +36,7 @@ class RecipeEmbeddingRow(BaseModel):
     @field_validator("title", "content")
     @classmethod
     def text_must_not_be_blank(cls, value: str) -> str:
+        """Reject a title or content that is only whitespace."""
         if not value.strip():
             raise ValueError("Recipe text must not be blank")
         return value
@@ -43,6 +44,7 @@ class RecipeEmbeddingRow(BaseModel):
     @field_validator("embedding")
     @classmethod
     def embedding_must_be_finite(cls, value: list[float]) -> list[float]:
+        """Reject an embedding that contains NaN or infinity."""
         if not all(math.isfinite(item) for item in value):
             raise ValueError("Recipe embedding must contain finite numbers")
         return value

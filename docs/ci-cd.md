@@ -17,6 +17,32 @@ The jobs run in parallel, each on its own GitHub-hosted machine.
 
 The `Docker build` job exists because the production image can break while every test passes. A missing system package or a bad `COPY` path is invisible to `pytest`. The job builds the same Dockerfile that production uses, on the same arm64 architecture as the Lambda function, so the PR fails instead of the release. It caches image layers in GitHub Actions, so an unchanged dependency layer is not rebuilt.
 
+## Lint checks the documentation and private-member rules
+
+The documentation and visibility rules in the repository's agent instructions are lint rules, so a PR that breaks one fails CI.
+
+In `backend/`, Ruff runs the `D` (pydocstyle) rules with the Google convention, and `SLF001`. The settings live in `backend/pyproject.toml`.
+
+- `D100` to `D104` fail on a public module, package, class, method or function that has no docstring. A name that starts with `_` is private and needs none. `D105` (magic methods) and `D107` (`__init__`) are off, because the class docstring documents construction.
+- `D417` fails when a docstring has an `Args:` section that leaves out a parameter. Either list every parameter or drop the section.
+- The other `D` rules check the docstring format, such as the blank line after the summary line (`D205`).
+- `D` is off for `tests/`. Test functions need no docstring.
+- `SLF001` fails when code reads a `_private` attribute of another module or object with dot syntax, in tests too. It can't see a name passed as a string, such as `monkeypatch.setattr(module, "_name", ...)`, but that call still reaches a private name, so the same rule applies. Test through the public API. If a test needs a hook, such as clearing a cache, make it a documented public function. Add `# noqa: SLF001` with a one-line reason only when no public alternative can exist.
+
+To fix a failure, run `ruff check .` in `backend/`, then write the missing docstring or move the access to a public name. Ruff can't write docstrings, so `--fix` does not help with `D10x`.
+
+In `mobile/`, ESLint runs `eslint-plugin-jsdoc` over every `.ts` and `.tsx` file except tests. The settings live in `mobile/eslint.config.js`. The rules report warnings, and `npm run lint` allows none, so each one fails CI.
+
+- `jsdoc/require-jsdoc` fails on an exported function, component, hook, class, constant, type, interface or enum with no `/** */` comment. Code that is not exported needs none.
+- `jsdoc/no-types` fails on a type in braces, such as `@param {string} name`. The TypeScript signature already carries the type.
+- `jsdoc/require-hyphen-before-param-description` fails on `@param name description`. Write `@param name - description`.
+- `jsdoc/check-param-names` fails when a `@param` names a parameter the function does not have, or documents `options.enabled` without first documenting `options`. Leaving a parameter out is fine.
+- `jsdoc/informative-docs` fails on a comment that only repeats the name it describes, such as "The card." on a `card` prop.
+
+`@param` and `@returns` are optional. Add them only when they say something the signature can't.
+
+To fix a failure, run `npm run lint` in `mobile/`, then add or correct the comment that the warning points to.
+
 ## Each commit runs CI once
 
 The workflow listens for two events:

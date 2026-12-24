@@ -30,9 +30,9 @@ export function RecipeScreenHeader() {
 }
 
 /**
- * Renders the feed's context line, which counts the ingredients or the
- * preferences that tune the feed, beside a button that opens the session
- * questions.
+ * Shows the Recipes context line and a button that opens the preference
+ * questions, labeled "Edit answers" once any are answered. Stacks vertically
+ * at large text sizes.
  */
 export function RecipeContextBar({
   itemCount,
