@@ -60,9 +60,7 @@ export default function SpicesScreen() {
   const [landed, setLanded] = useState<Landed | null>(null);
   const [sheet, setSheet] = useState<"add" | "new-group" | null>(null);
   const [editing, setEditing] = useState(false);
-  // The iOS header never widens a mounted button's slot, so the button is
-  // unmounted for one commit whenever it changes.
-  const headerFor = useValueAfterCommit(editing);
+  const remountingHeaderButton = useValueAfterCommit(editing) !== editing;
   const [picturesOnScreen, setPicturesOnScreen] = useState(true);
   const picturesHeight = useRef(0);
 
@@ -168,7 +166,7 @@ export default function SpicesScreen() {
           headerBackTitle: "Profile",
           headerBackButtonDisplayMode: "minimal",
           headerRight: () =>
-            headerFor !== editing ? null : editing ? (
+            remountingHeaderButton ? null : editing ? (
               <Pressable
                 onPress={() => showEditing(false)}
                 accessibilityRole="button"
