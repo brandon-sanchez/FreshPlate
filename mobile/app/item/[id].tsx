@@ -36,6 +36,10 @@ type StorageLocation = "fridge" | "freezer" | "pantry";
 const MIN_DAYS = -7;
 const MAX_DAYS = 90;
 
+/**
+ * Shows one inventory batch, where the person edits its name, expiration,
+ * storage and remaining amount, or deletes it.
+ */
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

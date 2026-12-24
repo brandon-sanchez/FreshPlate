@@ -80,6 +80,10 @@ const KEYBOARD_SCROLL_PROPS = {
   keyboardDismissMode: "interactive",
 } as const;
 
+/**
+ * Shows the household's foods with search, filters, grouping and sorting,
+ * and a Recently used up section for bringing foods back.
+ */
 export default function InventoryScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();

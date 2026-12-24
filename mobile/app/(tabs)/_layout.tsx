@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import GlassTabBar from "@/components/glass-tab-bar";
 
+/** Renders the Home, Inventory, Add item, Recipes and Profile tabs above the glass tab bar. */
 export default function TabLayout() {
   return (
     <Tabs tabBar={(props) => <GlassTabBar {...props} />}

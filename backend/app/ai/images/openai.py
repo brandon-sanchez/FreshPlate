@@ -42,6 +42,18 @@ class OpenAIImageProvider:
         self._client = client
 
     async def generate(self, prompt: str, *, kind: str) -> bytes | None:
+        """Return one generated PNG, or None when generation is off or unfunded.
+
+        Makes one billed API call with no retry.
+
+        Args:
+            prompt: The image description, at most 8000 UTF-8 bytes.
+            kind: ``recipe`` for a 1536x1024 image or ``ingredient`` for a
+                1024x1024 one.
+
+        Raises:
+            ProviderError: When the API call fails or returns an unusable image.
+        """
         if not self._enabled or not self._api_key or self._monthly_cap_microusd <= 0:
             return None
         if not prompt.strip():
