@@ -1,5 +1,3 @@
-"""Spice group, tick and arrangement tests against a disposable PostgreSQL cluster."""
-
 # ruff: noqa: E501
 
 from __future__ import annotations
