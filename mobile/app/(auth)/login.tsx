@@ -154,7 +154,9 @@ export default function LoginScreen() {
         </View>
       </Animated.View>
 
-      <Animated.View style={buttonsAnimatedStyle}>
+      {/* Android fades each child on its own unless the group composites
+          offscreen, which shows the Google button's shadow through its fill. */}
+      <Animated.View style={buttonsAnimatedStyle} needsOffscreenAlphaCompositing>
         <View style={styles.buttons}>
           <Pressable
             style={({ pressed }) => [
