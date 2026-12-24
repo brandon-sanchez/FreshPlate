@@ -133,7 +133,7 @@ function glowOpacityOf(name: string): number {
 }
 
 async function chooseTab(name: string) {
-  fireEvent.press(screen.getByRole("tab", { name }));
+  fireEvent.press(screen.getByRole("button", { name }));
   await advanceInSteps(400);
 }
 

@@ -151,6 +151,12 @@ it("lists the food's batches in the order cooking draws them, tagging the next o
   expect(screen.getAllByText("Use first")).toHaveLength(1);
 });
 
+it("reads the food's name as the screen heading", async () => {
+  renderScreen();
+
+  expect(await screen.findByRole("header", { name: "Milk" })).toBeOnTheScreen();
+});
+
 it("shows the food's photo beside its name", async () => {
   mockFetchFoodImage.mockResolvedValue({
     status: "ready",
