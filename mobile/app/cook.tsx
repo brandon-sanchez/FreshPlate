@@ -4,6 +4,7 @@ import Toast from "@/lib/toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CookChecklist from "@/components/cook-checklist";
 import CookSuccess from "@/components/cook-success";
+import WhoAteSheet from "@/components/who-ate-sheet";
 import { RecipeView, cookFooterTop } from "@/components/recipe-detail";
 import { ToastHost } from "@/components/toastConfig";
 import { useActiveCook } from "@/hooks/useActiveCook";
@@ -14,14 +15,15 @@ type Stage =
   | { kind: "recipe" }
   | { kind: "checklist" }
   // Holds the recipe because confirming clears the active cook.
-  | { kind: "done"; recipe: RecipeSuggestion };
+  | { kind: "done"; recipe: RecipeSuggestion; askEatersFor: string | null };
 
 /**
  * Shows the active cook's recipe, reachable from the "Cooking" banner after
  * any restart, its done-cooking checklist, and the success screen after the
  * cook is confirmed. The `stage=checklist` param opens the checklist first.
- * The success screen offers to save the recipe, then goes to Inventory, where
- * the deducted stock shows. The screen closes if the cook ends any other way.
+ * The success screen asks who ate, offers to save the recipe, then goes to
+ * Inventory, where the deducted stock shows. The screen closes if the cook
+ * ends any other way.
  */
 export default function CookScreen() {
   const router = useRouter();
@@ -53,12 +55,19 @@ export default function CookScreen() {
   let content: ReactNode;
   if (stage.kind === "done") {
     content = (
-      <CookSuccess
-        isSaved={saved.savedIds.has(stage.recipe.recipe_id)}
-        isSaving={saved.isToggling}
-        onSave={() => toggleSave(stage.recipe, false)}
-        onDone={() => router.dismissTo("/(tabs)/inventory")}
-      />
+      <>
+        <CookSuccess
+          isSaved={saved.savedIds.has(stage.recipe.recipe_id)}
+          isSaving={saved.isToggling}
+          onSave={() => toggleSave(stage.recipe, false)}
+          onDone={() => router.dismissTo("/(tabs)/inventory")}
+          holdAutoReturn={stage.askEatersFor !== null}
+        />
+        <WhoAteSheet
+          cookEventId={stage.askEatersFor}
+          onClose={() => setStage({ ...stage, askEatersFor: null })}
+        />
+      </>
     );
   } else if (!recipe) {
     return null;
@@ -66,7 +75,9 @@ export default function CookScreen() {
     content = (
       <CookChecklist
         onBack={() => setStage({ kind: "recipe" })}
-        onConfirmed={(confirmed) => setStage({ kind: "done", recipe: confirmed })}
+        onConfirmed={(confirmed, cookEventId) =>
+          setStage({ kind: "done", recipe: confirmed, askEatersFor: cookEventId })
+        }
       />
     );
   } else {
