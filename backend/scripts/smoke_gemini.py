@@ -26,6 +26,8 @@ SMOKE_LATENCY_BUDGET_SECONDS = 25.0
 
 
 class SmokeResponse(BaseModel):
+    """The structured output the smoke check asks Gemini for."""
+
     message: str
 
 
@@ -84,6 +86,12 @@ async def _verify_deprecation_schedule() -> None:
 
 
 async def run_smoke_check() -> None:
+    """Check the model's shutdown schedule, a live call and an invalid key.
+
+    Raises:
+        SystemExit: When GEMINI_API_KEY is not set.
+        RuntimeError: When any check fails.
+    """
     if not settings.gemini_api_key:
         raise SystemExit(
             "GEMINI_API_KEY is not configured. Set it in backend/.env for the "
