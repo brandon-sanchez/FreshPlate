@@ -9,7 +9,7 @@ import { useLeaveWhenEmptied } from "@/hooks/useLeaveWhenEmptied";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import ExpiredLotRow from "@/components/ExpiredLotRow";
-import EmptyState from "@/components/EmptyState";
+import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import { expiredLots } from "@/lib/foodRows";
 import { fontSize, radius } from "@/constants/theme";
 
@@ -63,18 +63,9 @@ export default function ReviewExpiredScreen() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <EmptyState
           icon={
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: radius.pill,
-                backgroundColor: colors.accentSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
+            <EmptyStateIcon>
               <FontAwesome name="check" size={24} color={colors.accent} />
-            </View>
+            </EmptyStateIcon>
           }
           title="Nothing expired"
           message="Every batch in your kitchen is still in date."

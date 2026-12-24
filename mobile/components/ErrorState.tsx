@@ -1,20 +1,35 @@
-import { Pressable, Text, View } from "react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
 
 type ErrorStateProps = {
+  /** Bold line naming the failure. Defaults to "Something went wrong". */
   title?: string;
+  /** Muted line under the title. Defaults to a check-your-connection hint. */
   message?: string;
+  /** Shows a Try again button that calls this. */
   onRetry?: () => void;
 };
 
-/** Shows a centered error message, with a "Try again" button when `onRetry` is set. */
+/**
+ * Renders the app's one full-area error: a display-face title, a muted message
+ * and an optional Try again button. Fills and centers in its parent. Screen
+ * readers hear "Error", the title and the message when it appears or either
+ * one changes.
+ */
 function ErrorState({
   title = "Something went wrong",
   message = "We couldn't load this right now. Check your connection and try again.",
   onRetry,
 }: ErrorStateProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, fontSize, lineHeight, radius, spacing } = useTheme();
+
+  useEffect(() => {
+    // iOS gives accessibilityRole="alert" no trait, so only an announcement reaches VoiceOver.
+    AccessibilityInfo.announceForAccessibilityWithOptions(`Error. ${title}. ${message}`, {
+      queue: true,
+    });
+  }, [title, message]);
 
   return (
     <View
@@ -23,23 +38,12 @@ function ErrorState({
         alignItems: "center",
         justifyContent: "center",
         paddingVertical: 48,
-        paddingHorizontal: 32,
-        gap: 8,
+        paddingHorizontal: spacing.xxxl,
+        gap: spacing.sm,
       }}
     >
       <Text
-        style={{
-          color: colors.crit,
-          fontFamily: fonts.bodyStrong,
-          fontSize: fontSize.caption,
-          letterSpacing: 0.7,
-          textTransform: "uppercase",
-          marginBottom: 4,
-        }}
-      >
-        Error
-      </Text>
-      <Text
+        accessibilityRole="header"
         style={{
           color: colors.text,
           fontFamily: fonts.display,
@@ -56,7 +60,7 @@ function ErrorState({
           fontFamily: fonts.body,
           fontSize: fontSize.label,
           textAlign: "center",
-          lineHeight: 19,
+          lineHeight: lineHeight.label,
         }}
       >
         {message}
@@ -64,15 +68,18 @@ function ErrorState({
       {onRetry ? (
         <Pressable
           onPress={onRetry}
-          style={{
-            marginTop: 14,
-            paddingHorizontal: 18,
+          accessibilityRole="button"
+          hitSlop={4}
+          style={({ pressed }) => ({
+            marginTop: spacing.md,
             paddingVertical: 10,
+            paddingHorizontal: spacing.cardPad,
             borderRadius: radius.pill,
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surface,
-          }}
+            opacity: pressed ? 0.85 : 1,
+          })}
         >
           <Text
             style={{
