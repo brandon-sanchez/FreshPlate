@@ -106,6 +106,7 @@ export function renameBasic(list: KitchenBasicsList, basicId: string, name: stri
 /**
  * Moves an item to a place in any group.
  *
+ * @param to - The item's new place.
  * @param to.index - Its position in that group once moved. A position past the end means last.
  */
 export function moveBasic(
