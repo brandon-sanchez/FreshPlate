@@ -1,5 +1,3 @@
-"""Kitchen basics read access and feed session tests against a disposable PostgreSQL cluster."""
-
 # ruff: noqa: E501
 
 from __future__ import annotations

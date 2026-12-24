@@ -1,5 +1,3 @@
-"""Starting spice groups for new and existing households, on disposable PostgreSQL."""
-
 # ruff: noqa: E501
 
 from __future__ import annotations
