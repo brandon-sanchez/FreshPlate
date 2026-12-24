@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
+import Pill from "@/components/Pill";
 import UrgencyBar from "@/components/UrgencyBar";
 import type { DrawnLot } from "@/lib/foodRows";
 import { formatAmount, type SubUnit } from "@/lib/amount";
@@ -124,36 +125,6 @@ function Checkbox({ checked }: { checked: boolean }) {
       }}
     >
       {checked ? <Feather name="check" size={15} color={colors.accentInk} /> : null}
-    </View>
-  );
-}
-
-function Pill({
-  label,
-  color,
-  background = "transparent",
-  border = "transparent",
-}: {
-  label: string;
-  color: string;
-  background?: string;
-  border?: string;
-}) {
-  const { fonts } = useTheme();
-  return (
-    <View
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: border,
-        backgroundColor: background,
-      }}
-    >
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.caption, color, letterSpacing: -0.1 }}>
-        {label}
-      </Text>
     </View>
   );
 }
