@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
 import type { RecipePreferences } from "@/types/recipes";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import { fontSize, radius } from "@/constants/theme";
 
 const HEADER_TOP_GAP = 16;
@@ -15,7 +16,6 @@ const HEADER_TOP_GAP = 16;
  * below the top safe area.
  */
 export function RecipeScreenHeader() {
-  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -23,14 +23,7 @@ export function RecipeScreenHeader() {
       testID="recipes-header"
       style={[styles.topBar, { paddingTop: insets.top + HEADER_TOP_GAP }]}
     >
-      <Text
-        style={[
-          styles.screenTitle,
-          { color: colors.text, fontFamily: fonts.display },
-        ]}
-      >
-        Recipes
-      </Text>
+      <ScreenHeader title="Recipes" />
       <ActiveCookBanner style={styles.cookBanner} />
     </View>
   );
@@ -105,11 +98,6 @@ const styles = StyleSheet.create({
   topBar: {
     paddingHorizontal: 24,
     marginBottom: 18,
-  },
-  screenTitle: {
-    fontSize: fontSize.display,
-    lineHeight: 39,
-    letterSpacing: -0.8,
   },
   cookBanner: { marginTop: 14 },
   contextBar: {
