@@ -22,7 +22,12 @@ type RecipeContextComposerProps = {
   placeholder?: string;
 };
 
-// Adapted from @jahed's 21st AI Chat Input: expanding text area and round send action.
+/**
+ * Renders the recipe request text area, which grows while focused or filled,
+ * with a round send button.
+ *
+ * Adapted from the 21st.dev AI Chat Input by `@jahed`.
+ */
 export default function RecipeContextComposer({
   value,
   onChangeText,

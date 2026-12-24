@@ -76,3 +76,21 @@ async def test_one_call_asks_for_every_unit_the_group_counts_in():
     provider = RecordingProvider([GARLIC])
     assert await estimate_missing_facts(server.store(), provider) == 0
     assert provider.prompts[0]["units_wanted"] == ["braid", "head"]
+
+
+@pytest.mark.asyncio
+async def test_a_profile_estimated_before_calories_is_asked_for_its_calories():
+    tajin = food_row(
+        id="tajin-a",
+        name="Tajín",
+        stock_base="g",
+        each_label=None,
+        profile_key="tajin",
+        profile_estimated_at="2026-11-16T00:00:00Z",
+        profile_kcal_per_100g=None,
+    )
+    server = StoreServer([tajin])
+    provider = RecordingProvider([{"food": "tajin", "kcal_per_100g": 250}])
+    assert await estimate_missing_facts(server.store(), provider) == 0
+    (save,) = server.saves
+    assert (save["p_profile_name"], save["p_kcal_per_100g"]) == ("tajin", 250.0)
