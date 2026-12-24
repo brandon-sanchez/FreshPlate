@@ -33,14 +33,15 @@ class BarcodeUpstreamError(Exception):
     """Raised when OFF is unreachable or returns 5xx — caller converts to 502."""
 
 
-def _reset_cache_for_tests() -> None:
-    """Test helper — clears the module-level lookup cache between cases."""
+def clear_lookup_cache() -> None:
+    """Clear the cached barcode lookups, misses included."""
     _lookup_cache.clear()
 
 
 def _strip_category_tag(tag: str) -> str:
-    """OFF category tags look like `en:dairy-products`. Strip the `xx:` prefix
-    and lowercase. If no prefix, return as-is lowercased.
+    """Return an OFF category tag lowercased and without its language prefix.
+
+    OFF category tags look like `en:dairy-products`.
     """
     if ":" in tag:
         _, _, rest = tag.partition(":")

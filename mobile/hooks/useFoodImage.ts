@@ -17,6 +17,7 @@ import { imageQueryPolicy } from "@/lib/image-query";
  *
  * @param foodId - The food's id, or `null` for water or another ingredient
  * that uses no food. `null` never makes a request.
+ * @param options - Query options.
  * @param options.enabled - `false` defers the request until the view is on
  * screen, since the first request for an ingredient may start a paid
  * generation. Defaults to `true`.

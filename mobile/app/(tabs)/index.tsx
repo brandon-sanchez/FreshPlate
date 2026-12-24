@@ -21,6 +21,10 @@ import EmptyState from "@/components/EmptyState";
 const STATUS_BAR_BACKDROP_INDEX = [0];
 const NAME_LINE_HEIGHT = 38;
 
+/**
+ * Shows the Home tab: a greeting, a recipe request prompt, inventory stats,
+ * and the foods that are expired or need using soon.
+ */
 export default function HomeScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();

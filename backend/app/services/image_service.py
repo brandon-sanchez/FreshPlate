@@ -116,43 +116,77 @@ class FoodIdentity(BaseModel):
 
 
 class ImageStore(Protocol):
-    """The spend ledger and image file storage behind `ImageService`."""
+    """The spend ledger and image file storage behind `ImageService`.
 
-    async def find_ready(self, kind: ImageKind, cache_key: str) -> str | None: ...
+    Every method raises `ImageStoreError` when Supabase cannot be reached or
+    returns an unexpected response.
+    """
+
+    async def find_ready(self, kind: ImageKind, cache_key: str) -> str | None:
+        """Return the stored path of a ready image, or None if there is none."""
 
     async def claim(
         self, kind: ImageKind, cache_key: str, requester: str, limits: ClaimLimits
-    ) -> ImageClaim: ...
+    ) -> ImageClaim:
+        """Claim an attempt at the image, reserving spend within ``limits``.
+
+        Only a `claimed` outcome permits a provider call, and that attempt
+        must end in `settle` or `release`.
+        """
 
     async def settle(
         self, asset_id: UUID, reservation_id: UUID, object_path: str
-    ) -> bool: ...
+    ) -> bool:
+        """Mark the attempt ready at ``object_path``.
+
+        Returns:
+            False if this reservation no longer holds the attempt, for
+            example because a newer attempt replaced it.
+        """
 
     async def release(
         self, asset_id: UUID, reservation_id: UUID, *, refund: bool
-    ) -> bool: ...
+    ) -> bool:
+        """Mark the attempt failed, refunding its spend when ``refund`` is true.
 
-    async def upload(self, object_path: str, data: bytes) -> None: ...
+        Returns:
+            False if this reservation no longer holds the attempt, for
+            example because a newer attempt replaced it.
+        """
 
-    async def signed_url(self, object_path: str, ttl_seconds: int) -> str: ...
+    async def upload(self, object_path: str, data: bytes) -> None:
+        """Write WebP ``data`` to ``object_path``, replacing any file there."""
+
+    async def signed_url(self, object_path: str, ttl_seconds: int) -> str:
+        """Return an absolute URL that serves the file for ``ttl_seconds``."""
 
 
 class ImageSubjects(Protocol):
     """Caller-scoped reads of what an image may be requested for."""
 
-    async def find_feed_recipe(
-        self, user_id: str, recipe_id: UUID
-    ) -> Recipe | None: ...
+    async def find_feed_recipe(self, user_id: str, recipe_id: UUID) -> Recipe | None:
+        """Return the recipe from the user's feed, or None if it is not there."""
 
-    async def find_saved_recipe(self, recipe_id: UUID) -> Recipe | None: ...
+    async def find_saved_recipe(self, recipe_id: UUID) -> Recipe | None:
+        """Return a recipe one of the caller's households saved, or None."""
 
-    async def find_food(self, food_id: UUID) -> FoodIdentity | None: ...
+    async def find_food(self, food_id: UUID) -> FoodIdentity | None:
+        """Return a food from one of the caller's households, or None."""
 
 
 class ImageProvider(Protocol):
     """Generates one PNG, or returns None when generation is not configured."""
 
-    async def generate(self, prompt: str, *, kind: str) -> bytes | None: ...
+    async def generate(self, prompt: str, *, kind: str) -> bytes | None:
+        """Return one PNG for ``prompt``, or None when generation is off.
+
+        Args:
+            prompt: The image description.
+            kind: ``recipe`` or ``ingredient``.
+
+        Raises:
+            ProviderError: When the provider fails or returns an unusable image.
+        """
 
 
 class ImagePolicy(BaseModel):
