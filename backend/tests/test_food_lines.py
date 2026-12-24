@@ -125,7 +125,7 @@ async def test_a_malformed_row_raises_food_lines_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_reads_the_households_kitchen_basics_oldest_first() -> None:
+async def test_reads_the_kitchen_basics_on_hand_oldest_first() -> None:
     http, requests = _client(
         {"kitchen_basics": [{"name": "Salt"}, {"name": "Olive oil"}]}
     )
@@ -138,8 +138,8 @@ async def test_reads_the_households_kitchen_basics_oldest_first() -> None:
     [call] = requests
     assert call.url.path == "/rest/v1/kitchen_basics"
     assert call.url.params["household_id"] == f"eq.{HOUSEHOLD}"
+    assert call.url.params["on_hand"] == "is.true"
     assert call.url.params["order"] == "created_at.asc,name.asc"
-    assert call.url.params["limit"] == "30"
     assert call.headers["Authorization"] == "Bearer user-jwt"
 
 
