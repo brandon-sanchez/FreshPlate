@@ -96,8 +96,6 @@ _QUALIFIER_LEADS = frozenset(("with", "without", "raw", "yields", "inner", "oute
 _PARENTHETICAL = re.compile(r"\([^)]*\)?")
 _WORD = re.compile(r",|[^\s,]+")
 _GRAMS = Decimal("0.001")
-# FoodData Central's nutrient id for energy in kilocalories (SR nutrient 208),
-# reported per 100 g.
 _ENERGY_KCAL_NUTRIENT_ID = "1008"
 _G_PER_ML = Decimal("0.0001")
 
@@ -322,7 +320,7 @@ def build_profiles(
 
     Args:
         catalog: The catalogue entries, as ``read_catalog`` returns them.
-        usda: SR Legacy descriptions and portions.
+        usda: SR Legacy descriptions, portions and calories.
 
     Returns:
         The profiles, in catalogue order.
