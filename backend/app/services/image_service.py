@@ -100,11 +100,11 @@ class ClaimLimits(BaseModel):
 
 
 class FoodIdentity(BaseModel):
-    """The parts of a household food that decide which ingredient image it shows.
+    """The parts of a food or kitchen basic that decide which image it shows.
 
     Attributes:
         name: The household's display name. Used in the prompt only when the
-            food has no profile.
+            identity has no profile.
         name_key: The normalized name (`food_name_key`).
         profile_key: The shared food profile, when the name resolves to one.
             Its key is reference data, so it names the shared image.
@@ -172,6 +172,9 @@ class ImageSubjects(Protocol):
 
     async def find_food(self, food_id: UUID) -> FoodIdentity | None:
         """Return a food from one of the caller's households, or None."""
+
+    async def find_basic(self, basic_id: UUID) -> FoodIdentity | None:
+        """Return a kitchen basic from one of the caller's households, or None."""
 
 
 class ImageProvider(Protocol):
@@ -363,7 +366,7 @@ class ImageService:
         """Return the thumbnail for an ingredient, generating it on first request.
 
         Args:
-            food: A food from one of the caller's households.
+            food: A food or kitchen basic from one of the caller's households.
             requester: The user charged for a generation.
 
         Returns:
