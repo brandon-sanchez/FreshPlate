@@ -1,12 +1,14 @@
-"""Estimate a food's missing unit facts with a language model, once per profile.
+"""Estimate a food's missing unit facts and calories with a language model.
 
 The unit converter needs a density and a whole-item weight to move between
-grams, millilitres and counted items. USDA covers neither for foods it does
-not list, and leaves gaps in the profiles it does (garlic weighs a clove but
-not a head). This module decides which ``food_facts`` rows have such a gap,
-asks the model for typical values, and saves them as estimates on the shared
-food profile, where every household reuses them and the converter reports any
-amount that used them as ``Approximate``.
+grams, millilitres and counted items, and a cook's calorie count needs
+calories per 100 g. USDA covers none of them for foods it does not list, and
+leaves unit gaps in the profiles it does (garlic weighs a clove but not a
+head). This module decides which ``food_facts`` rows have such a gap, asks
+the model for typical values, and saves them as estimates on the shared food
+profile, where every household reuses them. The converter reports any amount
+that used them as ``Approximate``. Unit facts and calories are each asked
+once per profile.
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ class _FoodFactEstimate(BaseModel):
         food: Generic food name with no brand or household words.
         g_per_ml: Density in grams per millilitre, or ``None`` when measuring
             the food by volume makes no sense or the model is unsure.
+        kcal_per_100g: Kilocalories in 100 g, or ``None`` when unsure.
         unit_weights: Weights of the wanted units and a few common others.
     """
 
@@ -55,6 +58,7 @@ class _FoodFactEstimate(BaseModel):
 
     food: str = Field(min_length=1, max_length=80)
     g_per_ml: float | None = Field(default=None, gt=0, le=5)
+    kcal_per_100g: float | None = Field(default=None, ge=0, le=1000)
     unit_weights: list[_UnitWeight] = Field(default_factory=list, max_length=12)
 
 
@@ -70,6 +74,7 @@ class ProfileEstimate:
         g_per_ml: Density in grams per millilitre, or ``None`` when unknown.
         unit_grams: Grams per unit word, keyed by ``normalize_unit``. Mass
             units are never keys.
+        kcal_per_100g: Kilocalories per 100 g, or ``None`` when unknown.
         estimated_by: Model id that produced the facts.
     """
 
@@ -77,13 +82,15 @@ class ProfileEstimate:
     estimated_by: str
     g_per_ml: Decimal | None = None
     unit_grams: Mapping[str, Decimal] = field(default_factory=dict)
+    kcal_per_100g: Decimal | None = None
 
 
 def needs_estimate(row: Mapping[str, Any]) -> bool:
     """Return whether a ``food_facts`` row has a gap worth one model call.
 
-    A row needs an estimate when it has no profile, or when its profile was
-    never estimated and the food lacks either a density (its own or the
+    A row needs an estimate when it has no profile, when its profile has no
+    calories and was never asked for them, or when its profile's unit facts
+    were never estimated and the food lacks either a density (its own or the
     profile's) or a whole-item weight. A whole-item weight is the food's
     ``grams_per_each``, its ``ml_per_each`` with a density, or a profile
     weight for its counted unit or ``"each"``;
@@ -92,12 +99,18 @@ def needs_estimate(row: Mapping[str, Any]) -> bool:
     weight, because a package's size is the household's to give.
 
     Args:
-        row: A ``food_facts`` row, including ``profile_estimated_at``.
+        row: A ``food_facts`` row, including ``profile_estimated_at``,
+            ``profile_kcal_per_100g`` and ``profile_kcal_estimated_at``.
 
     Raises:
         KeyError: When a needed column is missing.
         ValueError: When a fact in the row is invalid.
     """
+    if (
+        row["profile_kcal_per_100g"] is None
+        and row["profile_kcal_estimated_at"] is None
+    ):
+        return True
     if row["profile_estimated_at"] is not None:
         return False
     facts = food_facts_from_row(row)
@@ -120,7 +133,7 @@ async def estimate_food_facts(
     *,
     deadline: PipelineDeadline,
 ) -> ProfileEstimate:
-    """Ask the model for one food's typical unit facts and clean the answer.
+    """Ask the model for one food's typical unit facts and calories.
 
     Makes one paid Gemini call through ``provider`` (with its retries) and
     writes nothing. Unit words are normalized, mass units are dropped since
@@ -169,9 +182,14 @@ async def estimate_food_facts(
     return ProfileEstimate(
         profile_name=first["profile_key"] or answer.food,
         estimated_by=template.model,
-        g_per_ml=None if answer.g_per_ml is None else Decimal(str(answer.g_per_ml)),
+        g_per_ml=_decimal(answer.g_per_ml),
         unit_grams=_unit_grams(answer.unit_weights),
+        kcal_per_100g=_decimal(answer.kcal_per_100g),
     )
+
+
+def _decimal(value: float | None) -> Decimal | None:
+    return None if value is None else Decimal(str(value))
 
 
 def _unit_grams(weights: Sequence[_UnitWeight]) -> dict[str, Decimal]:

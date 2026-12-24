@@ -8,6 +8,7 @@ import {
   type RecipePreferences,
 } from "@/types/recipes";
 
+/** The number of cards each feed page asks for. */
 export const RECIPE_FEED_PAGE_SIZE = 5;
 /**
  * How long the app waits for a feed response. It is above the backend's
@@ -32,6 +33,14 @@ type RecipeFeedPageRequest = {
   steering?: RecipeFeedSteering;
 };
 
+/**
+ * Starts a recipe feed session with `POST /api/recipes/sessions` and returns
+ * its first page. The backend generates that page's recipes and photos.
+ *
+ * @throws {@link ApiError} If the backend answers with an error status.
+ *   Rejects with an abort error after {@link RECIPE_FEED_REQUEST_TIMEOUT_MS}
+ *   or when `signal` aborts.
+ */
 export async function createRecipeFeedSession(
   request: RecipeFeedSessionRequest,
   signal?: AbortSignal,
@@ -45,6 +54,15 @@ export async function createRecipeFeedSession(
   );
 }
 
+/**
+ * Requests the page at `cursor` in a feed session with
+ * `POST /api/recipes/sessions/{sessionId}/pages`. The backend may generate a
+ * batch for it, steered by `steering` when set.
+ *
+ * @throws {@link ApiError} If the backend answers with an error status.
+ *   Rejects with an abort error after {@link RECIPE_FEED_REQUEST_TIMEOUT_MS}
+ *   or when `signal` aborts.
+ */
 export async function fetchRecipeFeedPage({
   sessionId,
   cursor,

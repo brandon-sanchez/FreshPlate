@@ -20,6 +20,7 @@ export function isKitchenBasic(ingredient: RecipeIngredient): boolean {
   return ingredient.inventory_item_id === null;
 }
 
+/** Returns how many preferences have a non-blank answer. */
 export function countAnsweredPreferences(
   preferences: RecipePreferences,
 ): number {

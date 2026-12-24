@@ -1,4 +1,4 @@
-"""List foods missing unit facts and, with --apply, estimate them with Gemini.
+"""List foods missing unit facts or calories and, with --apply, estimate them.
 
 Usage:
     cd backend
@@ -6,8 +6,8 @@ Usage:
     venv/bin/python -m scripts.estimate_food_facts --apply --limit 20
 
 Reads every household's foods through the backend Supabase key and finds the
-ones whose shared profile is missing a density or a whole-item weight, or
-that have no profile at all. Foods are grouped so each Gemini call covers
+ones whose shared profile is missing a density, a whole-item weight or
+calories, or that have no profile at all. Foods are grouped so each Gemini call covers
 one profile, or one food name with no profile, however many households
 stock it.
 
@@ -55,7 +55,7 @@ async def estimate_missing_facts(
         FoodProfileStoreError: When reading foods or saving an estimate
             fails; the run stops there.
     """
-    listed = await store.list_unestimated_food_facts()
+    listed = await store.list_estimate_candidates()
     groups = _group(row for row in listed if needs_estimate(row))
     selected = list(groups.values())[:limit]
     print(
@@ -78,7 +78,11 @@ async def estimate_missing_facts(
             print(f"FAILED {_describe(rows)}: {exc}")
             continue
         resolved = {await store.save_estimate(row["id"], estimate) for row in rows}
-        facts = {"g_per_ml": estimate.g_per_ml, **estimate.unit_grams}
+        facts = {
+            "g_per_ml": estimate.g_per_ml,
+            "kcal_per_100g": estimate.kcal_per_100g,
+            **estimate.unit_grams,
+        }
         print(
             f"{rows[0]['name']} -> {', '.join(sorted(map(str, resolved)))}: "
             + ", ".join(f"{unit}={value}" for unit, value in facts.items())

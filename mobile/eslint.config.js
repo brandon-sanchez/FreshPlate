@@ -1,6 +1,7 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require("eslint-config-expo/flat");
+const jsdoc = require("eslint-plugin-jsdoc");
 const noLiteralStyleValues = require("./eslint-rules/no-literal-style-values");
 
 module.exports = defineConfig([
@@ -58,6 +59,37 @@ module.exports = defineConfig([
     // TODO(#343): drop once Home stops rendering FontAwesome, whose font this preloads.
     files: ["app/_layout.tsx"],
     rules: { "no-restricted-imports": "off" },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}", "test-utils/**"],
+    plugins: { jsdoc },
+    settings: { jsdoc: { mode: "typescript" } },
+    rules: {
+      "jsdoc/require-jsdoc": [
+        "warn",
+        {
+          publicOnly: true,
+          enableFixer: false,
+          require: {
+            ArrowFunctionExpression: true,
+            ClassDeclaration: true,
+            FunctionDeclaration: true,
+            FunctionExpression: true,
+          },
+          contexts: [
+            "TSEnumDeclaration",
+            "TSInterfaceDeclaration",
+            "TSTypeAliasDeclaration",
+            "ExportNamedDeclaration > VariableDeclaration",
+          ],
+        },
+      ],
+      "jsdoc/no-types": "warn",
+      "jsdoc/check-param-names": ["warn", { disableMissingParamChecks: true }],
+      "jsdoc/require-hyphen-before-param-description": "warn",
+      "jsdoc/informative-docs": "warn",
+    },
   },
   {
     // Tests declare jest.mock() before importing the module under test.

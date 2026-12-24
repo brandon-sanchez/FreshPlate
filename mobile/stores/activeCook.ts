@@ -6,6 +6,10 @@ import type { RecipeSuggestion } from "@/types/recipes";
 import { useAuthStore } from "@/stores/auth";
 
 type Scope = { userId: string; householdId: string };
+/**
+ * The cook in progress for one user and household. `operationId` identifies
+ * it to `POST /api/cook/confirm`, so a retried confirm counts once.
+ */
 export type ActiveCook = Scope & {
   operationId: string;
   recipe: RecipeSuggestion;
@@ -99,6 +103,12 @@ function copyCook(cook: ActiveCook): ActiveCook {
   return { ...cook, recipe: copyRecipe(cook.recipe) };
 }
 
+/**
+ * Creates an active-cook store that persists the cook in AsyncStorage per
+ * user and household. Writes for one scope run in order, and a scope change
+ * rejects writes queued under the old one. The app uses the single
+ * {@link useActiveCookStore}.
+ */
 export function createActiveCookStore() {
   return create<State>((set, get) => {
     let binding: Scope | "unbound" | "signed-out" = "unbound";
@@ -259,6 +269,10 @@ export function createActiveCookStore() {
   });
 }
 
+/**
+ * The app's active-cook store, kept on the signed-in user and household by
+ * {@link bindActiveCookAuthLifecycle}.
+ */
 export const useActiveCookStore = createActiveCookStore();
 
 type AuthScopeState = {
@@ -266,7 +280,11 @@ type AuthScopeState = {
   householdId: string | null;
 };
 
-/** Bind active-cook memory to auth identity changes at the application root. */
+/**
+ * Keeps {@link useActiveCookStore} on the signed-in user and household from
+ * `authStore`: loads that scope's cook when it changes and clears the store
+ * on sign-out. Returns a function that unsubscribes and clears the store.
+ */
 export function bindActiveCookAuthLifecycle(
   authStore = useAuthStore,
 ): () => void {
