@@ -1,26 +1,15 @@
 #!/usr/bin/env bash
 # Read-only health check: is this FreshPlate instance worth driving?
 # Exits non-zero if any check fails. Changes nothing.
+# Usage: doctor.sh [--platform ios|android]
+# The platform defaults to $VERIFY_PLATFORM, then the active run's, then ios.
 set -uo pipefail
+if [ "${1:-}" = --platform ]; then
+  export VERIFY_PLATFORM="${2:?--platform needs ios or android}"
+fi
 source "$(dirname "$0")/env.sh"
 
-failed=0
-ok()   { echo "ok    $*"; }
-bad()  { echo "FAIL  $*"; failed=1; }
-warn() { echo "warn  $*"; }
-
-# Simulator
-if xcrun simctl list devices | grep "$VERIFY_UDID" | grep -q Booted; then
-  ok "simulator $VERIFY_UDID booted"
-else
-  bad "simulator $VERIFY_UDID not booted (run launch.sh)"
-fi
-expo_go=$(xcrun simctl listapps "$VERIFY_UDID" 2>/dev/null | grep -A12 "\"$EXPO_GO_BUNDLE_ID\"" | sed -n 's/.*CFBundleVersion = "\(.*\)";/\1/p' | head -1)
-case "$expo_go" in
-  54.*) ok "Expo Go $expo_go (SDK 54)" ;;
-  "")   bad "Expo Go not installed on $VERIFY_UDID" ;;
-  *)    bad "Expo Go $expo_go does not match Expo SDK 54" ;;
-esac
+doctor_device
 
 # Backend: right process, right repo, answering.
 pid=$(port_pid "$API_PORT")
@@ -79,35 +68,7 @@ else
   ok "Supabase reachable (HTTP $sb_code)"
 fi
 
-# Signed-in session. Reads only the user id and whether a refresh token exists;
-# token values are never printed.
-data=$(xcrun simctl get_app_container "$VERIFY_UDID" "$EXPO_GO_BUNDLE_ID" data 2>/dev/null)
-store=$(ls -d "$data"/Documents/ExponentExperienceData/@anonymous/mobile-*/RCTAsyncLocalStorage 2>/dev/null | head -1)
-if [ -z "$store" ]; then
-  bad "no FreshPlate storage in Expo Go; Brandon must open the app and sign in once"
-else
-  session=$(python3 -I - "$store" <<'EOF'
-import hashlib, json, os, sys
-store = sys.argv[1]
-manifest = json.load(open(os.path.join(store, "manifest.json")))
-for key, value in manifest.items():
-    if not key.endswith("-auth-token"):
-        continue
-    if value is None:  # large values live in a file named by the key's md5
-        path = os.path.join(store, hashlib.md5(key.encode()).hexdigest())
-        value = open(path).read() if os.path.exists(path) else None
-    if value:
-        session = json.loads(value)
-        if session.get("refresh_token"):
-            print(session.get("user", {}).get("id", "unknown"))
-EOF
-)
-  if [ -n "$session" ]; then
-    ok "stored session for user $session (screenshot still decides: login screen means it was revoked)"
-  else
-    bad "signed out; Brandon must sign in with Google or Apple on the simulator"
-  fi
-fi
+doctor_session
 
 holder=$(lock_holder)
 if [ -z "$holder" ]; then
@@ -118,5 +79,9 @@ else
   bad "verify lock held by $holder; another session is driving the app"
 fi
 
-run=$(readlink "$CURRENT_RUN" 2>/dev/null) && ok "evidence dir $run" || warn "no active run dir"
-exit $failed
+if run=$(readlink "$CURRENT_RUN" 2>/dev/null); then
+  ok "evidence dir $run"
+else
+  warn "no active run dir"
+fi
+exit $CHECKS_FAILED
