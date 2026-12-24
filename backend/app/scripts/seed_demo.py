@@ -8,8 +8,7 @@ relative to the day of the reset.
 
 Usage, from ``backend/``::
 
-    DEMO_DATABASE_URL=... DEMO_HOUSEHOLD_ID=... DEMO_USER_ID=... \\
-        python -m app.scripts.seed_demo
+    DEMO_DATABASE_URL=... DEMO_HOUSEHOLD_ID=... DEMO_USER_ID=... python -m app.scripts.seed_demo
 """
 
 # ruff: noqa: E501

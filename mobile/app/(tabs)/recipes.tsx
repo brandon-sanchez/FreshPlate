@@ -43,6 +43,10 @@ import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
+/**
+ * Shows the Recipes tab: the generated recipe feed, the household's saved
+ * recipes, and the questions that tune the feed.
+ */
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
