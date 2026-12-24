@@ -15,7 +15,7 @@ from tests.conftest import SigningKey
 @pytest.fixture(autouse=True)
 def _reset_cache() -> None:
     """Every test starts with an empty cache so they don't bleed into each other."""
-    barcode_service._reset_cache_for_tests()
+    barcode_service.clear_lookup_cache()
 
 
 def _auth_headers(signing_key: SigningKey) -> dict[str, str]:

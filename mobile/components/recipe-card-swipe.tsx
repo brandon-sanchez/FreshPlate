@@ -39,7 +39,7 @@ type RecipeCardSwipeProps = {
   onCook: () => void;
   /** Called on a committed left swipe, once the card has left the screen. */
   onDiscard: () => void;
-  /** The card. */
+  /** Content that moves with the drag. */
   children: ReactNode;
 };
 

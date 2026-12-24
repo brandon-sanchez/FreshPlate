@@ -81,17 +81,23 @@ class RecipeFeedSession(BaseModel):
 
 
 class RecipeFeedStore(Protocol):
-    """Persistence seam used by the API and replaced by fakes in tests."""
+    """Persistence seam used by the API and replaced by fakes in tests.
+
+    Every method raises `RecipeFeedStoreError` when a read or write fails or
+    returns invalid data.
+    """
 
     async def create_session(
         self, session: RecipeFeedSession, *, recipes: Sequence[RecipeSuggestion] = ()
-    ) -> None: ...
+    ) -> None:
+        """Store a new session and its first candidates in one transaction."""
 
     async def get_session(
         self,
         user_id: str,
         session_id: UUID,
-    ) -> RecipeFeedSession | None: ...
+    ) -> RecipeFeedSession | None:
+        """Return the user's session, or None if it is missing or not theirs."""
 
     async def get_latest_session(self, user_id: str) -> RecipeFeedSession | None:
         """Return the caller's newest unexpired session, or None if none is live."""
@@ -104,7 +110,8 @@ class RecipeFeedStore(Protocol):
         *,
         start_position: int,
         limit: int,
-    ) -> list[RecipeSuggestion]: ...
+    ) -> list[RecipeSuggestion]:
+        """Return up to ``limit`` candidates from ``start_position``, in order."""
 
     async def claim_refill(
         self,
@@ -113,7 +120,14 @@ class RecipeFeedStore(Protocol):
         *,
         expected_generation_runs: int,
         claim_id: UUID,
-    ) -> RecipeFeedSession: ...
+    ) -> RecipeFeedSession:
+        """Claim the session's next generation run for ``claim_id``.
+
+        Returns:
+            The session after the attempt. The claim succeeded only when its
+            ``refill_claim_id`` equals ``claim_id``. Otherwise another request
+            holds the run or the session can no longer refill.
+        """
 
     async def finalize_refill(
         self,
@@ -124,14 +138,21 @@ class RecipeFeedStore(Protocol):
         recipes: Sequence[RecipeSuggestion],
         exclude_titles: list[str],
         retrieval_cursor: int,
-    ) -> RecipeFeedSession: ...
+    ) -> RecipeFeedSession:
+        """Append ``recipes`` and advance the session while ``claim_id`` holds it.
+
+        Returns:
+            The session as stored after the write.
+        """
+
     async def release_refill(
         self,
         user_id: str,
         session_id: UUID,
         *,
         claim_id: UUID,
-    ) -> None: ...
+    ) -> None:
+        """Drop the claim so a later request may retry; the run stays counted."""
 
 
 class SupabaseRecipeFeedStore:
@@ -200,6 +221,7 @@ class SupabaseRecipeFeedStore:
         user_id: str,
         session_id: UUID,
     ) -> RecipeFeedSession | None:
+        """Read the session with the caller's token; None if it is hidden."""
         rows = await self._request(
             "GET",
             RECIPE_FEED_SESSIONS_TABLE,
@@ -241,6 +263,7 @@ class SupabaseRecipeFeedStore:
         start_position: int,
         limit: int,
     ) -> list[RecipeSuggestion]:
+        """Read candidates with the caller's token, in feed position order."""
         rows = await self._request(
             "GET",
             RECIPE_FEED_ITEMS_TABLE,

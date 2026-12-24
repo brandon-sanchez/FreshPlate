@@ -65,8 +65,9 @@ export function useRecentlyUsedUp() {
  * whether another phone changed the food first, and refetches `['inventory']`.
  * Reads the household id from the auth store.
  *
- * @param onRestored - Runs from the mutation options, so it still runs after
- *   the refetch drops the row that started the restore.
+ * @param options - The restore's callbacks.
+ * @param options.onRestored - Runs from the mutation options, so it still
+ *   runs after the refetch drops the row that started the restore.
  */
 export function useRestoreUsedUp({ onRestored }: { onRestored: (lotId: string) => void }) {
   const queryClient = useQueryClient();
