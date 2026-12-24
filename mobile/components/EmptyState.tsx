@@ -20,12 +20,13 @@ type EmptyStateProps = {
   onCtaPress?: () => void;
 };
 
-/**
- * Draws an empty-state glyph inside the 56 pt `accentSoft` circle from `DESIGN.md`.
- *
- * @param children - A 24 pt glyph in the `accent` color.
- */
-export function EmptyStateIcon({ children }: { children: ReactNode }) {
+/** Draws an empty-state glyph inside the 56 pt `accentSoft` circle from `DESIGN.md`. */
+export function EmptyStateIcon({
+  children,
+}: {
+  /** A 24 pt glyph in the `accent` color. */
+  children: ReactNode;
+}) {
   const { colors, radius } = useTheme();
   return (
     <View

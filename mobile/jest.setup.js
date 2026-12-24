@@ -64,3 +64,8 @@ for (const name of PRELOADED_REACT_NATIVE_EXPORTS) {
 }
 require("react-native/Libraries/Renderer/shims/ReactNative");
 require("react-native/Libraries/ReactNative/ReactFabricPublicInstance/ReactFabricPublicInstance");
+
+// TanStack Query delivers notifications on `setTimeout(0)` by default, after
+// an awaited `act` returns. A microtask keeps them inside `act`.
+// https://tanstack.com/query/v5/docs/reference/notifyManager
+require("@tanstack/react-query").notifyManager.setScheduler(queueMicrotask);
