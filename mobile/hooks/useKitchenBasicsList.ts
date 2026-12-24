@@ -375,7 +375,7 @@ async function saveBatch(
   const [first] = batch;
   if (first.kind === "tick") await writeTick(first.basic);
   else if (!sameArrangement(list, stored.list)) {
-    const revision = await writeArrangement(householdId, stored.revision, list);
+    const { revision } = await writeArrangement(householdId, stored.revision, list);
     return { ...stored, revision, list };
   }
   return { ...stored, list };
@@ -393,12 +393,11 @@ function isStored(
   );
 }
 
-/** Resolves to the list's new revision. */
 async function writeArrangement(
   householdId: string,
   revision: number,
   list: KitchenBasicsList,
-): Promise<number> {
+): Promise<{ revision: number }> {
   const { data, error } = await supabase.rpc("arrange_kitchen_basics", {
     p_household_id: householdId,
     p_revision: revision,
@@ -409,7 +408,7 @@ async function writeArrangement(
     })),
   });
   if (error) throw error;
-  return data as number;
+  return { revision: data as number };
 }
 
 async function writeTick({ id, onHand }: KitchenBasic): Promise<void> {

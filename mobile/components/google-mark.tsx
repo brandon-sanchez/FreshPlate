@@ -10,9 +10,8 @@ export type GoogleMarkProps = {
  * Renders Google's four-color "G" for the Continue with Google button.
  *
  * The fills are Google's brand colors, taken from its sign-in branding
- * guidelines, and are the app's one allowed set of literal colors: the logo
- * must look the same in every theme. Lucide ships no brand logos, so the mark
- * is drawn here.
+ * guidelines: the logo must look the same in every theme. Lucide ships no
+ * brand logos, so the mark is drawn here.
  */
 export function GoogleMark({ size }: GoogleMarkProps) {
   return (
