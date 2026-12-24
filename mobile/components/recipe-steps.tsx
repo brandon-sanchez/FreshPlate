@@ -1,6 +1,6 @@
 import { Text, View, useWindowDimensions } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
-import { readRecipeSteps } from "@/lib/recipe-format";
+import { readRecipeSteps, splitStepInstruction } from "@/lib/recipe-format";
 import type { RecipeStep, RecipeSuggestion } from "@/types/recipes";
 import { fontSize } from "@/constants/theme";
 
@@ -15,11 +15,11 @@ function stepHeadingAndBody(step: RecipeStep): {
   heading: string | null;
   body: string;
 } {
-  const [firstLine, ...rest] = step.instruction.split(/\r?\n/);
-  const instructionBody = rest.join("\n").trim();
-  const heading = instructionBody ? firstLine.trim() || null : null;
+  const { heading, body: instructionBody } = splitStepInstruction(
+    step.instruction,
+  );
   const body = [
-    instructionBody || step.instruction.trim(),
+    instructionBody,
     asSentence(step.why),
     asSentence(step.doneness_cue),
   ]
