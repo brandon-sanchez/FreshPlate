@@ -41,8 +41,7 @@ def clear_lookup_cache() -> None:
 def _strip_category_tag(tag: str) -> str:
     """Return an OFF category tag lowercased and without its language prefix.
 
-    OFF category tags look like `en:dairy-products`. A tag with no prefix is
-    only lowercased.
+    OFF category tags look like `en:dairy-products`.
     """
     if ":" in tag:
         _, _, rest = tag.partition(":")
