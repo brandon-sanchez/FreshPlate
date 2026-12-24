@@ -77,7 +77,7 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `food_facts` (view) | One row per food with everything the backend unit converter needs. |
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |
 | `kitchen_basic_groups` | One named group on a household's list of kitchen basics, such as "Dried herbs", up to 30 per household. |
-| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. Recipes may use only the ones on hand. The list starts with salt, black pepper, neutral oil, olive oil, and water. |
+| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 60 on hand. Recipes may use only the ones on hand. A new household starts with 32 in five groups, of which salt, black pepper, neutral oil, olive oil, and water are on hand. |
 | `cook_events` | One confirmed cook, with what was drawn from each lot. Only `cook_recipe_v2` writes it. |
 | `saved_recipes` | A recipe a member saved. Members write it directly. |
 | `recipe_feed_sessions`, `recipe_feed_items` | A feed session's state and its stored recipes, in feed order. Only the backend writes them. |
