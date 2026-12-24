@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import Slider from "@react-native-community/slider";
+import { MAX_FOOD_NAME_LENGTH } from "@/lib/foodName";
 import Toast from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/hooks/useTheme";
@@ -226,8 +227,7 @@ export default function ItemDetailScreen() {
         <FieldGroup title="Name">
           <TextInput
             value={name}
-            // Mirrors the 80-character CHECK on foods.name.
-            maxLength={80}
+            maxLength={MAX_FOOD_NAME_LENGTH}
             onChangeText={setName}
             placeholder="Item name"
             placeholderTextColor={colors.textSubtle}
