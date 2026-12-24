@@ -1,10 +1,6 @@
 """Decide which foods fit the diet a cook picked.
 
-Each diet is a list of food groups it leaves out. A group matches a food by
-whole words, spaced or joined. A listed phrase counts only when no longer one
-contains it, so "peanut butter" is not "butter". A name whose last words settle
-nothing falls back to the food's category, so "cocoa puffs" are not cocoa. A food
-that is unclear and commonly breaks the diet, such as plain "stock" for a
+A food that is unclear and commonly breaks the diet, such as plain "stock" for a
 vegetarian, is left out.
 
 A diet is a cooking preference. These rules read names, not labels, so they say
@@ -83,13 +79,12 @@ def _words(name: str) -> list[str]:
     return [_SPELLINGS.get(word, word) for word in singular]
 
 
-def _key(words: Iterable[str]) -> str:
-    """Return one key for a phrase, so "hot dog" and "hotdog" compare equal."""
+def _without_spaces(words: Iterable[str]) -> str:
     return "".join(words)
 
 
 def _phrases(text: str) -> frozenset[str]:
-    return frozenset(_key(_words(phrase)) for phrase in text.split(","))
+    return frozenset(_without_spaces(_words(phrase)) for phrase in text.split(","))
 
 
 def _pairs(first: str, second: str) -> frozenset[str]:
@@ -106,18 +101,26 @@ _FORM_WORDS = _phrases(
 )
 
 
-def _head_end(words: Sequence[str]) -> int:
-    """Return the index just past the words that say what the food is.
-
-    "Wild rice blend" and "rice with herbs" both end at "rice", because a form
-    word such as "blend" doesn't change what the food is.
-    """
+def _food_name_end(words: Sequence[str]) -> int:
     end = next(
         (i for i, word in enumerate(words) if word in _LINKING_WORDS), len(words)
     )
     while end and words[end - 1] in _FORM_WORDS:
         end -= 1
     return end
+
+
+def _outside_longer_phrases(
+    listed: Mapping[tuple[int, int], str],
+) -> dict[tuple[int, int], str]:
+    return {
+        (start, end): phrase
+        for (start, end), phrase in listed.items()
+        if not any(
+            (first, last) != (start, end) and first <= start and end <= last
+            for first, last in listed
+        )
+    }
 
 
 class _Descriptions(NamedTuple):
@@ -133,7 +136,10 @@ class _Descriptions(NamedTuple):
         return (
             phrase in self.foods
             and "and" not in rest
-            and any(_key(rest[start:]) in self.endings for start in range(len(rest)))
+            and any(
+                _without_spaces(rest[start:]) in self.endings
+                for start in range(len(rest))
+            )
         )
 
 
@@ -162,31 +168,25 @@ class _FoodGroup(NamedTuple):
         listed = {
             (start, end): phrase
             for start, end in combinations(range(len(words) + 1), 2)
-            if (phrase := _key(words[start:end])) in self.foods
+            if (phrase := _without_spaces(words[start:end])) in self.foods
             or phrase in self.safe
             or phrase in self.labels
         }
-        found = {
-            (start, end): phrase
-            for (start, end), phrase in listed.items()
-            if not any(
-                (first, last) != (start, end) and first <= start and end <= last
-                for first, last in listed
-            )
-        }
+        found = _outside_longer_phrases(listed)
         if any(phrase in self.labels for phrase in found.values()):
             return False
-        head_end = _head_end(words)
+        name_end = _food_name_end(words)
         if any(
             phrase not in self.safe
             and not any(
-                description.describes(phrase, words[end:head_end])
+                description.describes(phrase, words[end:name_end])
                 for description in self.descriptions
             )
             for (_, end), phrase in found.items()
         ):
             return True
-        return category in self.categories and head_end not in {end for _, end in found}
+        ends_in_listed_phrase = any(end == name_end for _, end in found)
+        return not ends_in_listed_phrase and category in self.categories
 
 
 class Diet(NamedTuple):
@@ -711,7 +711,7 @@ _SWEET_FRUIT = _FoodGroup(
 )
 
 _DIETS: Mapping[str, Diet] = {
-    _key(_words(diet.name)): diet
+    _without_spaces(_words(diet.name)): diet
     for diet in (
         Diet("Vegan", (_MEAT_AND_FISH, _DAIRY, _EGGS_AND_HONEY)),
         Diet("Vegetarian", (_MEAT_AND_FISH,)),
@@ -730,4 +730,6 @@ def requested_diet(preferences: Mapping[str, Any]) -> Diet | None:
     send, so all of them return None.
     """
     answer = preferences.get("diet")
-    return _DIETS.get(_key(_words(answer))) if isinstance(answer, str) else None
+    if not isinstance(answer, str):
+        return None
+    return _DIETS.get(_without_spaces(_words(answer)))
