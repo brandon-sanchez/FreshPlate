@@ -180,14 +180,7 @@ export default function ItemDetailScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen
-        options={{
-          title: "",
-          headerStyle: { backgroundColor: colors.bg },
-          headerShadowVisible: false,
-          headerTintColor: colors.text,
-        }}
-      />
+      <Stack.Screen options={{ title: "" }} />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 16 }}
       >
