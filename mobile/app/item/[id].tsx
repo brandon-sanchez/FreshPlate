@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import Slider from "@react-native-community/slider";
+import { MAX_FOOD_NAME_LENGTH } from "@/lib/foodName";
 import Toast from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/hooks/useTheme";
@@ -18,7 +19,8 @@ import ErrorState from "@/components/ErrorState";
 import FoodPhoto, { FOOD_HEADER_PHOTO_SIZE } from "@/components/food-photo";
 import LotRemainingControl from "@/components/LotRemainingControl";
 import CutLotControl from "@/components/CutLotControl";
-import SectionLabel from "@/components/SectionLabel";
+import { FieldGroup } from "@/components/ui/field-group";
+import { SectionHeader } from "@/components/ui/section-header";
 import { InventoryItem, useInventoryItems } from "@/hooks/useInventoryItems";
 import { dateInDays, daysUntilExpiration } from "@/lib/expiry";
 import { formatAmount } from "@/lib/amount";
@@ -226,26 +228,26 @@ export default function ItemDetailScreen() {
         <LotRemainingControl lot={item} />
         <CutLotControl lot={item} onCut={() => router.back()} />
 
-        <SectionLabel text="Name" />
-        <TextInput
-          value={name}
-          // Mirrors the 80-character CHECK on foods.name.
-          maxLength={80}
-          onChangeText={setName}
-          placeholder="Item name"
-          placeholderTextColor={colors.textSubtle}
-          style={{
-            height: 48,
-            paddingHorizontal: 14,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: trimmedName.length === 0 ? colors.crit : colors.border,
-            backgroundColor: colors.surface,
-            color: colors.text,
-            fontFamily: fonts.body,
-            fontSize: fontSize.body,
-          }}
-        />
+        <FieldGroup title="Name">
+          <TextInput
+            value={name}
+            maxLength={MAX_FOOD_NAME_LENGTH}
+            onChangeText={setName}
+            placeholder="Item name"
+            placeholderTextColor={colors.textSubtle}
+            style={{
+              height: 48,
+              paddingHorizontal: 14,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: trimmedName.length === 0 ? colors.crit : colors.border,
+              backgroundColor: colors.surface,
+              color: colors.text,
+              fontFamily: fonts.body,
+              fontSize: fontSize.body,
+            }}
+          />
+        </FieldGroup>
 
         <View
           style={{
@@ -255,7 +257,7 @@ export default function ItemDetailScreen() {
             marginTop: 4,
           }}
         >
-          <SectionLabel text="Expires in" inline />
+          <SectionHeader title="Expires in" />
           <Text
             style={{
               fontFamily: fonts.body,
@@ -288,33 +290,35 @@ export default function ItemDetailScreen() {
           />
         </View>
 
-        <SectionLabel text="Storage" />
-        <SegmentedControl
-          options={STORAGE_OPTIONS}
-          selected={storageLabel}
-          onSelect={(v) => setStorage(v.toLowerCase() as StorageLocation)}
-        />
+        <FieldGroup title="Storage">
+          <SegmentedControl
+            options={STORAGE_OPTIONS}
+            selected={storageLabel}
+            onSelect={(v) => setStorage(v.toLowerCase() as StorageLocation)}
+          />
+        </FieldGroup>
 
-        <SectionLabel text="Notes" />
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Add a note (optional)"
-          placeholderTextColor={colors.textSubtle}
-          multiline
-          style={{
-            minHeight: 72,
-            padding: 14,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            color: colors.text,
-            fontFamily: fonts.body,
-            fontSize: fontSize.callout,
-            textAlignVertical: "top",
-          }}
-        />
+        <FieldGroup title="Notes">
+          <TextInput
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Add a note (optional)"
+            placeholderTextColor={colors.textSubtle}
+            multiline
+            style={{
+              minHeight: 72,
+              padding: 14,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+              color: colors.text,
+              fontFamily: fonts.body,
+              fontSize: fontSize.callout,
+              textAlignVertical: "top",
+            }}
+          />
+        </FieldGroup>
       </ScrollView>
 
       <View
