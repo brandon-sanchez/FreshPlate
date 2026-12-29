@@ -16,6 +16,8 @@ type CookSuccessProps = {
   onSave: () => void;
   /** Called by "Done", and by itself shortly after the recipe is saved. */
   onDone: () => void;
+  /** Holds off the automatic `onDone` while a sheet over the screen still waits on the user. */
+  holdAutoReturn?: boolean;
 };
 
 /** How long the saved state stays on screen before returning, matching the mockup's CookFlow. */
@@ -27,7 +29,13 @@ const AUTO_RETURN_MS = 1400;
  * "Done". Once the recipe is saved, whether before the cook or from here, it
  * says so and calls `onDone` by itself after a moment.
  */
-export default function CookSuccess({ isSaved, isSaving, onSave, onDone }: CookSuccessProps) {
+export default function CookSuccess({
+  isSaved,
+  isSaving,
+  onSave,
+  onDone,
+  holdAutoReturn = false,
+}: CookSuccessProps) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -55,10 +63,10 @@ export default function CookSuccess({ isSaved, isSaving, onSave, onDone }: CookS
   }, [pop, reducedMotion]);
 
   useEffect(() => {
-    if (!isSaved || isSaving) return;
+    if (!isSaved || isSaving || holdAutoReturn) return;
     const timer = setTimeout(() => onDoneRef.current(), AUTO_RETURN_MS);
     return () => clearTimeout(timer);
-  }, [isSaved, isSaving]);
+  }, [isSaved, isSaving, holdAutoReturn]);
 
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const opacity = pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] });
