@@ -1,6 +1,7 @@
-import { type LucideIcon, Minus, Plus, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import FoodPhoto from "@/components/food-photo";
+import StepButton from "@/components/step-button";
 import { useTheme } from "@/hooks/useTheme";
 import { formatAmount } from "@/lib/amount";
 import { unitLabel } from "@/lib/stockUnit";
@@ -9,7 +10,7 @@ import {
   stepAmount,
   type ChecklistLine,
 } from "@/lib/cook-checklist";
-import { card, fontSize, radius } from "@/constants/theme";
+import { card, fontSize } from "@/constants/theme";
 
 type CookChecklistCardProps = {
   /** The food, its stock and the amount the person says they used. */
@@ -58,7 +59,7 @@ export default function CookChecklistCard({
         </View>
         <View style={styles.stepper}>
           <StepButton
-            icon={Minus}
+            icon="minus"
             label={`Use less ${line.name}`}
             disabled={line.amount <= 0}
             onPress={() => onChangeAmount(stepAmount(line, -1))}
@@ -73,7 +74,7 @@ export default function CookChecklistCard({
             {amountText}
           </Text>
           <StepButton
-            icon={Plus}
+            icon="plus"
             label={`Use more ${line.name}`}
             onPress={() => onChangeAmount(stepAmount(line, 1))}
           />
@@ -111,36 +112,6 @@ export default function CookChecklistCard({
   );
 }
 
-function StepButton({
-  icon: Icon,
-  label,
-  disabled = false,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      hitSlop={7}
-      style={[
-        styles.stepButton,
-        { backgroundColor: colors.accent, opacity: disabled ? 0.4 : 1 },
-      ]}
-    >
-      <Icon size={16} color={colors.accentInk} />
-    </Pressable>
-  );
-}
-
 type Note = { text: string; warn: boolean };
 
 function checklistNotes(line: ChecklistLine): Note[] {
@@ -175,13 +146,6 @@ const styles = StyleSheet.create({
   name: { fontSize: fontSize.callout, lineHeight: 19 },
   stock: { fontSize: fontSize.caption, lineHeight: 16 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stepButton: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   amount: {
     minWidth: 56,
     textAlign: "center",

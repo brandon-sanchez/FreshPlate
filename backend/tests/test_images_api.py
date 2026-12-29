@@ -106,6 +106,24 @@ def test_food_thumbnail_is_returned(api):
     assert response.json()["data"]["status"] == "ready"
 
 
+def test_food_thumbnail_lookup_without_generate_never_starts_a_paid_generation(api):
+    response = api.post(
+        f"/api/images/foods/{FOOD_ID}?generate=false", FakeSubjects(food=TOMATO)
+    )
+    data = response.json()["data"]
+    assert (data["status"], data["reason"]) == ("unavailable", "disabled")
+    assert api.provider.prompts == [] and api.store.requesters == []
+
+
+def test_food_thumbnail_lookup_without_generate_returns_a_stored_thumbnail(api):
+    api.post(f"/api/images/foods/{FOOD_ID}", FakeSubjects(food=TOMATO))
+    response = api.post(
+        f"/api/images/foods/{FOOD_ID}?generate=false", FakeSubjects(food=TOMATO)
+    )
+    assert response.json()["data"]["status"] == "ready"
+    assert len(api.provider.prompts) == 1
+
+
 def test_food_outside_the_callers_households_is_404(api):
     response = api.post(f"/api/images/foods/{uuid4()}", FakeSubjects(food=TOMATO))
     assert response.status_code == 404

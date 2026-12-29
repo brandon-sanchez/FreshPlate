@@ -80,11 +80,13 @@ async def food_image(
     user_id: CurrentUserId,
     subjects: ImageSubjects = Depends(get_image_subjects),
     images: ImageService = Depends(get_image_service),
+    generate: bool = True,
 ) -> dict[str, ImageResult]:
     """Return the thumbnail for a food in one of the caller's households.
 
     Foods with the same profile or normalized name share one thumbnail, so
-    adding another tomato costs nothing.
+    adding another tomato costs nothing. With `?generate=false` a missing
+    thumbnail returns `unavailable` with reason `disabled` and costs nothing.
 
     Returns:
         `{"data": ImageResult}`, as for recipe photos.
@@ -98,6 +100,6 @@ async def food_image(
         food = await subjects.find_food(food_id)
         if food is None:
             raise HTTPException(status_code=404, detail=_NOT_FOUND)
-        return {"data": await images.food_image(food, user_id)}
+        return {"data": await images.food_image(food, user_id, generate=generate)}
     except ImageStoreError as exc:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc

@@ -75,7 +75,8 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `food_stock` (view) | One row per live food with its unexpired total as `available`, its expired amount, soonest expiry, and lot count. Expired lots never count toward `available`. |
 | `food_facts` (view) | One row per food with everything the backend unit converter needs. |
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |
-| `kitchen_basics` | A staple the household always has, such as salt or olive oil, up to 30 per household. A household starts with salt, black pepper, neutral oil, olive oil, and water. |
+| `kitchen_basic_groups` | One named group on a household's list of kitchen basics, such as "Dried herbs", up to 30 per household. |
+| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. It starts with salt, black pepper, neutral oil, olive oil, and water. |
 | `cook_events` | One confirmed cook, with what was drawn from each lot. Only `cook_recipe_v2` writes it. |
 | `saved_recipes` | A recipe a member saved. Members write it directly. |
 | `recipe_feed_sessions`, `recipe_feed_items` | A feed session's state and its stored recipes, in feed order. Only the backend writes them. |
@@ -83,6 +84,8 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `image_assets`, `image_generation_months`, `image_generation_user_months` | The image ledger: one row per generated image, and the monthly spend in total and per user. |
 
 Members may edit a lot's other fields directly, but a plain update can't change a lot's amount. Every amount change goes through a `SECURITY DEFINER` function that checks household membership: `add_lot`, `add_to_lot`, `set_lot_remaining`, `deplete_lots`, `restore_lots`, `cut_lot`, `combine_lots`, `restore_used_up_lot`, and `cook_recipe_v2`. Each one takes a per-food advisory lock, in sorted food ID order, before it touches a lot. Two phones changing the same foods wait for each other instead of deadlocking.
+
+Members tick a kitchen basic by updating its `on_hand` column. Every other change to the list goes through `arrange_kitchen_basics`, which saves all groups and basics at once. It refuses a save based on an older `households.kitchen_basics_revision`, so one phone can't overwrite another's changes.
 
 The app reads the inventory as lots joined with `food_stock`. TanStack Query caches it under `['inventory', householdId]`, and each write invalidates that key. While the query loads, Home shows skeleton rows shaped like its sections. If the query fails, Home shows an error with a retry button rather than empty counts.
 
