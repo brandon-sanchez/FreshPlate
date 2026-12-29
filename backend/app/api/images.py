@@ -131,3 +131,31 @@ async def basic_image(
         return {"data": await images.food_image(basic, user_id)}
     except ImageStoreError as exc:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc
+
+
+@router.post("/basics/{basic_id}")
+async def basic_image(
+    basic_id: UUID,
+    user_id: CurrentUserId,
+    subjects: ImageSubjects = Depends(get_image_subjects),
+    images: ImageService = Depends(get_image_service),
+) -> dict[str, ImageResult]:
+    """Return the thumbnail for a kitchen basic in one of the caller's households.
+
+    A basic shares its thumbnail with the household's food of the same name.
+
+    Returns:
+        `{"data": ImageResult}`, as for recipe photos.
+
+    Raises:
+        HTTPException: 401 for a missing or invalid JWT. 404
+            `IMAGE_SUBJECT_NOT_FOUND` when the basic is not in the caller's
+            households. 503 `IMAGE_UNAVAILABLE` when Supabase cannot be reached.
+    """
+    try:
+        basic = await subjects.find_basic(basic_id)
+        if basic is None:
+            raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        return {"data": await images.food_image(basic, user_id)}
+    except ImageStoreError as exc:
+        raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc

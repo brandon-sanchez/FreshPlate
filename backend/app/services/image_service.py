@@ -176,6 +176,9 @@ class ImageSubjects(Protocol):
     async def find_basic(self, basic_id: UUID) -> FoodIdentity | None:
         """Return a kitchen basic from one of the caller's households, or None."""
 
+    async def find_basic(self, basic_id: UUID) -> FoodIdentity | None:
+        """Return a kitchen basic from one of the caller's households, or None."""
+
 
 class ImageProvider(Protocol):
     """Generates one PNG, or returns None when generation is not configured."""
