@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ToastHost } from "@/components/toastConfig";
 import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
 import { tabBarTop } from "@/components/glass-tab-bar";
+import { colors, radius } from "@/constants/theme";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
 
 const queryClient = new QueryClient({
@@ -144,6 +145,17 @@ function RootLayoutNav() {
               <Stack.Screen
                 name="cook"
                 options={{ headerShown: false, presentation: "fullScreenModal" }}
+              />
+              <Stack.Screen
+                name="who-ate"
+                options={{
+                  headerShown: false,
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: radius.xl,
+                  contentStyle: { backgroundColor: colors[scheme].bg },
+                }}
               />
               <Stack.Screen
                 name="scan-review"

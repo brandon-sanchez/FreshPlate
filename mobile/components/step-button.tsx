@@ -10,13 +10,25 @@ type StepButtonProps = {
   label: string;
   /** Dims the button and ignores presses, such as at the lowest amount. */
   disabled?: boolean;
+  /**
+   * `filled` is a small accent button. `quiet` is a larger neutral one.
+   * Defaults to `filled`.
+   */
+  variant?: "filled" | "quiet";
   /** Called on press. */
   onPress: () => void;
 };
 
-/** Renders one round accent button of a stepper. */
-export default function StepButton({ icon, label, disabled = false, onPress }: StepButtonProps) {
+/** Renders one round button of a stepper. */
+export default function StepButton({
+  icon,
+  label,
+  disabled = false,
+  variant = "filled",
+  onPress,
+}: StepButtonProps) {
   const { colors } = useTheme();
+  const quiet = variant === "quiet";
   return (
     <Pressable
       onPress={onPress}
@@ -24,10 +36,21 @@ export default function StepButton({ icon, label, disabled = false, onPress }: S
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      hitSlop={7}
-      style={[styles.button, { backgroundColor: colors.accent, opacity: disabled ? 0.4 : 1 }]}
+      hitSlop={quiet ? 0 : 7}
+      style={({ pressed }) => [
+        styles.button,
+        quiet && styles.quiet,
+        {
+          backgroundColor: quiet ? colors.surfaceAlt : colors.accent,
+          opacity: disabled ? 0.4 : pressed && quiet ? 0.6 : 1,
+        },
+      ]}
     >
-      <Feather name={icon} size={16} color={colors.accentInk} />
+      <Feather
+        name={icon}
+        size={quiet ? 20 : 16}
+        color={quiet ? colors.text : colors.accentInk}
+      />
     </Pressable>
   );
 }
@@ -40,4 +63,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  quiet: { width: 44, height: 44 },
 });
