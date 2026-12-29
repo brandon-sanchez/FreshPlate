@@ -51,9 +51,9 @@ module.exports = defineConfig([
     rules: { "local/no-literal-style-values": "off" },
   },
   {
-    // TODO(#343): drop once Home moves onto the tokens and Lucide.
-    files: ["app/(tabs)/index.tsx", "components/home-list-skeleton.tsx"],
-    rules: { "local/no-literal-style-values": "off", "no-restricted-imports": "off" },
+    // TODO(#343): drop once Home moves onto Lucide.
+    files: ["app/(tabs)/index.tsx", "components/home/home-prompt.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     // TODO(#343): drop once Home stops rendering FontAwesome, whose font this preloads.
