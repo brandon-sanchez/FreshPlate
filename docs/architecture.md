@@ -58,6 +58,7 @@ The backend registers these routes in `backend/app/main.py`. Every route except 
 | `POST /api/cook/confirm` | Deducts the ingredients used in a cook |
 | `POST /api/images/recipes/{recipe_id}` | Returns a recipe's photo, generating it on the first request for a feed recipe |
 | `POST /api/images/foods/{food_id}` | Returns a food's thumbnail, generating it on the first request |
+| `POST /api/images/basics/{basic_id}` | Returns a kitchen basic's thumbnail, generating it on the first request |
 
 Errors share one shape: `{"error": "...", "code": "ERROR_CODE"}`.
 
@@ -285,7 +286,7 @@ After a confirm, the cook screen shows **Nice plate** with **Save this recipe** 
 
 The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image-2` at low quality: 1536x1024 for a recipe and 1024x1024 for a food. Generation is off until `IMAGE_GENERATION_ENABLED` is true and an OpenAI key is set. With generation off, a request returns a placeholder result.
 
-- **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one.
+- **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one. A kitchen basic uses the key of a food with its name.
 - **Spend is reserved before any provider call.** `claim_image_asset` reserves $0.012 per attempt against a global monthly cap of $10 and a per-user monthly cap of $2, both for recipes and foods combined. The backend then settles the claim with the stored image or releases it. A release refunds the reservation only when OpenAI didn't bill the attempt: it returned an error response, or the backend never called it.
 - **Requests never retry the provider.** A failed image is attempted again only by a later request, after a 15-minute cooldown, and at most twice in total.
 - **Only the caller's feed recipes start a generation.** The backend writes feed recipes, so it trusts their content. Saved recipes, which members write directly, get the matching feed photo or a placeholder.

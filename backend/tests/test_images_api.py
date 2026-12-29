@@ -16,12 +16,14 @@ from tests.image_fakes import POLICY, FakeProvider, FakeStore, recipe
 
 RECIPE_ID = uuid4()
 FOOD_ID = uuid4()
+BASIC_ID = uuid4()
 TOMATO = FoodIdentity(name="Tomato", name_key="tomato", profile_key="tomato")
 
 
 class FakeSubjects:
-    def __init__(self, *, feed=None, saved=None, food=None, error=False) -> None:
-        self.feed, self.saved, self.food, self.error = feed, saved, food, error
+    def __init__(self, *, feed=None, saved=None, food=None, basic=None, error=False):
+        self.feed, self.saved, self.food = feed, saved, food
+        self.basic, self.error = basic, error
 
     async def find_feed_recipe(self, user_id, recipe_id):
         if self.error:
@@ -35,6 +37,11 @@ class FakeSubjects:
         if self.error:
             raise ImageStoreError("down")
         return self.food if food_id == FOOD_ID else None
+
+    async def find_basic(self, basic_id):
+        if self.error:
+            raise ImageStoreError("down")
+        return self.basic if basic_id == BASIC_ID else None
 
 
 @dataclass
@@ -112,6 +119,42 @@ def test_food_outside_the_callers_households_is_404(api):
     assert api.provider.prompts == []
 
 
+def test_basic_picture_reuses_the_one_made_for_a_food_with_the_same_name(api):
+    flour = {"name_key": "flour", "profile_key": "all-purpose flour"}
+    food = api.post(
+        f"/api/images/foods/{FOOD_ID}",
+        FakeSubjects(food=FoodIdentity(name="flour", **flour)),
+    )
+    basic = api.post(
+        f"/api/images/basics/{BASIC_ID}",
+        FakeSubjects(basic=FoodIdentity(name="Flour", **flour)),
+    )
+    assert basic.status_code == 200
+    assert basic.json()["data"]["status"] == "ready"
+    assert basic.json()["data"]["image_key"] == food.json()["data"]["image_key"]
+    assert len(api.provider.prompts) == 1
+
+
+def test_basic_picture_counts_toward_the_callers_spend_cap(api):
+    salt = FakeSubjects(basic=FoodIdentity(name="Salt", name_key="salt"))
+    api.post(f"/api/images/basics/{BASIC_ID}", salt)
+    assert len(api.store.requesters) == 1
+    assert api.store.spent == POLICY.ingredient_cost_microusd
+
+
+def test_basic_outside_the_callers_households_is_404_and_free(api):
+    salt = FakeSubjects(basic=FoodIdentity(name="Salt", name_key="salt"))
+    response = api.post(f"/api/images/basics/{uuid4()}", salt)
+    assert response.status_code == 404
+    assert response.json()["code"] == "IMAGE_SUBJECT_NOT_FOUND"
+    assert api.provider.prompts == [] and api.store.spent == 0
+
+
+def test_anonymous_basic_request_is_rejected(api):
+    response = api.post(f"/api/images/basics/{BASIC_ID}", FakeSubjects(), auth=False)
+    assert response.status_code == 401
+
+
 def test_placeholder_results_are_200_with_a_reason(api):
     api.store.spent = POLICY.monthly_cap_microusd
     response = api.post(f"/api/images/recipes/{RECIPE_ID}", FakeSubjects(feed=recipe()))
@@ -125,7 +168,9 @@ def test_placeholder_results_are_200_with_a_reason(api):
     }
 
 
-@pytest.mark.parametrize("path", [f"recipes/{RECIPE_ID}", f"foods/{FOOD_ID}"])
+@pytest.mark.parametrize(
+    "path", [f"recipes/{RECIPE_ID}", f"foods/{FOOD_ID}", f"basics/{BASIC_ID}"]
+)
 def test_supabase_outage_is_503(api, path):
     response = api.post(f"/api/images/{path}", FakeSubjects(error=True))
     assert response.status_code == 503
