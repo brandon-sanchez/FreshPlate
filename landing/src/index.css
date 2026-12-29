@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/inter";
+
+/* The app's own tokens, from mobile/constants/theme.ts. */
+@theme {
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+
+  --color-bg: #f5f3ee;
+  --color-surface: #ffffff;
+  --color-surface-alt: #edeae2;
+  --color-text: #1b1f1c;
+  --color-text-muted: #6a6f68;
+  --color-text-subtle: #9a9e96;
+  --color-border: #e2ded4;
+  --color-accent: #2f5d4a;
+  --color-accent-soft: #dce8de;
+  --color-accent-ink: #ffffff;
+  --color-warn: #c87a2c;
+  --color-crit: #b84438;
+  --color-ok: #5b8a6a;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+/* Dark values, for a page that offers a dark theme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141613;
+    --color-surface: #1c1f1b;
+    --color-surface-alt: #232621;
+    --color-text: #efede6;
+    --color-text-muted: #9a9e96;
+    --color-text-subtle: #6a6f68;
+    --color-border: #2e3230;
+    --color-accent: #7eb49a;
+    --color-accent-soft: #243029;
+    --color-accent-ink: #0f1210;
+    --color-warn: #e09a5a;
+    --color-crit: #e27b72;
+    --color-ok: #7eb49a;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
