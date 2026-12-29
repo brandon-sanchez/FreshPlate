@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
@@ -39,20 +38,9 @@ export default function ReviewExpiredScreen() {
 
   const emptied = useLeaveWhenEmptied(expired.length > 0);
 
-  const header = (
-    <Stack.Screen
-      options={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerShadowVisible: false,
-        headerTintColor: colors.text,
-      }}
-    />
-  );
-
   if (inventory.isPending) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <LoadingState />
       </View>
     );
@@ -61,20 +49,18 @@ export default function ReviewExpiredScreen() {
   if (inventory.isError && !inventory.data) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <ErrorState onRetry={() => inventory.refetch()} />
       </View>
     );
   }
 
   if (emptied) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg }}>{header}</View>;
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
   if (expired.length === 0) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {header}
         <EmptyState
           icon={
             <View
@@ -114,7 +100,6 @@ export default function ReviewExpiredScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {header}
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
         <View style={{ marginBottom: 14 }}>
           <Text
