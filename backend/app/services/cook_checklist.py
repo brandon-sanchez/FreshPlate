@@ -15,6 +15,7 @@ from app.inventory.cook_plan import (
     plan_cook,
 )
 from app.inventory.food_facts import FoodLine
+from app.inventory.food_match import match_foods
 from app.models.cook import (
     CookPlanData,
     CookPlanFood,
@@ -29,6 +30,8 @@ def build_checklist(
 ) -> CookPlanData:
     """Plan what a finished cook takes from each food the recipe uses.
 
+    ``match_foods`` decides which food each ingredient uses.
+
     Args:
         ingredients: The recipe's ingredients, in recipe order.
         foods: The household's foods with unexpired stock.
@@ -39,24 +42,23 @@ def build_checklist(
     """
     by_id = {food.id: food for food in foods}
     tracked: list[tuple[int, RecipeIngredient]] = []
+    cook_lines: list[CookLine] = []
     untracked: list[UntrackedIngredient] = []
-    for index, item in enumerate(ingredients):
-        if item.inventory_item_id is None:
-            untracked.append(
-                UntrackedIngredient(line=index, name=item.name, reason="basic")
-            )
-        elif item.inventory_item_id not in by_id:
-            untracked.append(
-                UntrackedIngredient(line=index, name=item.name, reason="not_in_kitchen")
+    matches = match_foods(ingredients, foods)
+    for index, (item, food) in enumerate(zip(ingredients, matches, strict=True)):
+        if food is not None:
+            tracked.append((index, item))
+            cook_lines.append(
+                CookLine(UUID(food.id), _nonnegative_amount(item), item.unit)
             )
         else:
-            tracked.append((index, item))
+            reason = "basic" if item.inventory_item_id is None else "not_in_kitchen"
+            untracked.append(
+                UntrackedIngredient(line=index, name=item.name, reason=reason)
+            )
 
     plan = plan_cook(
-        [
-            CookLine(UUID(item.inventory_item_id), _nonnegative_amount(item), item.unit)
-            for _, item in tracked
-        ],
+        cook_lines,
         {
             UUID(food.id): FoodStock(food.facts, Decimal(str(food.available)))
             for food in foods

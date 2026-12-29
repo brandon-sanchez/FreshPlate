@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.cook import get_cook_food_source
+from app.api.cook import get_cook_food_source, get_cook_history_source
 from app.main import create_app
 from app.services.food_lines import FoodLinesError
 from tests.conftest import HOUSEHOLD_ID, FakeFoodLineSource, SigningKey
 
+RECIPE_ID = "00000000-0000-4000-8000-0000000000f1"
 OIL_ID = "00000000-0000-4000-8000-00000000000a"
 EGGS_ID = "00000000-0000-4000-8000-00000000000b"
 SALT_ID = "00000000-0000-4000-8000-00000000000c"
@@ -35,6 +37,11 @@ def ingredient(name: str, food_id: str | None, amount: float | None, unit: str) 
 class _FailingSource(FakeFoodLineSource):
     async def list_food_lines(self, household_id: Any) -> list[Any]:
         raise FoodLinesError("down")
+
+
+class _NeverCooked:
+    async def last_confirmed_amounts(self, household_id: UUID, recipe_id: UUID) -> dict[str, Decimal]:
+        return {}
 
 
 @pytest.fixture
@@ -122,6 +129,47 @@ def test_kitchen_basics_and_foods_no_longer_in_stock_are_untracked(kitchen):
         {"line": 0, "name": "Salt", "reason": "basic"},
         {"line": 2, "name": "Butter", "reason": "not_in_kitchen"},
     ]
+
+
+def test_a_food_deleted_and_added_again_is_deducted_by_name(kitchen):
+    response = post_plan(
+        kitchen,
+        ingredient("  olive OIL ", GONE_ID, 2, "tbsp"),
+        ingredient("Olive oil", OIL_ID, 1, "tsp"),
+    )
+
+    oil = foods_of(response)[OIL_ID]
+    assert (oil["draw"], [line["line"] for line in oil["lines"]]) == (34.5, [0, 1])
+    assert response.json()["data"]["untracked"] == []
+
+
+@pytest.mark.parametrize(
+    "ingredients",
+    [
+        [ingredient("Olive oil", OIL_ID, 2, "tbsp"), ingredient("Eggs", EGGS_ID, 2, "egg")],
+        [ingredient("eggs", GONE_ID, 2, "egg"), ingredient("Butter", GONE_ID, 20, "g")],
+        [ingredient("Salt", None, 1, "pinch"), ingredient("Garlic", GARLIC_ID, 3, "clove")],
+        [ingredient("Garlic", EGGS_ID, 1, "egg"), ingredient("Garlic", GONE_ID, 1, "head")],
+    ],
+)
+def test_the_checklist_and_the_kitchen_check_match_the_same_foods(kitchen, ingredients):
+    app, _, headers = kitchen
+    app.dependency_overrides[get_cook_history_source] = _NeverCooked
+    readiness = TestClient(app).post(
+        "/api/cook/readiness",
+        headers=headers,
+        json={"household_id": HOUSEHOLD_ID, "recipe_id": RECIPE_ID, "ingredients": ingredients},
+    )
+    assert readiness.status_code == 200, readiness.text
+
+    checked = {
+        food["food_id"]: food["lines"] for food in readiness.json()["data"]["foods"] if food["food_id"]
+    }
+    planned = {
+        food_id: [line["line"] for line in food["lines"]]
+        for food_id, food in foods_of(post_plan(kitchen, *ingredients)).items()
+    }
+    assert planned == checked
 
 
 def test_an_unreadable_kitchen_is_unavailable(kitchen):

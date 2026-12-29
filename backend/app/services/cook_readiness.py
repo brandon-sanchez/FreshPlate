@@ -15,6 +15,7 @@ from app.inventory.cook_plan import (
     round_to_stock_precision,
 )
 from app.inventory.food_facts import FoodLine
+from app.inventory.food_match import match_foods
 from app.inventory.food_names import food_name_key
 from app.models.cook import CookReadinessData, ReadinessFood, ReadinessState
 
@@ -26,12 +27,11 @@ def assess_readiness(
 ) -> CookReadinessData:
     """Compare what a recipe needs with the household's stock.
 
-    Each tracked ingredient matches a food in stock by its food id, else by
-    its name, compared as ``food_name_key`` does. A food needs the amount the
-    last cook of this recipe confirmed for it, else the recipe's amounts
-    converted into the food's stock base. A food with an amount that can't be
-    converted is ``unknown``, unless the amounts that do convert already
-    exceed its stock. Kitchen basics are left out.
+    ``match_foods`` decides which food each ingredient uses. A food needs the
+    amount the last cook of this recipe confirmed for it, else the recipe's
+    amounts converted into the food's stock base. A food with an amount that
+    can't be converted is ``unknown``, unless the amounts that do convert
+    already exceed its stock. Kitchen basics are left out.
 
     Args:
         ingredients: The recipe's ingredients, in recipe order.
@@ -44,19 +44,14 @@ def assess_readiness(
         is ``low`` or ``missing``.
     """
     by_id = {food.id: food for food in foods}
-    by_name = {food_name_key(food.name): food for food in foods}
     matched: dict[str, list[int]] = {}
     unmatched: dict[str, list[int]] = {}
-    for index, item in enumerate(ingredients):
-        if item.inventory_item_id is None:
-            continue
-        food = by_id.get(item.inventory_item_id) or by_name.get(
-            food_name_key(item.name)
-        )
-        if food is None:
-            unmatched.setdefault(food_name_key(item.name), []).append(index)
-        else:
+    matches = match_foods(ingredients, foods)
+    for index, (item, food) in enumerate(zip(ingredients, matches, strict=True)):
+        if food is not None:
             matched.setdefault(food.id, []).append(index)
+        elif item.inventory_item_id is not None:
+            unmatched.setdefault(food_name_key(item.name), []).append(index)
 
     plans = _plans_by_food(ingredients, matched, by_id)
     entries = [
