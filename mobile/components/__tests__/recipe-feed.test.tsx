@@ -45,6 +45,7 @@ jest.mock("@expo/vector-icons/Ionicons", () => {
 });
 
 import RecipeFeed from "@/components/recipe-feed";
+import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import { ToastHost } from "@/components/toastConfig";
 import Toast from "@/lib/toast";
 import { motionDuration, motionStagger } from "@/constants/motion";
@@ -145,6 +146,7 @@ const defaultProps = {
   onAddItems: jest.fn(),
   onEditAnswers: jest.fn(),
   ending: { kind: "empty", dish: "meal" } as RecipeFeedEnding,
+  onPreview: jest.fn(),
   onCook: jest.fn(),
   onRestore: jest.fn(),
 };
@@ -172,20 +174,21 @@ describe("RecipeFeed", () => {
   it("keeps bookmarking and touch release separate from opening a preview", () => {
     mockReducedMotion.mockReturnValue(true);
     const onToggleSave = jest.fn();
+    const onPreview = jest.fn();
     const screen = render(
       <RecipeFeed
         {...defaultProps}
         recipes={[baseRecipe]}
         onToggleSave={onToggleSave}
+        onPreview={onPreview}
       />,
     );
     fireEvent.press(screen.getByTestId("recipe-card-save-recipe-1"));
     expect(onToggleSave).toHaveBeenCalledWith(baseRecipe, false);
-    expect(screen.queryByLabelText("View full recipe")).toBeNull();
     fireEvent(screen.getByTestId("recipe-card-open-recipe-1"), "touchEnd");
-    expect(screen.queryByLabelText("View full recipe")).toBeNull();
+    expect(onPreview).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
-    expect(screen.getByLabelText("View full recipe")).toBeTruthy();
+    expect(onPreview).toHaveBeenCalledWith(baseRecipe);
   });
 
   function flushRunOnJS() {
@@ -343,18 +346,6 @@ describe("RecipeFeed", () => {
     expect(screen.getByText("Recipe discarded")).toBeTruthy();
   });
 
-  it("closes the preview sheet when cooking starts from it", () => {
-    mockReducedMotion.mockReturnValue(true);
-    const onCook = jest.fn();
-    const screen = render(
-      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onCook={onCook} />,
-    );
-    fireEvent.press(screen.getByTestId("recipe-card-preview-recipe-1"));
-    fireEvent.press(screen.getByTestId("recipe-preview-cook"));
-    expect(onCook).toHaveBeenCalledWith(baseRecipe);
-    expect(screen.queryByTestId("recipe-preview-cook")).toBeNull();
-  });
-
   it("does not count offscreen cards as consumed when the list nears its end", () => {
     const onNearEnd = jest.fn();
     const { getByTestId } = render(
@@ -508,8 +499,9 @@ describe("RecipeFeed", () => {
   });
 
   it("announces the card as one control that opens the preview", () => {
+    const onPreview = jest.fn();
     const screen = render(
-      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
+      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onPreview={onPreview} />,
     );
     const summary = screen.getByTestId("recipe-card-preview-recipe-1");
     expect(summary.props.accessibilityRole).toBe("button");
@@ -518,7 +510,7 @@ describe("RecipeFeed", () => {
     );
     expect(summary.props.accessibilityHint).toBe("Opens the recipe preview");
     fireEvent(summary, "accessibilityTap");
-    expect(screen.getByLabelText("View full recipe")).toBeTruthy();
+    expect(onPreview).toHaveBeenCalledWith(baseRecipe);
   });
 
   it("claims touches around the card's buttons so a disabled tap never opens the preview", () => {
@@ -549,11 +541,13 @@ describe("RecipeFeed", () => {
     mockReducedMotion.mockReturnValue(true);
     const onSteer = jest.fn();
     const onDismiss = jest.fn();
+    const onPreview = jest.fn();
     const screen = render(
       <RecipeFeed
         {...defaultProps}
         onSteer={onSteer}
         onDismiss={onDismiss}
+        onPreview={onPreview}
         recipes={[baseRecipe]}
       />,
     );
@@ -561,7 +555,7 @@ describe("RecipeFeed", () => {
     act(() => jest.runOnlyPendingTimers());
     expect(onSteer).toHaveBeenCalledWith("more", baseRecipe);
     expect(onDismiss).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText("View full recipe")).toBeNull();
+    expect(onPreview).not.toHaveBeenCalled();
   });
 
   it("keeps only the teaser lines that fit, with the Uses up line first", () => {
@@ -590,16 +584,25 @@ describe("RecipeFeed", () => {
       expires_at: new Date(Date.now() + 3_600_000).toISOString(),
       reason: null,
     });
-    const screen = render(
-      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
+    const feedAndPreview = (previewed: RecipeSuggestion | null) => (
+      <>
+        <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />
+        <RecipeIngredientsSheet
+          recipe={previewed}
+          onClose={jest.fn()}
+          onCook={jest.fn()}
+          cookGate={{ readiness: undefined, failed: false, cookedCount: 0 }}
+        />
+      </>
     );
+    const screen = render(feedAndPreview(null));
     fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 650 } },
     });
     expect(
       await screen.findAllByLabelText("Photo of Spinach Pasta"),
     ).toHaveLength(1);
-    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    screen.rerender(feedAndPreview(baseRecipe));
     expect(screen.getAllByLabelText("Photo of Spinach Pasta")).toHaveLength(2);
     expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
   });
@@ -643,8 +646,9 @@ describe("RecipeFeed", () => {
   });
 
   it("allows free scrolling to card actions when the viewport cannot fit a card", () => {
+    const onPreview = jest.fn();
     const { getByTestId } = render(
-      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
+      <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onPreview={onPreview} />,
     );
     const layout = (height: number) =>
       fireEvent(getByTestId("recipe-feed-viewport"), "layout", {
@@ -660,7 +664,7 @@ describe("RecipeFeed", () => {
       "normal",
     );
     fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
-    expect(getByTestId("recipe-ingredients-list")).toBeTruthy();
+    expect(onPreview).toHaveBeenCalledWith(baseRecipe);
   });
 
   it("shrinks the stacked card to fit a viewport shortened by the cooking banner", () => {
@@ -723,19 +727,14 @@ describe("RecipeFeed", () => {
     });
   });
 
-  it("shows the ingredients on the card and all amounts in the sheet", () => {
-    const { getByTestId, getByText, queryByTestId } = render(
+  it("shows the ingredients on the card", () => {
+    const { getByTestId, getByText } = render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     fireEvent(getByTestId("recipe-card-teaser-recipe-1"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 80 } },
     });
     expect(getByText(/Spinach · Pasta/)).toBeTruthy();
-    fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
-    expect(getByText("100 g")).toBeTruthy();
-    expect(getByText("200 g")).toBeTruthy();
-    fireEvent.press(getByTestId("recipe-ingredients-close"));
-    expect(queryByTestId("recipe-ingredients-list")).toBeNull();
   });
 
   it("offers add-items and edit-answers actions at honest exhaustion", () => {

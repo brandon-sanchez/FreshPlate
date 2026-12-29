@@ -54,7 +54,13 @@ const recipe: RecipeSuggestion = {
   steps: ["Prep the greens\nRinse the spinach.", "Sauté and serve."],
   saves_expiring: ["Spinach"],
 };
+const openGate = {
+  readiness: { ready: true, foods: [] },
+  failed: false,
+  cookedCount: 0,
+};
 const cookProps = {
+  cookGate: openGate,
   cooking: false,
   cookPending: false,
   onCook: jest.fn(),
@@ -243,6 +249,7 @@ it("pins Cook this until the recipe is the active cook, then Done cooking", () =
     onToggleSave: jest.fn(),
     onClose: jest.fn(),
     cookPending: false,
+    cookGate: openGate,
     onCook,
     onDoneCooking,
   };

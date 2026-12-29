@@ -10,7 +10,6 @@ import Animated, { Easing, LinearTransition } from "react-native-reanimated";
 import RecipeCard, { RecipeSkeletonCard } from "@/components/recipe-card";
 import RecipeCarousel from "@/components/recipe-carousel";
 import RecipeFeedMessage from "@/components/recipe-feed-message";
-import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import RecipeSweepExit from "@/components/recipe-sweep-exit";
 import { showUndoToast } from "@/components/toastConfig";
 import { RecipeContextBar } from "@/components/recipe-screen-header";
@@ -53,8 +52,9 @@ type RecipeFeedProps = {
   isSavePending?: boolean;
   /** The screen header above the context bar. The feed adds no top inset, so it owns the safe-area spacing. */
   header: ReactNode;
-  onOpenDetail?: (recipe: RecipeSuggestion) => void;
-  /** Starts a cook of the recipe from a right swipe on its card or from the preview sheet. */
+  /** Opens the preview sheet; called when a card is tapped. */
+  onPreview: (recipe: RecipeSuggestion) => void;
+  /** Starts a cook of the recipe from a right swipe on its card. */
   onCook: (recipe: RecipeSuggestion) => void;
 };
 
@@ -99,7 +99,7 @@ export default function RecipeFeed({
   onToggleSave = () => undefined,
   isSavePending = false,
   header,
-  onOpenDetail,
+  onPreview,
   onCook,
 }: RecipeFeedProps) {
   const { colors } = useTheme();
@@ -126,9 +126,6 @@ export default function RecipeFeed({
   const stride = cardHeight + 20;
   const listRef = useRef<FlatList<RecipeSuggestion>>(null);
   const [revealedIds, setRevealedIds] = useState(new Set<string>());
-  const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(
-    null,
-  );
   const animatedIds = useRef(new Set<string>()).current;
   const recipesRef = useRef(recipes);
   const lastVisibleIndexRef = useRef(-1);
@@ -214,7 +211,7 @@ export default function RecipeFeed({
         revealed={stackEnabled || revealedIds.has(item.recipe_id)}
         animatedIds={animatedIds}
         onLessLikeThis={lessLikeThis}
-        onPreview={setPreviewRecipe}
+        onPreview={onPreview}
         onMoreLikeThis={moreLikeThis}
         onCook={onCook}
         onDiscard={discard}
@@ -237,6 +234,7 @@ export default function RecipeFeed({
       onToggleSave,
       savedIds,
       isSavePending,
+      onPreview,
       onCook,
       discard,
     ],
@@ -368,12 +366,6 @@ export default function RecipeFeed({
           />
         )}
       </View>
-      <RecipeIngredientsSheet
-        recipe={previewRecipe}
-        onClose={() => setPreviewRecipe(null)}
-        onOpenDetail={onOpenDetail}
-        onCook={onCook}
-      />
     </View>
   );
 }

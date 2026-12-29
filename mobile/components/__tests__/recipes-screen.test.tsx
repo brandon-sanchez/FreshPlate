@@ -22,6 +22,9 @@ jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: { householdId: string }) => unknown) =>
     selector({ householdId: "household-1" }),
 }));
+jest.mock("@/hooks/useCookCounts", () => ({
+  useCookCounts: () => ({ data: undefined }),
+}));
 jest.mock("@/stores/activeCook", () => ({
   useActiveCookStore: (selector: (s: unknown) => unknown) =>
     selector({ activeCook: { recipe: { title: "Weeknight dish" } } }),

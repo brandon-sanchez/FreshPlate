@@ -225,6 +225,16 @@ def plan_cook(lines: Sequence[CookLine], stock: Mapping[UUID, FoodStock]) -> Coo
     )
 
 
+def round_to_stock_precision(amount: Decimal, base: StockBase) -> Decimal:
+    """Round a stock amount to the precision a plan's draws use.
+
+    Round available stock this way before comparing it with a draw. Otherwise
+    205.55 g in stock falls short of a recipe that uses all of it, because
+    the draw rounds to 205.6 g.
+    """
+    return amount.quantize(_PRECISION[base], ROUND_HALF_UP)
+
+
 def _plan_food(
     food_id: UUID, indices: list[int], lines: Sequence[CookLine], stock: FoodStock
 ) -> FoodPlan:
@@ -281,9 +291,7 @@ def _line_plan(index: int, conversion: Conversion, base: StockBase) -> LinePlan:
         return LinePlan(index, "small", None)
     if isinstance(conversion, AskAtCook):
         return LinePlan(index, "ask", None)
-    return LinePlan(
-        index, "draw", conversion.amount.quantize(_PRECISION[base], ROUND_HALF_UP)
-    )
+    return LinePlan(index, "draw", round_to_stock_precision(conversion.amount, base))
 
 
 def _small_unit(smalls: Sequence[Small]) -> MeasuredUnit:
@@ -295,7 +303,7 @@ def _small_unit(smalls: Sequence[Small]) -> MeasuredUnit:
 def _round(need: Decimal, facts: FoodFacts) -> tuple[Decimal, WholeUnitRounding | None]:
     # Settling at the stock base's precision first absorbs Decimal division
     # noise, so an exact 6 that computes as 6.000...001 does not round up to 7.
-    settled = need.quantize(_PRECISION[facts.stock_base], ROUND_HALF_UP)
+    settled = round_to_stock_precision(need, facts.stock_base)
     if not facts.whole_units_only:
         return settled, None
     uses = settled.to_integral_value(ROUND_CEILING)
