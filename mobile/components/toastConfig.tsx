@@ -1,16 +1,15 @@
 import { Check, CircleExclamationPoint, Info } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
   Animated,
-  Keyboard,
   PanResponder,
-  Platform,
   Pressable,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import Toast, { useToastState, type ShownToast } from "@/lib/toast";
@@ -79,7 +78,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
       <View style={{ flex: 1, minWidth: 0 }}>
         {text1 ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={{
               fontFamily: fonts.bodyStrong,
               fontSize: fontSize.callout,
@@ -181,25 +180,6 @@ function rowFor(toast: ShownToast) {
   return <ToastRow tone={type} text1={text1} text2={text2} />;
 }
 
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      (event) => setHeight(event.endCoordinates.height),
-    );
-    const hide = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setHeight(0),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
-}
-
 function useToastSlide(
   toastId: number | undefined,
   visible: boolean,
@@ -240,11 +220,12 @@ function useToastSlide(
 
 type ToastHostProps = {
   /**
-   * Points from the bottom of the screen that the toast must stay above while
-   * the keyboard is closed: the top of the tab bar on tab screens, so the
-   * toast never covers it, or the bottom safe-area inset elsewhere.
+   * Height in points of what fills the bottom of the parent, such as a tab bar,
+   * a footer button or the safe area. The toast stays above it.
    */
   bottomInset: number;
+  /** Whether the parent moves up with the keyboard, so the toast must not move again. */
+  parentAvoidsKeyboard?: boolean;
 };
 
 /**
@@ -255,7 +236,7 @@ type ToastHostProps = {
  * Mount one under the root navigator. A `Modal` covers the root, so a screen
  * that shows toasts inside one mounts its own host there too.
  */
-export function ToastHost({ bottomInset }: ToastHostProps) {
+export function ToastHost({ bottomInset, parentAvoidsKeyboard = false }: ToastHostProps) {
   const { toast, visible } = useToastState();
   const keyboardHeight = useKeyboardHeight();
   const { width: windowWidth } = useWindowDimensions();
@@ -301,7 +282,7 @@ export function ToastHost({ bottomInset }: ToastHostProps) {
       style={{
         position: "absolute",
         left,
-        bottom: Math.max(keyboardHeight, bottomInset) + STACK_GAP,
+        bottom: Math.max(parentAvoidsKeyboard ? 0 : keyboardHeight, bottomInset) + STACK_GAP,
         width,
         opacity,
         transform: [{ translateX }],

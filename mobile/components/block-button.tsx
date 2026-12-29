@@ -8,7 +8,7 @@ type BlockButtonProps = {
   onPress: () => void;
   /** `primary` is filled with the accent color; `secondary` is a quiet fill. */
   variant: "primary" | "secondary";
-  /** Dims the button and ignores presses. */
+  /** Greys the button out and ignores taps. */
   disabled?: boolean;
   testID?: string;
 };
@@ -25,7 +25,8 @@ export default function BlockButton({
   testID,
 }: BlockButtonProps) {
   const { colors, fonts } = useTheme();
-  const primary = variant === "primary";
+  const filled = variant === "primary" && !disabled;
+  const labelColor = disabled ? colors.textMuted : filled ? colors.accentInk : colors.text;
   return (
     <RecipePressable
       onPress={onPress}
@@ -35,17 +36,14 @@ export default function BlockButton({
       testID={testID}
       style={[
         styles.button,
-        {
-          backgroundColor: primary ? colors.accent : colors.surfaceAlt,
-          opacity: disabled ? 0.4 : 1,
-        },
+        { backgroundColor: filled ? colors.accent : colors.surfaceAlt },
       ]}
     >
       <Text
         style={[
           styles.label,
           {
-            color: primary ? colors.accentInk : colors.text,
+            color: labelColor,
             fontFamily: fonts.bodyStrong,
           },
         ]}
@@ -66,5 +64,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { fontSize: fontSize.body },
+  label: { fontSize: fontSize.body, textAlign: "center" },
 });
