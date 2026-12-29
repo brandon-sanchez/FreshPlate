@@ -12,6 +12,7 @@ const mockApiFetch = jest.fn();
 const mockFoodStock = jest.fn();
 const mockStockQuery: Record<string, jest.Mock> = {};
 const mockUnits: { current: object[] } = { current: [] };
+const mockCookEventLookup: Record<string, string> = {};
 
 jest.mock("@/lib/supabase", () => ({
   supabase: { from: (table: string) => mockFrom(table) },
@@ -26,6 +27,17 @@ jest.mock("@/lib/api", () => ({
 }));
 
 function mockFrom(table: string) {
+  if (table === "cook_events") {
+    const lookup = {
+      select: () => lookup,
+      eq: (column: string, value: string) => {
+        mockCookEventLookup[column] = value;
+        return lookup;
+      },
+      maybeSingle: async () => ({ data: { id: "event-1" }, error: null }),
+    };
+    return lookup;
+  }
   if (table === "food_units") {
     return { select: () => ({ eq: async () => ({ data: mockUnits.current, error: null }) }) };
   }
@@ -162,7 +174,7 @@ it("gives each line its food's smaller unit", async () => {
 });
 
 it("deducts the confirmed amounts, refreshes the inventory and ends the cook", async () => {
-  respond([planWith(6)], () => ({ data: {} }));
+  respond([planWith(6)], () => ({ data: { cook_event_id: "event-1" } }));
   const { result, invalidate, onConfirmed } = await setup();
 
   act(() => result.current.setAmount("eggs", 2));
@@ -175,12 +187,12 @@ it("deducts the confirmed amounts, refreshes the inventory and ends the cook", a
     deductions: [{ inventory_item_id: "eggs", confirmed_amount: 2, expected_amount: 2 }],
   });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["inventory"] });
-  expect(onConfirmed).toHaveBeenCalledWith(recipe);
+  expect(onConfirmed).toHaveBeenCalledWith(recipe, "event-1");
   expect(Toast.show).not.toHaveBeenCalled();
   expect(useActiveCookStore.getState().activeCook).toBeNull();
 });
 
-it("ends the cook when an earlier attempt already confirmed it", async () => {
+it("ends the cook and finds its event when an earlier attempt already confirmed it", async () => {
   respond([planWith(6)], () => {
     throw new ApiError(409, "This cook was already confirmed", "COOK_ALREADY_CONFIRMED");
   });
@@ -188,7 +200,11 @@ it("ends the cook when an earlier attempt already confirmed it", async () => {
 
   await act(() => result.current.confirm());
 
-  expect(onConfirmed).toHaveBeenCalledWith(recipe);
+  expect(onConfirmed).toHaveBeenCalledWith(recipe, "event-1");
+  expect(mockCookEventLookup).toEqual({
+    household_id: "h1",
+    operation_id: "11111111-1111-4111-8111-111111111111",
+  });
   expect(useActiveCookStore.getState().activeCook).toBeNull();
 });
 
