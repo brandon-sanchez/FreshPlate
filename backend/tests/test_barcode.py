@@ -41,14 +41,17 @@ def _install_fake_off(
     response: _FakeResponse | None = None,
     raise_exc: Exception | None = None,
 ) -> dict[str, int]:
-    """Patch `httpx.AsyncClient.get` inside the barcode service.
+    """Answer `httpx.AsyncClient.get` calls to OFF, and pass the rest through.
 
     Returns a counter dict whose 'count' increments on each call so cache tests
     can assert OFF was hit only N times.
     """
     counter = {"count": 0}
+    real_get = httpx.AsyncClient.get
 
-    async def fake_get(self, url, headers=None, params=None):  # type: ignore[no-untyped-def]
+    async def fake_get(self, url, **kwargs):
+        if "openfoodfacts.org" not in httpx.URL(url).host:
+            return await real_get(self, url, **kwargs)
         counter["count"] += 1
         if raise_exc is not None:
             raise raise_exc
