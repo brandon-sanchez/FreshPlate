@@ -5,8 +5,8 @@ import { SkeletonBar, SkeletonPulse } from "@/components/skeleton";
 const ROW_COUNT = 3;
 
 /**
- * Holds Home's list area while the inventory loads, shaped like the Expired
- * and Use soon sections so the layout does not shift when they replace it.
+ * Holds Home's rows while the inventory and the saved layout load, shaped like
+ * a titled row of food rows so the layout does not shift when it is replaced.
  */
 export default function HomeListSkeleton() {
   return (
@@ -16,9 +16,9 @@ export default function HomeListSkeleton() {
       accessibilityLabel="Loading your kitchen"
       accessibilityState={{ busy: true }}
     >
-      <SkeletonPulse style={{ paddingTop: 24 }}>
-        <View style={{ marginHorizontal: 20, marginBottom: 10, height: 15, justifyContent: "center" }}>
-          <SkeletonBar width={72} height={11} radius={4} />
+      <SkeletonPulse style={{ paddingTop: 26 }}>
+        <View style={{ marginHorizontal: 20, marginBottom: 12, height: 21, justifyContent: "center" }}>
+          <SkeletonBar width={110} height={15} radius={4} />
         </View>
         <View style={{ paddingHorizontal: 16, gap: 6 }}>
           {Array.from({ length: ROW_COUNT }, (_, index) => (
