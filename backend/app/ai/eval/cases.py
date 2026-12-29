@@ -23,11 +23,11 @@ DATASET_PATH = Path(__file__).with_name("dataset.json")
 DEFAULT_KITCHEN_BASICS = KitchenBasics(
     ("Salt", "Black pepper", "Neutral oil", "Olive oil", "Water")
 )
-"""The basics every eval kitchen has.
+"""The basics every eval kitchen has on hand.
 
-Mirrors ``public.default_kitchen_basics()`` in
-``supabase/migrations/20261116140000_add_kitchen_basics.sql``, so each case
-cooks with what a new household starts with.
+Mirrors the rows that ``public.default_kitchen_basics()`` marks on hand in
+``supabase/migrations/20261223130000_seed_kitchen_basic_groups.sql``, so each
+case cooks with what a new household has on hand.
 """
 
 PREFERENCE_KEYS = frozenset({"meal", "time", "mood", "cuisine", "diet", "occasion"})
