@@ -39,14 +39,18 @@ export function RecipeContextBar({
   preferences,
   onAsk,
 }: {
+  /** How many usable foods the feed draws on. */
   itemCount: number;
+  /** The session answers; any answer turns the button into Edit answers. */
   preferences: RecipePreferences;
+  /** Opens the session questions. */
   onAsk: () => void;
 }) {
   const { colors, fonts } = useTheme();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > 1.2;
-  const hasAnswers = countAnsweredPreferences(preferences) > 0;
+  const askLabel =
+    countAnsweredPreferences(preferences) > 0 ? "Edit answers" : "Ask me questions";
 
   return (
     <View
@@ -73,6 +77,7 @@ export function RecipeContextBar({
       <RecipePressable
         onPress={onAsk}
         accessibilityRole="button"
+        accessibilityLabel={askLabel}
         style={[
           styles.askButton,
           largeText && styles.stackedAskButton,
@@ -87,7 +92,7 @@ export function RecipeContextBar({
             { color: colors.accent, fontFamily: fonts.bodyStrong },
           ]}
         >
-          {hasAnswers ? "Edit answers" : "Ask me questions"}
+          {askLabel}
         </Text>
       </RecipePressable>
     </View>
