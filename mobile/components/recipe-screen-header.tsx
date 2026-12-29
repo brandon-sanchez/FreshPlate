@@ -1,13 +1,13 @@
+import { Feather, SlidersVertical } from "lucide-react-native";
 import ActiveCookBanner from "@/components/active-cook-banner";
 import { RecipePressable } from "@/components/recipe-motion";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
 import type { RecipePreferences } from "@/types/recipes";
 import { ScreenHeader } from "@/components/ui/screen-header";
-import { fontSize, radius } from "@/constants/theme";
+import { fontSize, radius, spacing } from "@/constants/theme";
 
 const HEADER_TOP_GAP = 16;
 
@@ -59,7 +59,7 @@ export function RecipeContextBar({
       <View
         style={[styles.contextCopy, largeText && styles.stackedContextCopy]}
       >
-        <Feather name="feather" size={15} color={colors.accent} />
+        <Feather size={15} color={colors.accent} />
         <Text
           key={fontScale}
           style={[
@@ -79,7 +79,7 @@ export function RecipeContextBar({
           { backgroundColor: colors.surfaceAlt },
         ]}
       >
-        <Feather name="sliders" size={14} color={colors.accent} />
+        <SlidersVertical size={14} color={colors.accent} />
         <Text
           key={fontScale}
           style={[
@@ -96,12 +96,12 @@ export function RecipeContextBar({
 
 const styles = StyleSheet.create({
   topBar: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.lg,
     marginBottom: 18,
   },
   cookBanner: { marginTop: 14 },
   contextBar: {
-    marginHorizontal: 24,
+    marginHorizontal: spacing.lg,
     minHeight: 54,
     paddingBottom: 16,
     borderBottomWidth: 1,

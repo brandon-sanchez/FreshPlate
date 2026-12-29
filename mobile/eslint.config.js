@@ -12,12 +12,53 @@ module.exports = defineConfig([
   {
     plugins: { local: { rules: { "no-literal-style-values": noLiteralStyleValues } } },
     rules: {
-      "local/no-literal-style-values": ["error", { properties: ["fontSize", "borderRadius"] }],
+      "local/no-literal-style-values": [
+        "error",
+        {
+          properties: [
+            "fontSize",
+            "borderRadius",
+            "borderTopLeftRadius",
+            "borderTopRightRadius",
+            "borderBottomLeftRadius",
+            "borderBottomRightRadius",
+            "borderTopStartRadius",
+            "borderTopEndRadius",
+            "borderBottomStartRadius",
+            "borderBottomEndRadius",
+            "borderStartStartRadius",
+            "borderStartEndRadius",
+            "borderEndStartRadius",
+            "borderEndEndRadius",
+          ],
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@expo/vector-icons", "@expo/vector-icons/*"],
+              message: "Use lucide-react-native icons, the app's one icon set.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
     files: ["constants/theme.ts"],
     rules: { "local/no-literal-style-values": "off" },
+  },
+  {
+    // TODO(#343): drop once Home moves onto Lucide.
+    files: ["app/(tabs)/index.tsx", "components/home/home-prompt.tsx"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
+    // TODO(#343): drop once Home stops rendering FontAwesome, whose font this preloads.
+    files: ["app/_layout.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["**/*.{ts,tsx}"],

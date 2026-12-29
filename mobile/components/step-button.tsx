@@ -1,5 +1,5 @@
+import { Minus, Plus } from "lucide-react-native";
 import { Pressable, StyleSheet } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/hooks/useTheme";
 import { radius } from "@/constants/theme";
 
@@ -17,6 +17,7 @@ type StepButtonProps = {
 /** Renders one round accent button of a stepper. */
 export default function StepButton({ icon, label, disabled = false, onPress }: StepButtonProps) {
   const { colors } = useTheme();
+  const Icon = icon === "minus" ? Minus : Plus;
   return (
     <Pressable
       onPress={onPress}
@@ -27,7 +28,7 @@ export default function StepButton({ icon, label, disabled = false, onPress }: S
       hitSlop={7}
       style={[styles.button, { backgroundColor: colors.accent, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Feather name={icon} size={16} color={colors.accentInk} />
+      <Icon size={16} color={colors.accentInk} />
     </Pressable>
   );
 }

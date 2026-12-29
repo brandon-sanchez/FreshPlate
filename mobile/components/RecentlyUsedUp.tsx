@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { ChevronDown, ChevronRight } from "lucide-react-native";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -38,6 +38,7 @@ export default function RecentlyUsedUp({ search, onRestored, onExpand }: Recentl
   const { colors } = useTheme();
   const usedUp = useRecentlyUsedUp();
   const [open, setOpen] = useState(false);
+  const ChevronIcon = open ? ChevronDown : ChevronRight;
   const expandOnLayout = useScrollOnceAfterOpen(onExpand);
 
   const needle = search.trim().toLowerCase();
@@ -50,7 +51,7 @@ export default function RecentlyUsedUp({ search, onRestored, onExpand }: Recentl
       <SectionHeader
         title="Recently used up"
         count={foods.length}
-        leading={<Feather name={open ? "chevron-down" : "chevron-right"} size={14} color={colors.textMuted} />}
+        leading={<ChevronIcon size={14} color={colors.textMuted} />}
         onPress={() => {
           if (!open) expandOnLayout.arm();
           setOpen(!open);

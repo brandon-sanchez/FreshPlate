@@ -30,7 +30,6 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ back: mockBack }),
   useLocalSearchParams: () => ({ id: "lot-1" }),
 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@react-native-community/slider", () => () => null);
 const mockFetchFoodImage = jest.fn();
 jest.mock("@/lib/image-api", () => ({

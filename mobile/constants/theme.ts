@@ -9,6 +9,8 @@ const lightColors = {
   accent: "#2F5D4A",
   accentSoft: "#DCE8DE",
   accentInk: "#FFFFFF",
+  /** `accent` at 60 percent, for the halo around a just-added item's card. */
+  accentHalo: "rgba(47,93,74,0.6)",
   warn: "#C87A2C",
   crit: "#B84438",
   ok: "#5B8A6A",
@@ -27,6 +29,7 @@ const darkColors = {
   accent: "#7EB49A",
   accentSoft: "#243029",
   accentInk: "#0F1210",
+  accentHalo: "rgba(126,180,154,0.6)",
   warn: "#E09A5A",
   crit: "#E27B72",
   ok: "#7EB49A",
@@ -121,6 +124,17 @@ export const card = {
   shadowOpacity: 0.04,
   shadowRadius: 16,
   elevation: 2,
+} as const;
+
+/**
+ * The glow on a just-added item's card: a ring at the card's edge and a soft
+ * halo around it, in points. `peakOpacity` applies to both. `GLOW_FADE` in
+ * `lib/motion.ts` times it.
+ */
+export const newItemGlow = {
+  ringWidth: 1.5,
+  halo: { offsetX: 0, offsetY: 0, blurRadius: 10, spreadDistance: 1 },
+  peakOpacity: { light: 0.5, dark: 0.42 },
 } as const;
 
 /**

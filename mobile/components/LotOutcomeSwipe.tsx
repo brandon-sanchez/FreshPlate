@@ -1,3 +1,4 @@
+import { Check, type LucideIcon, Trash } from "lucide-react-native";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, RectButton } from "react-native-gesture-handler";
@@ -11,7 +12,6 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
 import { type LotOutcome, useLotOutcome } from "@/hooks/useLotOutcome";
 import { fontSize } from "@/constants/theme";
@@ -27,7 +27,6 @@ type LotOutcomeSwipeProps = {
 
 const PILL_WIDTH = 84;
 const ACTIONS_WIDTH = PILL_WIDTH * 2;
-const PILL_RADIUS = 14;
 const HAPTIC_REARM_BELOW_PROGRESS = 0.35;
 const DRAG_START_DISTANCE = 10;
 const RELEASE_VELOCITY_SHARE = 0.05;
@@ -124,7 +123,7 @@ export default function LotOutcomeSwipe({ lotIds, name, children }: LotOutcomeSw
 
   return (
     <GestureDetector gesture={pan} touchAction="pan-y">
-      <View testID="swipe-row" style={styles.container}>
+      <View testID="swipe-row">
         {actionsMounted ? <Actions offset={offset} onPress={act} /> : null}
         <GestureDetector gesture={tap} touchAction="pan-y">
           <Animated.View style={rowStyle}>{children}</Animated.View>
@@ -163,14 +162,14 @@ function Actions({
     <Animated.View style={[styles.actions, hiddenWhileClosedStyle]}>
       <Pill
         label="Used up"
-        icon="check"
+        icon={Check}
         background={colors.accent}
         ink={colors.accentInk}
         onPress={() => onPress("used")}
       />
       <Pill
         label="Toss"
-        icon="trash"
+        icon={Trash}
         background={colors.crit}
         ink="#FFFFFF"
         onPress={() => onPress("tossed")}
@@ -181,18 +180,18 @@ function Actions({
 
 function Pill({
   label,
-  icon,
+  icon: Icon,
   background,
   ink,
   onPress,
 }: {
   label: string;
-  icon: "check" | "trash";
+  icon: LucideIcon;
   background: string;
   ink: string;
   onPress: () => void;
 }) {
-  const { fonts } = useTheme();
+  const { fonts, radius } = useTheme();
   return (
     <View style={{ flex: 1, paddingLeft: 4, paddingRight: 4, paddingVertical: 4 }}>
       <RectButton
@@ -203,7 +202,7 @@ function Pill({
         style={{
           flex: 1,
           backgroundColor: background,
-          borderRadius: PILL_RADIUS,
+          borderRadius: radius.md,
           alignItems: "center",
           justifyContent: "center",
           gap: 4,
@@ -214,7 +213,7 @@ function Pill({
           elevation: 3,
         }}
       >
-        <FontAwesome name={icon} size={18} color={ink} />
+        <Icon size={18} color={ink} />
         <Text
           style={{
             color: ink,
@@ -235,7 +234,6 @@ function fireHaptic(style: Haptics.ImpactFeedbackStyle) {
 }
 
 const styles = StyleSheet.create({
-  container: { overflow: "hidden" },
   actions: {
     position: "absolute",
     top: 0,

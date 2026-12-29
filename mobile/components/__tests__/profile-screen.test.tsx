@@ -5,7 +5,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 const mockAuth = {
   user: null as { email?: string } | null,
   signOut: jest.fn(),

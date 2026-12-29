@@ -146,8 +146,8 @@ export default function SortFilterMenu({
             contentContainerStyle={{ paddingVertical: 6 }}
             style={{
               flexShrink: 1,
-              borderTopLeftRadius: 14,
-              borderTopRightRadius: 14,
+              borderTopLeftRadius: radius.md,
+              borderTopRightRadius: radius.md,
             }}
           >
             <MenuHeading text="Sort by" />

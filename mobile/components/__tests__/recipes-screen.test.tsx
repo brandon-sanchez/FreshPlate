@@ -11,9 +11,6 @@ jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: () => new Promise(() => {}),
 }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
-jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@react-navigation/bottom-tabs", () => ({
   useBottomTabBarHeight: () => 80,

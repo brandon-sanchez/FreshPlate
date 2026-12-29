@@ -26,8 +26,6 @@ const mockStockQuery = {
   order: async () => ({ data: mockFoodStock, error: null }),
 };
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/lib/supabase", () => ({
   supabase: { from: () => mockStockQuery },

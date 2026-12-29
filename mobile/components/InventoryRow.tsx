@@ -1,15 +1,6 @@
-import { useEffect } from "react";
 import { Platform, Text, View } from "react-native";
-import Animated, {
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, getUrgency } from "@/constants/theme";
+import { card, fontSize, getUrgency } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
 import UrgencyBar from "@/components/UrgencyBar";
 import FoodPhoto, { FOOD_PHOTO_RADIUS_RATIO } from "@/components/food-photo";
@@ -31,8 +22,6 @@ type InventoryRowProps = {
   row: FoodRow;
   /** Called with `row` on tap. Without it the row is not pressable. */
   onPress?: (row: FoodRow) => void;
-  /** When true, the row pulses with the accent color once to draw the eye. */
-  highlight?: boolean;
   /**
    * Whether to request the food's photo. The first request may start a paid
    * generation, so pass `false` for a row that is not on screen yet; the
@@ -44,13 +33,16 @@ type InventoryRowProps = {
 // Holds the press shrink back briefly, so a scroll that starts on a row
 // does not shrink and spring the card.
 const PRESS_FEEDBACK_DELAY_MS = 100;
-const CARD_RADIUS = 14;
-// Android draws a foreground ripple over the pressable's whole box, so the
-// box is rounded and clipped there to keep the ripple inside the card's
-// corners. iOS has no ripple and keeps the card's pulse unclipped.
-const ANDROID_RIPPLE_CLIP =
+// Android draws a foreground ripple over the whole pressable, so this box is
+// the card there: rounded and clipped for the ripple, and carrying the
+// elevation, because a clip hides any shadow its children draw.
+const ANDROID_CARD =
   Platform.OS === "android"
-    ? { borderRadius: CARD_RADIUS, overflow: "hidden" as const }
+    ? {
+        borderRadius: card.borderRadius,
+        overflow: "hidden" as const,
+        elevation: card.elevation,
+      }
     : undefined;
 
 /**
@@ -58,13 +50,8 @@ const ANDROID_RIPPLE_CLIP =
  * amount with batch count and locations, and an urgency bar and label driven
  * by `row.days`. The category icon stands in until the photo loads.
  */
-function InventoryRow({
-  row,
-  onPress,
-  highlight,
-  photoEnabled,
-}: InventoryRowProps) {
-  const { colors, fonts, card } = useTheme();
+function InventoryRow({ row, onPress, photoEnabled }: InventoryRowProps) {
+  const { colors, fonts } = useTheme();
   const subUnit = useFoodSubUnits()[row.foodId] ?? null;
   const { days } = row;
   const urgencyLabel = days === null ? null : getUrgency(days).label;
@@ -77,31 +64,6 @@ function InventoryRow({
           ? colors.warn
           : colors.textMuted;
 
-  // Highlight pulse: ramp in 200ms, hold 600ms, ramp out 700ms — total ~1.5s.
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    if (!highlight) return;
-    pulse.value = 0;
-    pulse.value = withSequence(
-      withTiming(1, { duration: 200 }),
-      withDelay(600, withTiming(0, { duration: 700 })),
-    );
-  }, [highlight, pulse]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(
-      pulse.value,
-      [0, 1],
-      [colors.border, colors.accent],
-    ),
-    backgroundColor: interpolateColor(
-      pulse.value,
-      [0, 1],
-      [colors.surface, colors.accentSoft],
-    ),
-    transform: [{ scale: 1 + pulse.value * 0.012 }],
-  }));
-
   // A JS Pressable rather than a gesture-handler RectButton: inside
   // LotOutcomeSwipe, the swipeable's tap gesture keeps a RectButton's onPress
   // from firing on iOS, so the row would not open.
@@ -113,22 +75,17 @@ function InventoryRow({
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilitySummary(row, subUnit)}
       android_ripple={{ color: colors.border, foreground: true }}
-      style={ANDROID_RIPPLE_CLIP}
+      style={ANDROID_CARD && { ...ANDROID_CARD, backgroundColor: colors.surface }}
     >
-      <Animated.View
-        style={[
-          {
-            borderRadius: CARD_RADIUS,
-            borderWidth: 1,
-            overflow: "hidden",
-            shadowColor: card.shadowColor,
-            shadowOffset: card.shadowOffset,
-            shadowOpacity: card.shadowOpacity,
-            shadowRadius: card.shadowRadius,
-            elevation: card.elevation,
-          },
-          animatedStyle,
-        ]}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: card.borderRadius,
+          shadowColor: card.shadowColor,
+          shadowOffset: card.shadowOffset,
+          shadowOpacity: card.shadowOpacity,
+          shadowRadius: card.shadowRadius,
+        }}
       >
         <View style={ROW_CONTENT_STYLE}>
           <FoodPhoto
@@ -178,7 +135,7 @@ function InventoryRow({
             </Text>
           ) : null}
         </View>
-      </Animated.View>
+      </View>
     </RecipePressable>
   );
 }
@@ -194,9 +151,7 @@ export function InventoryRowSkeleton() {
       style={[
         ROW_CONTENT_STYLE,
         {
-          borderRadius: CARD_RADIUS,
-          borderWidth: 1,
-          borderColor: colors.border,
+          borderRadius: card.borderRadius,
           backgroundColor: colors.surface,
         },
       ]}

@@ -11,7 +11,6 @@ import RecipeCarousel, {
   type RecipeCarouselItem,
 } from "@/components/recipe-carousel";
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 function recipe(id: string): RecipeCarouselItem {

@@ -1,6 +1,6 @@
+import { Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
 import { card, fontSize } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
@@ -38,7 +38,7 @@ export default function CookAddItem({
   return (
     <View style={[styles.card, card, { backgroundColor: colors.surface }]}>
       <View style={styles.inputRow}>
-        <Feather name="plus" size={18} color={colors.accent} />
+        <Plus size={18} color={colors.accent} />
         <TextInput
           value={query}
           onChangeText={setQuery}

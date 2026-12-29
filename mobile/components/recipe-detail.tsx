@@ -1,3 +1,4 @@
+import { Check, ChevronLeft, Flame } from "lucide-react-native";
 import { useRef } from "react";
 import {
   Animated,
@@ -7,8 +8,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { ToastHost } from "@/components/toastConfig";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RecipePressable } from "@/components/recipe-motion";
@@ -22,7 +21,7 @@ import RecipeStats from "@/components/recipe-stats";
 import RecipeSteps from "@/components/recipe-steps";
 import { formatIngredientAmount, formatIngredientName } from "@/lib/recipe-format";
 import { isKitchenBasic } from "@/lib/recipes";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { colors as palette, fontSize, lineHeight, radius } from "@/constants/theme";
 
 // Height of the hero photo below the status bar, in points.
 const HERO_HEIGHT = 240;
@@ -253,7 +252,7 @@ export function RecipeView({
         accessibilityLabel="Close recipe details"
         style={[styles.heroButton, { top: insets.top + 8, left: 16 }]}
       >
-        <Feather name="chevron-left" size={24} color="#1B1F1C" />
+        <ChevronLeft size={24} color={palette.light.text} />
       </RecipePressable>
       <RecipeSaveButton
         variant="round"
@@ -289,9 +288,9 @@ export function RecipeView({
           ]}
         >
           {cooking ? (
-            <Feather name="check" size={18} color={colors.accentInk} />
+            <Check size={18} color={colors.accentInk} />
           ) : (
-            <Ionicons name="flame" size={18} color={colors.accentInk} />
+            <Flame size={18} color={colors.accentInk} />
           )}
           <Text
             style={{

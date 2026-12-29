@@ -1,5 +1,5 @@
+import { Minus, Plus } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Chip from "@/components/Chip";
 import Field from "@/components/Field";
 import { useTheme } from "@/hooks/useTheme";
@@ -158,8 +158,7 @@ function Stepper({
         onPress={() => onChange(count - 1)}
         style={[styles.stepButton, { backgroundColor: colors.surfaceAlt }]}
       >
-        <FontAwesome
-          name="minus"
+        <Minus
           size={12}
           color={atMinimum ? colors.textSubtle : colors.text}
         />
@@ -171,7 +170,7 @@ function Stepper({
         onPress={() => onChange(count + 1)}
         style={[styles.stepButton, { backgroundColor: colors.surfaceAlt }]}
       >
-        <FontAwesome name="plus" size={12} color={colors.text} />
+        <Plus size={12} color={colors.text} />
       </Pressable>
     </View>
   );

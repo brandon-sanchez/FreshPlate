@@ -7,7 +7,6 @@ import {
 } from "@react-navigation/bottom-tabs";
 import GlassTabBar from "@/components/glass-tab-bar";
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/components/glass-surface", () => ({
   __esModule: true,
   default: ({ children }: { children?: React.ReactNode }) => children ?? null,

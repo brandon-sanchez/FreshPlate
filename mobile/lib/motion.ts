@@ -21,6 +21,18 @@ export const COLLAPSE = {
 } as const;
 
 /**
+ * How a just-added item's glow fades in, holds and fades out: durations in
+ * milliseconds, and the easing of both fades. Nothing moves, so it plays the
+ * same with Reduce Motion on.
+ */
+export const GLOW_FADE = {
+  inMs: 420,
+  holdMs: 600,
+  outMs: 1000,
+  easing: Easing.inOut(Easing.sin),
+} as const;
+
+/**
  * The longest fade allowed when Reduce Motion is on, in milliseconds. Slides
  * and scales become fades of at most this long.
  */
