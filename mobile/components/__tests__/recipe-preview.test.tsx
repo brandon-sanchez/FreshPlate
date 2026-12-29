@@ -58,6 +58,11 @@ function queryWrapper() {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }
+const openGate = {
+  readiness: { ready: true, foods: [] },
+  failed: false,
+  cookedCount: 0,
+};
 const renderSheet = (
   onOpenDetail = jest.fn(),
   onClose = jest.fn(),
@@ -75,6 +80,7 @@ const renderSheet = (
         onClose={onClose}
         onOpenDetail={onOpenDetail}
         onCook={onCook}
+        cookGate={openGate}
       />
     </SafeAreaProvider>,
     { wrapper: queryWrapper() },
@@ -215,6 +221,7 @@ describe("recipe preview sheet", () => {
           recipe={second}
           onClose={jest.fn()}
           onCook={jest.fn()}
+          cookGate={openGate}
         />
       </SafeAreaProvider>,
     );
@@ -242,6 +249,7 @@ describe("recipe preview sheet", () => {
           onClose={jest.fn()}
           onOpenDetail={onOpen}
           onCook={jest.fn()}
+          cookGate={openGate}
         />
       </SafeAreaProvider>,
       { wrapper: queryWrapper() },
@@ -259,6 +267,7 @@ describe("recipe preview sheet", () => {
           onClose={jest.fn()}
           onOpenDetail={onOpen}
           onCook={jest.fn()}
+          cookGate={openGate}
         />
       </SafeAreaProvider>,
     );
@@ -283,6 +292,7 @@ describe("recipe preview sheet", () => {
           onClose={jest.fn()}
           onOpenDetail={onOpen}
           onCook={jest.fn()}
+          cookGate={openGate}
         />
       </SafeAreaProvider>,
     );

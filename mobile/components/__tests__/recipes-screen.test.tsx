@@ -12,12 +12,16 @@ jest.mock("@/lib/image-api", () => ({
 }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@react-navigation/bottom-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
 jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: { householdId: string }) => unknown) =>
     selector({ householdId: "household-1" }),
+}));
+jest.mock("@/hooks/useCookCounts", () => ({
+  useCookCounts: () => ({ data: undefined }),
 }));
 jest.mock("@/stores/activeCook", () => ({
   useActiveCookStore: (selector: (s: unknown) => unknown) =>

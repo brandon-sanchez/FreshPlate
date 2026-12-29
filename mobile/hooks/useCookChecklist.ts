@@ -32,7 +32,7 @@ const COOK_ALREADY_CONFIRMED = "COOK_ALREADY_CONFIRMED";
  * smaller units through {@link useFoodSubUnits}. Keeps the person's amounts
  * locally. `confirm` sends them to `POST /api/cook/confirm`. On
  * success, or when the cook was already confirmed, it invalidates
- * `['inventory']`, passes the cooked recipe and its cook event to
+ * `['inventory']`, `['cook-counts']` and `['recipe-readiness']`, passes the cooked recipe and its cook event to
  * `onConfirmed` and clears the active cook. An already-confirmed cook's event
  * is read from `cook_events` by its operation id. On `STOCK_CHANGED` it refetches
  * both queries, marks the lines whose stock fell, and keeps the cook. Any
@@ -106,6 +106,8 @@ export function useCookChecklist({
   const finish = async (recipe: RecipeSuggestion, cookEventId: string | null) => {
     setStockChanged(false);
     void queryClient.invalidateQueries({ queryKey: ["inventory"] });
+    void queryClient.invalidateQueries({ queryKey: ["cook-counts"] });
+    void queryClient.invalidateQueries({ queryKey: ["recipe-readiness"] });
     onConfirmed(recipe, cookEventId);
     // The kitchen is already updated, so a failed clear only leaves the cook
     // showing until the next confirm, which the server answers as already

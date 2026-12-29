@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -86,6 +87,23 @@ async def test_reads_unexpired_stock_and_facts_as_the_caller() -> None:
     assert "whole_units_only" in facts_call.url.params["select"]
     assert stock_call.headers["Authorization"] == "Bearer user-jwt"
     assert stock_call.headers["apikey"] == "publishable"
+
+
+@pytest.mark.asyncio
+async def test_stock_and_facts_are_read_at_the_same_time() -> None:
+    both_sent = asyncio.Barrier(2)
+    bodies = {"food_stock": [STOCK_ROW], "food_facts": [FACTS_ROW]}
+
+    async def respond(request: httpx.Request) -> httpx.Response:
+        await asyncio.wait_for(both_sent.wait(), timeout=1)
+        return httpx.Response(200, json=bodies[request.url.path.rsplit("/", 1)[-1]])
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    lines = await SupabaseFoodLineSource(
+        "user-jwt", http_client=http
+    ).list_food_lines(HOUSEHOLD)
+
+    assert [line.name for line in lines] == ["Garlic"]
 
 
 @pytest.mark.asyncio

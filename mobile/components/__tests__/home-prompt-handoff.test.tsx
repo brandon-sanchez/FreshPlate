@@ -12,6 +12,7 @@ jest.mock("@/lib/image-api", () => ({
 }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@react-navigation/bottom-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
