@@ -76,7 +76,7 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `food_facts` (view) | One row per food with everything the backend unit converter needs. |
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |
 | `kitchen_basic_groups` | One named group on a household's list of kitchen basics, such as "Dried herbs", up to 30 per household. |
-| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. It starts with salt, black pepper, neutral oil, olive oil, and water. |
+| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. Recipes may use only the ones on hand. The list starts with salt, black pepper, neutral oil, olive oil, and water. |
 | `cook_events` | One confirmed cook, with what was drawn from each lot. Only `cook_recipe_v2` writes it. |
 | `saved_recipes` | A recipe a member saved. Members write it directly. |
 | `recipe_feed_sessions`, `recipe_feed_items` | A feed session's state and its stored recipes, in feed order. Only the backend writes them. |
@@ -209,7 +209,7 @@ sequenceDiagram
 	participant G as Pipeline
 
 	App->>API: POST /api/recipes/sessions (household_id, preferences)
-	API->>DB: Read food_stock, food_facts, kitchen_basics as the user
+	API->>DB: Read food_stock, food_facts, kitchen_basics on hand as the user
 	API->>G: Full pipeline, 5 recipes, retrieve 30 docs
 	G-->>API: Kept recipes, photos of the first 3
 	API->>DB: create_recipe_feed_session (every kept recipe)
@@ -232,7 +232,7 @@ sequenceDiagram
 
 The design has five parts:
 
-- **The first batch does the expensive work once.** `POST /api/recipes/sessions` runs the full pipeline and retrieves 30 grounding recipes, enough for all six batches a session may generate. The session stores the analysis, the kitchen basics, and the retrieved recipes. Each refill takes the next five retrieved recipes and runs only the `write_recipes` step.
+- **The first batch does the expensive work once.** `POST /api/recipes/sessions` runs the full pipeline and retrieves 30 grounding recipes, enough for all six batches a session may generate. The session stores the analysis, the kitchen basics on hand, and the retrieved recipes. Each refill takes the next five retrieved recipes and runs only the `write_recipes` step.
 - **The first cards come back before the batch is done.** Each recipe's photo starts as soon as its review keeps it, for the first three kept recipes. The request answers once those three photos finish, and recipes still being written are dropped. The other kept recipes are stored without photos, and the page request that returns them makes their photos first. Lambda freezes an instance once it answers, so no work runs after a response.
 - **A lease makes each refill run once.** Two page requests can reach the end of the stored recipes at the same moment. `claim_recipe_feed_refill` grants one of them a 45-second lease. The other waits for that refill and returns the same recipes, so a cursor always maps to the same recipe IDs. If the owner fails, it releases the lease. If it crashes, the lease expires. Only the backend can call these functions, with the Supabase secret key.
 - **The app pays only for cards the cook moves toward.** `mobile/hooks/useRecipeFeed.ts` asks for the next page when fewer than 4 unseen cards remain. Until the cook first scrolls, steers, or dismisses a card, the card on screen counts as unseen, so a first batch of four or five cards buys no page before anyone moves. On a five-card batch, the first swipe starts the next batch. Once the cook scrolls, the hook measures how fast they move through cards and how long a page takes, and raises the reserve to match, up to 20 cards. **More like this** asks for the next page at once. If the cook still reaches the end, a skeleton card holds the place until the page arrives.
