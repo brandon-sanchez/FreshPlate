@@ -155,6 +155,54 @@ it("starts a recipe feed with the request typed on Home", () => {
   });
 });
 
+it("starts a recipe feed with the food whose Cook with this was pressed", () => {
+  const today = new Date();
+  const expiration = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+  mockInventory.current = {
+    ...stockedInventory,
+    data: [
+      {
+        id: "lot-1",
+        food_id: "food-1",
+        name: "Spinach",
+        quantity: 200,
+        unit: "g",
+        expiration_date: expiration,
+        storage_location: "fridge",
+      } as InventoryItem,
+    ],
+  };
+  render(
+    <Providers>
+      <HomeScreen />
+    </Providers>,
+  );
+
+  fireEvent.press(screen.getByRole("button", { name: "Cook with this" }));
+
+  expect(mockPush).toHaveBeenCalledWith("/(tabs)/recipes");
+  openRecipes();
+  expect(mockFeed.current.start).toHaveBeenCalledWith({
+    household_id: "household-1",
+    preferences: { occasion: "Something with Spinach" },
+  });
+});
+
+it("sends the request from the keyboard's Send key", () => {
+  render(
+    <Providers>
+      <HomeScreen />
+    </Providers>,
+  );
+  const box = screen.getByLabelText("What do you want to cook?");
+  fireEvent.changeText(box, "Low effort dinner");
+  fireEvent(box, "submitEditing");
+
+  expect(useRecipeRequestStore.getState().pending).toBe("Low effort dinner");
+});
+
 it("clears Home's text box once the request is sent", () => {
   askOnHome("Low effort dinner");
 

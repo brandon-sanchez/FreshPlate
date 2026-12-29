@@ -27,7 +27,7 @@ It boots the pinned simulator (`iPhone 17 Pro Max`, iOS 26.3, `60ACCFBE-…`), s
 
 **Right after launch, attach the simulator panel** so Brandon can watch the run inside the Claude app: call the iOS Simulator tool with `action: "attach"` and `device: "60ACCFBE-1E1D-4C9B-A88E-497999D8DB5F"`. If it errors because the input connection is still starting, wait about 10 seconds and retry. The standalone Simulator app stays closed unless `VERIFY_SIMULATOR_APP=1` is set for the cliclick fallback.
 
-**Ready** means `00-launch.png` shows the Home screen ("Good afternoon/morning, …", the "What do you want to cook?" card, and the bottom tab bar) with the counts and fridge list loaded. Gray placeholder bars that never fill in, or a "Network request failed" toast, mean not ready: run the doctor.
+**Ready** means `00-launch.png` shows the Home screen ("Good afternoon/morning, …", the "What do you want to cook?" box, and the bottom tab bar) with the food photos and expired line loaded, or "Your fridge is in good shape". Gray placeholder bars that never fill in, or a "Network request failed" toast, mean not ready: run the doctor.
 
 A server already on a port is reused only if it runs from this repo. If an earlier verify run started it, `launch.sh` prints where its log is (in that earlier run's directory). If Brandon started it, its logs are in his terminal and the run has no `api.log` or `metro.log`.
 

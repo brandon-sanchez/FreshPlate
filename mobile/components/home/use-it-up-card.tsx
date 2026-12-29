@@ -1,17 +1,20 @@
-import { Pressable, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import BlockButton from "@/components/block-button";
 import FoodPhoto from "@/components/food-photo";
-import { HomeRail } from "@/components/home/home-row";
+import { HomeRail, SCREEN_INSET } from "@/components/home/home-row";
 import type { HomeData } from "@/components/home/home-data";
 import { dueSoonSummary } from "@/components/home/food-summary";
+import { RecipePressable } from "@/components/recipe-motion";
 import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, getUrgency, radius } from "@/constants/theme";
+import { fontSize, getUrgency, lineHeight, radius, spacing } from "@/constants/theme";
 import type { FoodRow } from "@/lib/foodRows";
+import { useRecipeRequestStore } from "@/stores/recipeRequest";
 
-const TILE_WIDTH = 148;
-const TILE_PADDING = 10;
-const PHOTO_SIZE = TILE_WIDTH - TILE_PADDING * 2;
+const MAX_PHOTO_WIDTH = 400;
+const MAX_PHOTO_SHARE_OF_SCREEN_HEIGHT = 0.34;
+const PHOTO_SHARE_WITH_NEXT_SHOWING = 0.86;
 
 /** Props for {@link UseItUpCard}. */
 export type UseItUpCardProps = {
@@ -20,80 +23,107 @@ export type UseItUpCardProps = {
 };
 
 /**
- * Scrolls the foods to use soon sideways as photo tiles, soonest first. Each
- * tile opens its food page. Tiles show only stored photos and never start
- * a generation.
+ * Returns the size of a food's photo on Home, in points. With more than one
+ * food, photos are narrower so the next one shows at the screen edge. The
+ * width is at most 400, and a short screen caps the height.
+ */
+export function useHeroPhotoSize(foodCount: number): { width: number; height: number } {
+  const { width, height } = useWindowDimensions();
+  const available = width - SCREEN_INSET * 2;
+  const share = foodCount > 1 ? PHOTO_SHARE_WITH_NEXT_SHOWING : 1;
+  const photoWidth = Math.min(MAX_PHOTO_WIDTH, Math.round(available * share));
+  return {
+    width: photoWidth,
+    height: Math.min(photoWidth, Math.round(height * MAX_PHOTO_SHARE_OF_SCREEN_HEIGHT)),
+  };
+}
+
+/**
+ * Shows the foods to use soon as large photos, soonest first, one swipe each.
+ * A photo opens its food page, and its button asks Recipes for something made
+ * with that food, which starts a paid generation there. Shows only stored
+ * photos and never generates one.
  */
 export default function UseItUpCard({ data }: UseItUpCardProps) {
   const subUnits = useFoodSubUnits();
+  const { useSoon } = data.kitchen;
+  const photoSize = useHeroPhotoSize(useSoon.length);
   return (
-    <HomeRail accessibilityLabel="Foods to use soon">
-      {data.kitchen.useSoon.map((food) => (
-        <FoodTile
+    <HomeRail accessibilityLabel="Foods to use soon" snapWidth={photoSize.width}>
+      {useSoon.map((food) => (
+        <FoodHero
           key={food.key}
           food={food}
           summary={dueSoonSummary(food, subUnits[food.foodId] ?? null)}
+          photoSize={photoSize}
         />
       ))}
     </HomeRail>
   );
 }
 
-function FoodTile({ food, summary }: { food: FoodRow; summary: string }) {
+function FoodHero({
+  food,
+  summary,
+  photoSize,
+}: {
+  food: FoodRow;
+  summary: string;
+  photoSize: { width: number; height: number };
+}) {
   const { colors, fonts } = useTheme();
   const router = useRouter();
+  const submitRecipeRequest = useRecipeRequestStore((s) => s.submit);
   const days = food.days ?? 0;
-  const tone = days === 0 ? colors.crit : colors.warn;
-  const when = getUrgency(days).label;
+  const { level, label } = getUrgency(days);
+  const when = days === 0 ? "Use today" : `Use in ${label}`;
+
+  const cookWithFood = () => {
+    submitRecipeRequest(`Something with ${food.name}`);
+    router.push("/(tabs)/recipes");
+  };
+
   return (
-    <Pressable
-      testID={`use-soon-${food.foodId}`}
-      onPress={() => router.push(`/food/${food.foodId}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`${food.name}, ${summary}, ${days === 0 ? "expires today" : `expires in ${when}`}`}
-      style={{
-        width: TILE_WIDTH,
-        padding: TILE_PADDING,
-        paddingBottom: 13,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <FoodPhoto
-        foodId={food.foodId}
-        size={PHOTO_SIZE}
-        icon={food.category?.icon}
-        enabled
-        generate={false}
-      />
-      <Text
-        numberOfLines={1}
-        style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text, marginTop: 10 }}
+    <View style={[styles.hero, { width: photoSize.width }]}>
+      <RecipePressable
+        testID={`use-soon-${food.foodId}`}
+        onPress={() => router.push(`/food/${food.foodId}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${food.name}, ${when}, ${summary}`}
       >
-        {food.name}
-      </Text>
-      <Text
-        numberOfLines={1}
-        style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 3 }}
-      >
-        {summary}
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}>
-        <View style={{ flex: 1, height: 4, borderRadius: radius.pill, backgroundColor: tone }} />
+        <FoodPhoto
+          foodId={food.foodId}
+          size={photoSize.width}
+          height={photoSize.height}
+          icon={food.category?.icon}
+          enabled
+          generate={false}
+          style={styles.photo}
+        />
         <Text
-          style={{
-            fontFamily: fonts.bodyStrong,
-            fontSize: fontSize.caption,
-            letterSpacing: 0.8,
-            textTransform: "uppercase",
-            color: tone,
-          }}
+          numberOfLines={2}
+          style={[styles.name, { color: colors.text, fontFamily: fonts.display }]}
         >
-          {when}
+          {food.name}
         </Text>
-      </View>
-    </Pressable>
+        <Text style={[styles.detail, { color: colors.textMuted, fontFamily: fonts.body }]}>
+          <Text style={{ color: colors[level], fontFamily: fonts.bodyStrong }}>{when}</Text>
+          {` · ${summary}`}
+        </Text>
+      </RecipePressable>
+      <BlockButton label="Cook with this" variant="primary" onPress={cookWithFood} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { justifyContent: "space-between", gap: spacing.md },
+  photo: { borderRadius: radius.xl, borderCurve: "continuous" },
+  name: {
+    marginTop: spacing.md,
+    fontSize: fontSize.largeTitle,
+    lineHeight: lineHeight.largeTitle,
+    letterSpacing: -0.6,
+  },
+  detail: { marginTop: spacing.xs, fontSize: fontSize.body, lineHeight: lineHeight.body },
+});

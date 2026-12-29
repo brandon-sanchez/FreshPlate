@@ -146,15 +146,15 @@ it("waits for the saved layout before drawing rows", async () => {
   await settle(mockLots.current, { data: [lotRow("cream-1", "cream", "Sour cream", -1, "fridge")], error: null });
 
   expect(screen.getByLabelText("Loading your kitchen")).toBeTruthy();
-  expect(screen.queryByText("Needs a look")).toBeNull();
+  expect(screen.queryByText(/expired/)).toBeNull();
 
   await settle(mockLayout.current, NO_SAVED_LAYOUT);
   await settle(mockSubUnits.current, NO_SUB_UNITS);
 
-  expect(await screen.findByRole("header", { name: "Needs a look" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "1 food has expired. Review" })).toBeTruthy();
 });
 
-it("puts the text box first, then the default rows, without chips or counts", async () => {
+it("puts the text box first, then the default rows", async () => {
   renderHome();
   await settleAll({
     data: [
@@ -164,16 +164,15 @@ it("puts the text box first, then the default rows, without chips or counts", as
     error: null,
   });
 
-  expect(await screen.findByRole("header", { name: "Needs a look" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "1 food has expired. Review" })).toBeTruthy();
   expect(screen.getByText("Sam")).toBeTruthy();
   expect(screen.getByLabelText("What do you want to cook?")).toBeTruthy();
-  expect(screen.getByText("Sour cream")).toBeTruthy();
   expect(screen.queryByText("Milk")).toBeNull();
   expect(screen.queryByText("Something quick with chicken")).toBeNull();
   expect(screen.queryByText("In kitchen")).toBeNull();
 });
 
-it("shows the foods to use within two days sideways, soonest first, above the expired list", async () => {
+it("shows the foods to use within two days sideways, soonest first, above the expired count", async () => {
   renderHome();
   await settleAll({
     data: [
@@ -187,21 +186,17 @@ it("shows the foods to use within two days sideways, soonest first, above the ex
     error: null,
   });
 
-  expect(await screen.findByRole("header", { name: "Use it up" })).toBeTruthy();
-  expect(screen.getAllByRole("header").map((header) => header.props.children)).toEqual([
-    "Use it up",
-    "Needs a look",
-  ]);
+  expect(await screen.findByLabelText("Foods to use soon")).toBeTruthy();
   expect(screen.getAllByTestId(/^use-soon-/).map((tile) => tile.props.testID)).toEqual([
     "use-soon-berries",
     "use-soon-rice",
     "use-soon-yogurt",
   ]);
-  expect(screen.getByText("Today")).toBeTruthy();
-  expect(screen.getByText("Review all 2")).toBeTruthy();
+  expect(screen.getByText("Use today")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "1 food has expired. Review" })).toBeTruthy();
 });
 
-it("shows a food's good batch to use soon and leaves its expired batch to the expired list", async () => {
+it("shows a food's good batch to use soon and leaves its expired batch to the expired count", async () => {
   renderHome();
   await settleAll({
     data: [
@@ -212,8 +207,8 @@ it("shows a food's good batch to use soon and leaves its expired batch to the ex
   });
 
   const tile = await screen.findByTestId("use-soon-milk");
-  expect(tile.props.accessibilityLabel).toBe("Milk, 300 g · Fridge, expires in 1 day");
-  expect(screen.getByLabelText("Milk, 200 g · Freezer, 1 expired")).toBeTruthy();
+  expect(tile.props.accessibilityLabel).toBe("Milk, Use in 1 day, 300 g · Fridge");
+  expect(screen.getByRole("link", { name: "1 food has expired. Review" })).toBeTruthy();
 });
 
 it("shows only the batches due soon on a food's use-soon tile", async () => {
@@ -227,7 +222,20 @@ it("shows only the batches due soon on a food's use-soon tile", async () => {
   });
 
   const tile = await screen.findByTestId("use-soon-milk");
-  expect(tile.props.accessibilityLabel).toBe("Milk, 300 g · Fridge, expires in 1 day");
+  expect(tile.props.accessibilityLabel).toBe("Milk, Use in 1 day, 300 g · Fridge");
+});
+
+it("counts every expired food on the one line that opens the review", async () => {
+  renderHome();
+  await settleAll({
+    data: [
+      lotRow("cream-1", "cream", "Sour cream", -1, "fridge"),
+      lotRow("rice-1", "rice", "Fried rice", -4, "fridge"),
+    ],
+    error: null,
+  });
+
+  expect(await screen.findByRole("link", { name: "2 foods have expired. Review" })).toBeTruthy();
 });
 
 it("hides a row the user switched off", async () => {
@@ -243,7 +251,7 @@ it("hides a row the user switched off", async () => {
   );
 
   expect(await screen.findByText("Your fridge is in good shape")).toBeTruthy();
-  expect(screen.queryByText("Needs a look")).toBeNull();
+  expect(screen.queryByText(/expired/)).toBeNull();
 });
 
 it("skips a row whose only card has nothing to show", async () => {
@@ -251,7 +259,7 @@ it("skips a row whose only card has nothing to show", async () => {
   await settleAll({ data: [lotRow("milk-1", "milk", "Milk", 3, "fridge")], error: null });
 
   expect(await screen.findByText("Your fridge is in good shape")).toBeTruthy();
-  expect(screen.queryByText("Needs a look")).toBeNull();
+  expect(screen.queryByText(/expired/)).toBeNull();
 });
 
 it("falls back to the default layout when the saved one fails to load", async () => {
@@ -261,7 +269,7 @@ it("falls back to the default layout when the saved one fails to load", async ()
     { data: null, error: new Error("offline") },
   );
 
-  expect(await screen.findByRole("header", { name: "Needs a look" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "1 food has expired. Review" })).toBeTruthy();
 });
 
 it("only looks up stored food photos on open and never asks to generate one", async () => {
@@ -273,12 +281,11 @@ it("only looks up stored food photos on open and never asks to generate one", as
     ],
     error: null,
   });
-  await screen.findByRole("header", { name: "Use it up" });
-  await screen.findByRole("header", { name: "Needs a look" });
+  await screen.findByLabelText("Foods to use soon");
+  await screen.findByRole("link", { name: "1 food has expired. Review" });
 
   const paths = mockApiFetch.mock.calls.map(([path]) => path).sort();
   expect(paths).toEqual([
-    "/api/images/foods/cream?generate=false",
     "/api/images/foods/milk?generate=false",
   ]);
 });

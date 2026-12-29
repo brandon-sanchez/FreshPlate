@@ -1,107 +1,49 @@
-import { Pressable, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
-import FoodPhoto from "@/components/food-photo";
 import type { HomeData } from "@/components/home/home-data";
-import { expiredSummary } from "@/components/home/food-summary";
-import { useFoodSubUnits } from "@/hooks/useFoodSubUnits";
-import { fontSize, radius } from "@/constants/theme";
+import { RecipePressable } from "@/components/recipe-motion";
+import { fontSize, lineHeight, spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
-import type { FoodRow } from "@/lib/foodRows";
-
-const SHOWN_FOODS = 3;
 
 /** Props for {@link ExpiredFoodsCard}. */
 export type ExpiredFoodsCardProps = {
-  /** Home's data; the card shows `kitchen.expired`. */
+  /** Home's data; the card counts `kitchen.expired`. */
   data: HomeData;
 };
 
-/**
- * Lists the first few foods with expired batches, each opening its food page,
- * and ends in a link to review every expired batch.
- */
+/** Says on one line how many foods have expired, and opens the review of them. */
 export default function ExpiredFoodsCard({ data }: ExpiredFoodsCardProps) {
   const { colors, fonts } = useTheme();
   const router = useRouter();
-  const subUnits = useFoodSubUnits();
-  const { expired } = data.kitchen;
-  const expiredBatches = expired.reduce((sum, food) => sum + food.expiredLots, 0);
+  const count = data.kitchen.expired.length;
+  const foods = count === 1 ? "1 food" : `${count} foods`;
+  const verb = count === 1 ? "has" : "have";
   return (
-    <View
-      style={{
-        paddingHorizontal: 16,
-        paddingVertical: 4,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
+    <RecipePressable
+      onPress={() => router.push("/review-expired")}
+      accessibilityRole="link"
+      accessibilityLabel={`${foods} ${verb} expired. Review`}
+      style={[styles.line, { borderTopColor: colors.border }]}
     >
-      {expired.slice(0, SHOWN_FOODS).map((food) => (
-        <ExpiredFoodLine
-          key={food.key}
-          food={food}
-          summary={expiredSummary(food, subUnits[food.foodId] ?? null)}
-          onPress={() => router.push(`/food/${food.foodId}`)}
-        />
-      ))}
-      <Pressable
-        onPress={() => router.push("/review-expired")}
-        accessibilityRole="link"
-        style={{ paddingTop: 13, paddingBottom: 10 }}
-      >
-        <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.accent }}>
-          Review all {expiredBatches}
-        </Text>
-      </Pressable>
-    </View>
+      <Text style={[styles.summary, { color: colors.text, fontFamily: fonts.body }]}>
+        <Text style={{ color: colors.crit, fontFamily: fonts.bodyStrong }}>{foods}</Text>
+        {` ${verb} expired`}
+      </Text>
+      <Text style={[styles.review, { color: colors.accent, fontFamily: fonts.bodyStrong }]}>
+        Review
+      </Text>
+    </RecipePressable>
   );
 }
 
-function ExpiredFoodLine({
-  food,
-  summary,
-  onPress,
-}: {
-  food: FoodRow;
-  summary: string;
-  onPress: () => void;
-}) {
-  const { colors, fonts } = useTheme();
-  const status = food.urgency === "expired" ? "Expired" : `${food.expiredLots} expired`;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${food.name}, ${summary}, ${status}`}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingVertical: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-      }}
-    >
-      <FoodPhoto
-        foodId={food.foodId}
-        size={40}
-        icon={food.category?.icon}
-        enabled
-        generate={false}
-      />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.body, color: colors.text }}>
-          {food.name}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted, marginTop: 2 }}
-        >
-          {summary}
-        </Text>
-      </View>
-      <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, color: colors.crit }}>{status}</Text>
-    </Pressable>
-  );
-}
+const styles = StyleSheet.create({
+  line: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    borderTopWidth: 1,
+  },
+  summary: { flex: 1, fontSize: fontSize.body, lineHeight: lineHeight.body },
+  review: { fontSize: fontSize.body, lineHeight: lineHeight.body },
+});

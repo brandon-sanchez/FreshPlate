@@ -12,6 +12,7 @@ import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useHomeLayout } from "@/hooks/useHomeLayout";
 import { useHomeData } from "@/components/home/home-data";
 import HomePrompt from "@/components/home/home-prompt";
+import { SCREEN_INSET } from "@/components/home/home-row";
 import HomeRows from "@/components/home/home-rows";
 import HomeListSkeleton from "@/components/home-list-skeleton";
 import { SkeletonBar, SkeletonPulse } from "@/components/skeleton";
@@ -22,8 +23,8 @@ const STATUS_BAR_BACKDROP_INDEX = [0];
 const NAME_LINE_HEIGHT = 38;
 
 /**
- * Shows the Home tab: a greeting, a recipe request prompt, inventory stats,
- * and the foods that are expired or need using soon.
+ * Shows the Home tab: a greeting, a recipe request box, large photos of the
+ * foods to use soon, and how many foods have expired.
  */
 export default function HomeScreen() {
   const { colors, fonts } = useTheme();
@@ -54,7 +55,7 @@ export default function HomeScreen() {
       />
       <View
         style={{
-          paddingHorizontal: 20,
+          paddingHorizontal: SCREEN_INSET,
           paddingTop: 26,
           flexDirection: "row",
           justifyContent: "space-between",
@@ -99,7 +100,7 @@ export default function HomeScreen() {
 
       <ActiveCookBanner style={{ marginHorizontal: 16, marginTop: 18 }} />
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
+      <View style={{ paddingHorizontal: SCREEN_INSET, paddingTop: 18 }}>
         <HomePrompt />
       </View>
 

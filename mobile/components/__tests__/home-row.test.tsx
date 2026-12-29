@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ScrollView, StyleSheet, Text } from "react-native";
-import HomeRow from "@/components/home/home-row";
+import HomeRow, { HomeRail } from "@/components/home/home-row";
 
 function card(key: string, width = 150) {
   return { key, width, node: <Text>{key}</Text> };
@@ -58,4 +58,21 @@ it("shows the row's link and follows it", () => {
   fireEvent.press(screen.getByRole("link", { name: "See all" }));
 
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it("stops on one item at a time when the items share a width", () => {
+  render(
+    <HomeRail accessibilityLabel="Foods to use soon" snapWidth={300}>
+      <Text>Milk</Text>
+    </HomeRail>,
+  );
+
+  expect(screen.UNSAFE_getByType(ScrollView).props.snapToInterval).toBe(310);
+});
+
+it("draws no heading for a row whose title is hidden", () => {
+  render(<HomeRow title="Needs a look" titleHidden cards={[card("expired", 300)]} />);
+
+  expect(screen.queryByRole("header")).toBeNull();
+  expect(screen.getByText("expired")).toBeTruthy();
 });

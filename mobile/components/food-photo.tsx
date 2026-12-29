@@ -10,6 +10,7 @@ type IconName = ComponentProps<typeof FontAwesome>["name"];
 // The placeholder icon as a fraction of the tile's side, so a 48 pt
 // inventory tile gets a 22 pt icon.
 const ICON_RATIO = 0.46;
+const MAX_ICON_SIZE = 64;
 
 /** The tile's corner radius as a fraction of its side: 12 pt corners on a 48 pt tile. */
 export const FOOD_PHOTO_RADIUS_RATIO = 0.25;
@@ -24,8 +25,10 @@ type FoodPhotoProps = {
    * always shows the placeholder.
    */
   foodId: string | null;
-  /** Side of the square tile, in points. */
+  /** Width of the tile, in points. */
   size: number;
+  /** Height of the tile, in points. Defaults to `size`, for a square tile. */
+  height?: number;
   /**
    * FontAwesome icon for the placeholder, usually the food's category icon.
    * `null` or missing shows a leaf.
@@ -43,12 +46,12 @@ type FoodPhotoProps = {
    * `true`.
    */
   generate?: boolean;
-  /** Extra tile styles, such as margins. */
+  /** Extra tile styles, such as margins or a different corner radius. */
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Shows the generated thumbnail of a food as a rounded square tile, with
+ * Shows the generated thumbnail of a food as a rounded tile, with
  * its category icon as the placeholder while it loads and whenever it is
  * not available.
  *
@@ -59,6 +62,7 @@ type FoodPhotoProps = {
 export default function FoodPhoto({
   foodId,
   size,
+  height = size,
   icon,
   enabled,
   generate = true,
@@ -73,7 +77,7 @@ export default function FoodPhoto({
       placeholder={
         <FontAwesome
           name={(icon ?? "leaf") as IconName}
-          size={Math.round(size * ICON_RATIO)}
+          size={Math.min(MAX_ICON_SIZE, Math.round(size * ICON_RATIO))}
           color={colors.textMuted}
         />
       }
@@ -81,7 +85,7 @@ export default function FoodPhoto({
       style={[
         {
           width: size,
-          height: size,
+          height,
           borderRadius: size * FOOD_PHOTO_RADIUS_RATIO,
           backgroundColor: colors.surfaceAlt,
           borderWidth: StyleSheet.hairlineWidth,

@@ -8,6 +8,8 @@ import UseItUpCard from "@/components/home/use-it-up-card";
 /** A titled row Home can show. Rows without a registered card never render. */
 export type HomeRowType = HomeRowSpec & {
   title: string;
+  /** Leaves the title and link off the screen, for cards that say what they are. */
+  titleHidden?: boolean;
   /** A link at the right of the row's title, such as "See all". */
   action?: { label: string; href: Href };
 };
@@ -35,10 +37,10 @@ export const HOME_ROWS: readonly HomeRowType[] = [
   {
     id: "use_it_up",
     title: "Use it up",
-    action: { label: "See all", href: "/inventory" },
+    titleHidden: true,
   },
   { id: "pick_up", title: "Pick up where you left off" },
-  { id: "needs_a_look", title: "Needs a look" },
+  { id: "needs_a_look", title: "Needs a look", titleHidden: true },
   { id: "cook_again", title: "Cook again", hiddenByDefault: true },
 ];
 

@@ -36,6 +36,7 @@ export default function HomeRows({ data, savedLayout, empty }: HomeRowsProps) {
         <HomeRow
           key={row.id}
           title={row.title}
+          titleHidden={row.titleHidden}
           action={
             row.action && {
               label: row.action.label,
