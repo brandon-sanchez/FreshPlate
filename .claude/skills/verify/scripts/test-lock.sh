@@ -126,12 +126,18 @@ cat > "$S/bin/xcrun" <<XCRUN
 #!/usr/bin/env bash
 echo "\$*" >> "$S/xcrun.log"
 case "\$*" in
-  "simctl list devices") echo "    Fake ($FAKE_UDID) (Booted)" ;;
+  "simctl list devices") sleep "\${FAKE_LIST_SECONDS:-0}"; echo "    Fake ($FAKE_UDID) (Booted)" ;;
   *bootstatus*) sleep "\${FAKE_BOOT_SECONDS:-0}" ;;
   *openurl*) exit 1 ;;
 esac
 XCRUN
-chmod +x "$S/bin/xcrun"
+cat > "$S/bin/lsof" <<LSOF
+#!/usr/bin/env bash
+if [ "\${FAKE_LSOF_SECONDS:-0}" != 0 ]; then echo lsof >> "$S/xcrun.log"; fi
+sleep "\${FAKE_LSOF_SECONDS:-0}"
+exec "$(command -v lsof)" "\$@"
+LSOF
+chmod +x "$S/bin/xcrun" "$S/bin/lsof"
 launch_status() { # launch_status [udid]
   PATH="$S/bin:$PATH" VERIFY_UDID=${1:-$UDID_THAT_FAILS_BEFORE_BOOT} API_PORT=18120 METRO_PORT=18121 \
     "$REPO/.claude/skills/verify/scripts/launch.sh" lock-test >/dev/null 2>&1
@@ -154,18 +160,50 @@ launch_status "$FAKE_UDID" >/dev/null
 expect "a failed relaunch keeps the lock its own live run holds" present "$([ -d "$REPO_LOCK" ] && echo present || echo gone)"
 stop_all
 
-set -m
-for signal in TERM INT; do
-  rm -rf "$REPO_LOCK"
-  PATH="$S/bin:$PATH" FAKE_BOOT_SECONDS=30 VERIFY_UDID=$FAKE_UDID API_PORT=18120 METRO_PORT=18121 \
+start_launch() {
+  : > "$S/xcrun.log"
+  PATH="$S/bin:$PATH" VERIFY_UDID=$FAKE_UDID API_PORT=18120 METRO_PORT=18121 \
     "$REPO/.claude/skills/verify/scripts/launch.sh" lock-test >/dev/null 2>&1 &
   launcher=$!
-  for _ in $(seq 1 50); do [ -d "$REPO_LOCK" ] && break; sleep 0.1; done
-  kill -"$signal" -- -"$launcher"
-  for _ in $(seq 1 50); do kill -0 "$launcher" 2>/dev/null || break; sleep 0.1; done
+}
+signal_launch() {
+  kill -"$1" -- -"$launcher"
+  for _ in $(seq 1 250); do kill -0 "$launcher" 2>/dev/null || break; sleep 0.02; done
   kill -KILL -- -"$launcher" 2>/dev/null
   wait "$launcher" 2>/dev/null
-  expect "launch.sh releases its lock on SIG$signal" gone "$([ -d "$REPO_LOCK" ] && echo present || echo gone)"
+}
+lock_state() { [ -d "$REPO_LOCK" ] && echo present || echo gone; }
+
+set -m
+export FAKE_LIST_SECONDS FAKE_BOOT_SECONDS
+for signal in TERM INT; do
+  for step in "list devices" bootstatus; do
+    FAKE_LIST_SECONDS=0; FAKE_BOOT_SECONDS=30
+    [ "$step" = bootstatus ] || FAKE_LIST_SECONDS=30
+    rm -rf "$REPO_LOCK"; start_launch
+    for _ in $(seq 1 50); do grep -q "$step" "$S/xcrun.log" && break; sleep 0.1; done
+    signal_launch "$signal"
+    expect "launch.sh releases its lock on SIG$signal during simctl $step" gone "$(lock_state)"
+  done
+
+  FAKE_LIST_SECONDS=30
+  left_behind=0
+  for _ in $(seq 1 30); do
+    rm -rf "$REPO_LOCK"; start_launch
+    until [ -d "$REPO_LOCK" ] || ! kill -0 "$launcher" 2>/dev/null; do :; done
+    signal_launch "$signal"
+    [ "$(lock_state)" = gone ] || left_behind=$((left_behind + 1))
+  done
+  expect "launch.sh releases its lock on SIG$signal sent as the lock appears, 30 times" 0 "$left_behind"
+
+  rm -rf "$REPO_LOCK"; mkdir "$REPO_LOCK"; serve 18190 "$B/backend"
+  printf '%s\n%s\n%s\n' "$B" "then" "18190 18191" > "$REPO_LOCK/owner"
+  touch -t "$(date -v-10M +%Y%m%d%H%M.%S)" "$REPO_LOCK/owner"
+  FAKE_LSOF_SECONDS=1 start_launch
+  for _ in $(seq 1 50); do grep -q lsof "$S/xcrun.log" && break; sleep 0.1; done
+  signal_launch "$signal"
+  expect "SIG$signal during the lock check leaves a live checkout's lock in place" "$B" "$(sed -n 1p "$REPO_LOCK/owner" 2>/dev/null)"
+  stop_all
 done 2>/dev/null
 set +m
 
