@@ -35,16 +35,16 @@ else
   bad "Metro pid $pid on :$METRO_PORT is not answering /status"
 fi
 
-# The app calls the API at EXPO_PUBLIC_API_URL. A LAN IP goes stale when the
-# Mac changes networks, and every AI call then fails as a network error.
-api_url=$(sed -n 's/^EXPO_PUBLIC_API_URL=//p' "$REPO_ROOT/mobile/.env" 2>/dev/null)
-api_host=$(echo "$api_url" | sed -E 's#^[a-z]+://([^:/]+).*#\1#')
+api_url=$(sed -n 's/^EXPO_PUBLIC_API_URL=//p' "$REPO_ROOT/mobile/.env" 2>/dev/null | tr -d "\"' ")
+api_host=$(echo "$api_url" | sed -E 's#^[a-zA-Z]+://([^:/]+).*#\1#')
 if [ -z "$api_url" ]; then
   bad "EXPO_PUBLIC_API_URL missing from mobile/.env"
 elif [ "$api_host" = localhost ] || [ "$api_host" = 127.0.0.1 ]; then
   ok "app API URL $api_url"
 elif ifconfig | grep -q "inet $api_host "; then
   ok "app API URL $api_url matches this Mac's address"
+elif [[ "$api_url" == https://* ]]; then
+  ok "app uses the hosted API at $api_url, so changes to this checkout's backend don't show in the app"
 else
   bad "app API URL $api_url is not an address of this Mac; fix mobile/.env and restart Metro"
 fi

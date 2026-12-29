@@ -54,7 +54,7 @@ It boots FreshPlate's own AVD, `FreshPlate_API_33` (Pixel 6, Android 13, Google 
 .claude/skills/verify/scripts/doctor.sh
 ```
 
-Read-only. Exits non-zero on any failure. Pass `--platform android` to check the emulator when no Android run is active. It checks the simulator is booted (on Android, that the FreshPlate AVD runs on `emulator-5584` and the port forwarding is in place), Expo Go 54 is installed, that `:8000` and `:8081` belong to this repo and answer, that `EXPO_PUBLIC_API_URL` in `mobile/.env` is an address of this Mac and reachable, that the Supabase project answers, and that a signed-in session is stored (it prints the user id only, never tokens). Run it first whenever anything looks off.
+Read-only. Exits non-zero on any failure. Pass `--platform android` to check the emulator when no Android run is active. It checks the simulator is booted (on Android, that the FreshPlate AVD runs on `emulator-5584` and the port forwarding is in place), Expo Go 54 is installed, that `:8000` and `:8081` belong to this repo and answer, that `EXPO_PUBLIC_API_URL` in `mobile/.env` is reachable and is either an address of this Mac or the hosted API (it says which), that the Supabase project answers, and that a signed-in session is stored (it prints the user id only, never tokens). Run it first whenever anything looks off.
 
 ## Drive
 
@@ -147,7 +147,8 @@ It stops only the API and Metro process groups that `launch.sh` started, and shu
 
 - **Supabase pauses.** The free-tier project pauses after about a week without traffic. Home then stays on its gray placeholder bars with a "Network request failed" toast, and the doctor reports Supabase unreachable. `supabase projects list -o json` shows `INACTIVE`. Only Brandon restores it, from the Supabase dashboard.
 - **New dependencies after a pull.** Metro exits with `"<package>" is added as a dependency … but it doesn't seem to be installed`. Run `npm install` in `mobile/` (and `venv/bin/pip install -r requirements.txt` in `backend/` for Python changes), then cleanup and launch again.
-- **LAN API URL.** `mobile/.env` points the app at the Mac's LAN IP. After a network change the doctor flags it. Fix the IP and restart Metro (cleanup, launch), because Expo inlines env values at bundle time.
+- **Hosted API URL.** When `mobile/.env` points the app at the hosted API, the app never calls the local server on `:8000`. To test a backend change, point it at this Mac and launch again.
+- **LAN API URL.** `mobile/.env` can point the app at the Mac's LAN IP. After a network change the doctor flags it. Fix the IP and restart Metro (cleanup, launch), because Expo inlines env values at bundle time.
 - **Expo Go version.** Expo Go must stay on 54.x to match SDK 54. Other simulators on this Mac have Expo Go 57 and no signed-in session.
 - **Ports taken by another project.** Another project on this Mac also uses `:8000` and `:8081`. `launch.sh` refuses to reuse or stop a server that doesn't run from this checkout. Pick free ports for the whole run instead, for example `export API_PORT=8010 METRO_PORT=8091` before `launch.sh`, and keep the same exports for every helper until `cleanup.sh`.
 - **Android differences.** `screenrecord` stops by itself after 3 minutes, so keep clips short. The emulator shows Android's own back button and system bars, and the app's dark theme follows `cmd uimode night` after Expo Go restarts. Apple sign-in doesn't exist on Android; the login screen offers Google only.
