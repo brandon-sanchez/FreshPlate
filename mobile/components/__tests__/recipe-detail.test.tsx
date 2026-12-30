@@ -180,7 +180,7 @@ it("shows Time, then Serves, each value above its label, and no Match", () => {
   expect(screen.getByLabelText("Serves 2")).toBeTruthy();
 });
 
-it("uses updated saved state and blocks a second toggle while saving", () => {
+it("uses updated saved state and holds a second toggle until the save ends", () => {
   const onToggleSave = jest.fn();
   const props = {
     ...cookProps,
@@ -193,7 +193,6 @@ it("uses updated saved state and blocks a second toggle while saving", () => {
   fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
   expect(onToggleSave).not.toHaveBeenCalled();
   screen.rerender(<RecipeDetail {...props} isSavePending={false} />);
-  fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
   expect(onToggleSave).toHaveBeenCalledWith(recipe, true);
 });
 

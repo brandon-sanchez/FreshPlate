@@ -48,14 +48,44 @@ it("reports the saved state to screen readers and flips its label", () => {
   expect(screen.getByText("Saved")).toBeTruthy();
 });
 
-it("ignores presses while a save is in flight", () => {
+it("keeps a press made while a save is in flight and passes it on afterwards", () => {
   const onPress = jest.fn();
   const screen = render(
     <RecipeSaveButton {...props} saved={false} disabled onPress={onPress} />,
   );
   fireEvent.press(screen.getByTestId("save"));
   expect(onPress).not.toHaveBeenCalled();
-  expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  expect(screen.getByText("Saved")).toBeTruthy();
+  screen.rerender(<RecipeSaveButton {...props} saved={false} onPress={onPress} />);
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it("drops a press that a second one took back", () => {
+  const onPress = jest.fn();
+  const screen = render(
+    <RecipeSaveButton {...props} saved disabled onPress={onPress} />,
+  );
+  fireEvent.press(screen.getByTestId("save"));
+  expect(screen.getByText("Save")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("save"));
+  expect(screen.getByText("Saved")).toBeTruthy();
+  screen.rerender(<RecipeSaveButton {...props} saved onPress={onPress} />);
+  expect(onPress).not.toHaveBeenCalled();
+});
+
+it("returns to the real state when a kept press fails", () => {
+  const onPress = jest.fn();
+  const view = (saved: boolean, disabled: boolean) => (
+    <RecipeSaveButton {...props} saved={saved} disabled={disabled} onPress={onPress} />
+  );
+  const screen = render(view(false, true));
+  fireEvent.press(screen.getByTestId("save"));
+  screen.rerender(view(false, false));
+  screen.rerender(view(true, true));
+  expect(screen.getByText("Saved")).toBeTruthy();
+  screen.rerender(view(false, false));
+  expect(screen.getByText("Save")).toBeTruthy();
+  expect(onPress).toHaveBeenCalledTimes(1);
 });
 
 it("renders the round variant without a text label", () => {
