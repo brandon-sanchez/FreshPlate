@@ -1,3 +1,4 @@
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { DarkTheme, DefaultTheme, type Theme } from "@react-navigation/native";
 import { colors, fonts, fontSize } from "@/constants/theme";
 
@@ -25,18 +26,23 @@ export function navigationTheme(scheme: Scheme): Theme {
 }
 
 /**
- * Returns the native stack header options every pushed screen shares: the
- * page background with no hairline, `text`-colored back button and a
- * `heading`-sized title in the strong body face.
+ * Returns the native stack header options every pushed screen shares: a
+ * `text`-colored back button and a `heading`-sized title in the strong body
+ * face. With Liquid Glass the header is transparent and content scrolls under
+ * it, so a screen pads its content by `useHeaderInset`. Elsewhere the header
+ * has the page background and no hairline.
  */
 export function stackHeaderOptions(scheme: Scheme) {
   const c = colors[scheme];
+  const header = isLiquidGlassAvailable()
+    ? ({ headerTransparent: true, headerBackButtonDisplayMode: "minimal" } as const)
+    : { headerStyle: { backgroundColor: c.bg } };
   return {
+    ...header,
     headerBackTitle: "Back",
-    headerStyle: { backgroundColor: c.bg },
     headerShadowVisible: false,
     headerTintColor: c.text,
     headerTitleStyle: { fontFamily: fonts.bodyStrong, fontSize: fontSize.heading, color: c.text },
     contentStyle: { backgroundColor: c.bg },
-  } as const;
+  };
 }
