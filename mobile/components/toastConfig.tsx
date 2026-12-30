@@ -1,22 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  Animated,
   Keyboard,
-  PanResponder,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  FadeIn,
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import Feather from "@expo/vector-icons/Feather";
+import { motionDuration, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import Toast, { useToastState, type ShownToast } from "@/lib/toast";
-import { fontSize, radius } from "@/constants/theme";
-
-type Tone = "success" | "error" | "info";
+import Toast, { toastStack, useToastStack, type StackedToast } from "@/lib/toast";
+import { colors as schemes, fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 type UndoToastProps = {
   /** Runs after the toast hides when the user taps Undo. */
@@ -24,67 +33,90 @@ type UndoToastProps = {
 };
 
 const UNDO_WINDOW_MS = 5000;
+/** Screen readers need longer to reach the Undo button. */
+const SCREEN_READER_TIME_SCALE = 3;
 const EDGE_MARGIN = 16;
 const MAX_TOAST_WIDTH = 340;
 const STACK_GAP = 12;
-const DISMISS_DRAG = 60;
+const MIN_HEIGHT = 56;
 
-type ToastRowProps = {
-  tone: Tone;
-  text1?: string;
-  text2?: string;
-  /** A text button on the right edge of the toast. */
-  action?: { label: string; onPress: () => void };
+// How a toast sits behind a newer one.
+const BEHIND_LIFT = 9;
+const BEHIND_SCALE = 0.05;
+
+const RISE = 24;
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+const DRAG_START = 10;
+// Distances count from where the drag starts to move the toast.
+const DISMISS_X = 64;
+const DISMISS_Y = 28;
+const FLICK_MIN_DISTANCE = 12;
+/** In points per second, measured over the last move. */
+const FLICK_VELOCITY = 200;
+const FLICK_BACK_VELOCITY = 200;
+/** A finger still for this long before it lifts isn't flicking. */
+const REST_MS = 50;
+const MIN_FRAME_MS = 8;
+/** How far an upward drag pulls the toast, as a share of the finger's travel. */
+const UPWARD_GIVE = 0.15;
+/** A second tap this soon after Undo is part of the same double tap. */
+const DOUBLE_TAP_MS = 400;
+/** A host that opens later than this shows the toast in place. */
+const ENTRANCE_WINDOW_MS = 250;
+
+/** The screen's own color scheme, so a toast matches the cards around it. */
+function useToastColors() {
+  const { colorScheme } = useTheme();
+  const colors = schemes[colorScheme];
+  return {
+    fill: colorScheme === "dark" ? colors.border : colors.surface,
+    ink: colors.text,
+    detail: colorScheme === "dark" ? colors.text + "BF" : colors.textMuted,
+    behind:
+      colorScheme === "dark"
+        ? [colors.surfaceAlt, colors.surface]
+        : [colors.surfaceAlt, colors.border],
+    accent: colors.accent,
+    crit: colors.crit,
+    button: colors.accent + "2E",
+    buttonPressed: colors.accent + "42",
+  };
+}
+
+const ICONS = { success: "check", error: "alert-circle", info: "info" } as const;
+
+type ToastContentProps = {
+  toast: StackedToast;
+  /** Whether the Undo button can take keyboard focus. */
+  active: boolean;
+  onUndo: () => void;
 };
 
-function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
-  const { colors, fonts, card } = useTheme();
-  const accent =
-    tone === "error" ? colors.crit : tone === "info" ? colors.textMuted : colors.accent;
-  const iconName =
-    tone === "error" ? "exclamation-circle" : tone === "info" ? "info-circle" : "check";
-
+function ToastContent({ toast, active, onUndo }: ToastContentProps) {
+  const { fonts } = useTheme();
+  const palette = useToastColors();
+  const { type = "success", text1, text2 } = toast;
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: radius.md,
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        shadowColor: card.shadowColor,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.08,
-        shadowRadius: 16,
-        elevation: 6,
-      }}
-    >
-      <View
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: radius.pill,
-          backgroundColor:
-            tone === "error" ? colors.surfaceAlt : colors.accentSoft,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <FontAwesome name={iconName as never} size={13} color={accent} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
+    <>
+      {type !== "undo" && (
+        <Feather
+          name={ICONS[type]}
+          size={18}
+          color={
+            type === "error" ? palette.crit : type === "info" ? palette.detail : palette.accent
+          }
+        />
+      )}
+      <View style={styles.words}>
         {text1 ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={text2 ? 1 : 2}
             style={{
               fontFamily: fonts.bodyStrong,
               fontSize: fontSize.callout,
-              color: colors.text,
-              letterSpacing: -0.2,
+              lineHeight: lineHeight.callout,
+              color: palette.ink,
             }}
           >
             {text1}
@@ -92,39 +124,52 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
         ) : null}
         {text2 ? (
           <Text
-            numberOfLines={2}
+            numberOfLines={type === "undo" ? 1 : 2}
             style={{
               fontFamily: fonts.body,
-              fontSize: fontSize.caption,
-              color: colors.textMuted,
-              marginTop: 2,
-              letterSpacing: -0.05,
+              fontSize: fontSize.label,
+              lineHeight: lineHeight.label,
+              color: palette.detail,
             }}
           >
             {text2}
           </Text>
         ) : null}
       </View>
-      {action ? (
-        <Pressable
-          onPress={action.onPress}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-        >
-          <Text
-            style={{
-              fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.callout,
-              color: colors.accent,
-              letterSpacing: -0.2,
-            }}
-          >
-            {action.label}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+      {type === "undo" && <UndoButton onPress={onUndo} focusable={active} />}
+    </>
+  );
+}
+
+function UndoButton({ onPress, focusable }: { onPress: () => void; focusable: boolean }) {
+  const { fonts } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const palette = useToastColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      focusable={focusable}
+      accessibilityRole="button"
+      accessibilityLabel="Undo"
+      style={({ pressed }) => [
+        styles.undo,
+        {
+          backgroundColor: pressed ? palette.buttonPressed : palette.button,
+          transform: [{ scale: pressed && !reducedMotion ? 0.97 : 1 }],
+        },
+      ]}
+    >
+      <Feather name="corner-up-left" size={16} color={palette.accent} />
+      <Text
+        style={{
+          fontFamily: fonts.bodyStrong,
+          fontSize: fontSize.callout,
+          color: palette.accent,
+        }}
+      >
+        Undo
+      </Text>
+    </Pressable>
   );
 }
 
@@ -160,27 +205,6 @@ export function showUndoToast({
   Toast.show({ type: "undo", text1, text2, props, visibilityTime: UNDO_WINDOW_MS });
 }
 
-function rowFor(toast: ShownToast) {
-  const { type = "success", text1, text2, props } = toast;
-  if (type === "undo") {
-    return (
-      <ToastRow
-        tone="success"
-        text1={text1}
-        text2={text2}
-        action={{
-          label: "Undo",
-          onPress: () => {
-            Toast.hide();
-            props?.onUndo?.();
-          },
-        }}
-      />
-    );
-  }
-  return <ToastRow tone={type} text1={text1} text2={text2} />;
-}
-
 function useKeyboardHeight() {
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -200,42 +224,201 @@ function useKeyboardHeight() {
   return height;
 }
 
-function useToastSlide(
-  toastId: number | undefined,
-  visible: boolean,
-  offscreen: number,
-) {
+type ToastCardProps = {
+  toast: StackedToast;
+  /** How many newer toasts sit in front of this one. */
+  depth: number;
+  front: boolean;
+  /** Height of the front toast, which the ones behind take on. */
+  frontHeight: number;
+  left: number;
+  width: number;
+  bottom: number;
+  onFrontHeight: (height: number) => void;
+  onUndo: (id: number) => void;
+};
+
+function ToastCard({
+  toast,
+  depth,
+  front,
+  frontHeight,
+  left,
+  width,
+  bottom,
+  onFrontHeight,
+  onUndo,
+}: ToastCardProps) {
+  const { id, live } = toast;
   const reducedMotion = useReducedMotion();
-  const translateX = useRef(new Animated.Value(offscreen)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
+  const { width: windowWidth } = useWindowDimensions();
+  const palette = useToastColors();
+  const [settled] = useState(() => Date.now() - toast.openedAt > ENTRANCE_WINDOW_MS);
+  const entered = useSharedValue(settled ? 1 : 0);
+  const behind = useSharedValue(depth);
+  const dragX = useSharedValue(0);
+  const dragY = useSharedValue(0);
+  const sideways = useSharedValue(true);
+  const dragging = useSharedValue(false);
+  const lastMove = useSharedValue({ at: 0, travel: 0, velocity: 0 });
+  const shift = useSharedValue(0);
+  const flung = useSharedValue(false);
+  const dragged = useRef(false);
+
   useEffect(() => {
-    if (toastId === undefined) return;
-    if (visible) {
-      translateX.setValue(reducedMotion ? 0 : offscreen);
-      Animated.parallel([
-        reducedMotion
-          ? Animated.timing(translateX, { toValue: 0, duration: 0, useNativeDriver: true })
-          : Animated.spring(translateX, {
-              toValue: 0,
-              stiffness: 260,
-              damping: 26,
-              mass: 0.8,
-              useNativeDriver: true,
-            }),
-        Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(translateX, {
-          toValue: reducedMotion ? 0 : offscreen,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }),
-      ]).start();
+    if (!live) return;
+    behind.value = reducedMotion ? depth : withSpring(depth, motionSpring.snappy);
+  }, [behind, depth, live, reducedMotion]);
+
+  // The toast glides to its new place when the tab bar or keyboard goes.
+  const previousBottom = useRef(bottom);
+  useEffect(() => {
+    const moved = bottom - previousBottom.current;
+    previousBottom.current = bottom;
+    if (moved === 0 || reducedMotion) return;
+    shift.value += moved;
+    shift.value = withSpring(0, motionSpring.snappy);
+  }, [bottom, reducedMotion, shift]);
+
+  useEffect(() => {
+    if (live) {
+      entered.value = reducedMotion
+        ? withTiming(1, { duration: motionDuration.instant })
+        : withSpring(1, motionSpring.snappy);
+      return;
     }
-  }, [offscreen, opacity, reducedMotion, toastId, translateX, visible]);
-  return { translateX, opacity };
+    const remove = () => toastStack.remove(id);
+    entered.value = withTiming(
+      0,
+      {
+        duration: reducedMotion ? motionDuration.instant : motionDuration.fast,
+        easing: EASE_OUT,
+      },
+      (finished) => {
+        if (finished) runOnJS(remove)();
+      },
+    );
+  }, [entered, id, live, reducedMotion]);
+
+  const canDrag = front && live;
+  const pan = useMemo(() => {
+    const startDrag = () => {
+      dragged.current = true;
+      toastStack.hold();
+    };
+    return Gesture.Pan()
+      .enabled(canDrag)
+      .activeOffsetX([-DRAG_START, DRAG_START])
+      .activeOffsetY([-DRAG_START, DRAG_START])
+      .onStart(() => {
+        dragging.value = true;
+        lastMove.value = { at: 0, travel: 0, velocity: 0 };
+        runOnJS(startDrag)();
+      })
+      .onUpdate(({ translationX, translationY }) => {
+        if (dragX.value === 0 && dragY.value === 0) {
+          sideways.value = Math.abs(translationX) >= Math.abs(translationY);
+        }
+        const travel = sideways.value ? translationX : translationY;
+        const now = performance.now();
+        const { at, travel: before } = lastMove.value;
+        const velocity = ((travel - before) / Math.max(now - at, MIN_FRAME_MS)) * 1000;
+        lastMove.value = { at: now, travel, velocity: at === 0 ? 0 : velocity };
+        if (sideways.value) dragX.value = translationX;
+        else dragY.value = translationY > 0 ? translationY : translationY * UPWARD_GIVE;
+      })
+      .onFinalize((event, success) => {
+        if (!dragging.value) return;
+        dragging.value = false;
+        const offset = sideways.value ? event.translationX : event.translationY;
+        const rested = performance.now() - lastMove.value.at > REST_MS;
+        const velocity = rested ? 0 : lastMove.value.velocity;
+        const direction = Math.sign(offset);
+        const speed = velocity * direction;
+        const limit = sideways.value ? DISMISS_X : DISMISS_Y;
+        const dismiss =
+          success &&
+          (sideways.value || direction > 0) &&
+          speed > -FLICK_BACK_VELOCITY &&
+          (Math.abs(offset) > limit ||
+            (speed > FLICK_VELOCITY && Math.abs(offset) > FLICK_MIN_DISTANCE));
+        if (dismiss) {
+          flung.value = true;
+          if (sideways.value && !reducedMotion) {
+            dragX.value = withSpring(direction * windowWidth, {
+              ...motionSpring.snappy,
+              velocity,
+            });
+          }
+          runOnJS(toastStack.dismiss)();
+        } else {
+          const back = reducedMotion
+            ? withTiming(0, { duration: 0 })
+            : withSpring(0, { ...motionSpring.snappy, velocity });
+          if (sideways.value) dragX.value = back;
+          else dragY.value = back;
+          runOnJS(toastStack.release)();
+        }
+      });
+  }, [canDrag, dragX, dragY, dragging, flung, lastMove, reducedMotion, sideways, windowWidth]);
+
+  const shades = [palette.fill, ...palette.behind];
+  const cardStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(behind.value, [0, 1, 2], shades),
+    opacity: entered.value,
+    transform: [
+      { translateX: dragX.value },
+      {
+        translateY:
+          dragY.value +
+          shift.value +
+          (reducedMotion || flung.value ? 0 : (1 - entered.value) * RISE) -
+          behind.value * BEHIND_LIFT,
+      },
+      { scale: 1 - behind.value * BEHIND_SCALE },
+    ],
+  }));
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, behind.value),
+  }));
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        testID={front ? "toast" : `toast-behind-${depth}`}
+        pointerEvents={canDrag ? "auto" : "none"}
+        onTouchStart={() => {
+          dragged.current = false;
+        }}
+        aria-hidden={!front}
+        onLayout={({ nativeEvent }) => {
+          if (front) onFrontHeight(nativeEvent.layout.height);
+        }}
+        style={[
+          styles.card,
+          { left, bottom, width },
+          !front && frontHeight > 0 && { height: frontHeight, overflow: "hidden" },
+          cardStyle,
+        ]}
+      >
+        <Animated.View style={contentStyle}>
+          <Animated.View
+            key={id}
+            entering={id === toast.slot ? undefined : FadeIn.duration(motionDuration.fast)}
+            style={styles.content}
+          >
+            <ToastContent
+              toast={toast}
+              active={canDrag}
+              onUndo={() => {
+                if (!dragged.current) onUndo(id);
+              }}
+            />
+          </Animated.View>
+        </Animated.View>
+      </Animated.View>
+    </GestureDetector>
+  );
 }
 
 type ToastHostProps = {
@@ -247,67 +430,116 @@ type ToastHostProps = {
   bottomInset: number;
 };
 
+let lastAnnounced = 0;
+
 /**
- * Draws the toast that {@link Toast} shows, sliding it in from the right to
- * the bottom centre. A rightward swipe dismisses it, and it rides above the
- * keyboard while one is open.
+ * Draws the toasts that {@link Toast} shows, rising from the bottom centre.
+ * Undo toasts stack behind the newest one. A swipe left, right or down clears
+ * all the undos, or one plain message, and they ride above the keyboard while one is open.
  *
  * Mount one under the root navigator. A `Modal` covers the root, so a screen
  * that shows toasts inside one mounts its own host there too.
  */
 export function ToastHost({ bottomInset }: ToastHostProps) {
-  const { toast, visible } = useToastState();
+  const stack = useToastStack();
   const keyboardHeight = useKeyboardHeight();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth - EDGE_MARGIN * 2, MAX_TOAST_WIDTH);
   const left = (windowWidth - width) / 2;
-  const offscreen = windowWidth - left;
+  const bottom = Math.max(keyboardHeight, bottomInset) + STACK_GAP;
+  const [frontHeight, setFrontHeight] = useState(MIN_HEIGHT);
+  const [guarding, setGuarding] = useState(false);
+  const guardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(guardTimer.current);
+      toastStack.release();
+    },
+    [],
+  );
 
-  const toastId = toast?.id;
-  const { translateX, opacity } = useToastSlide(toastId, visible, offscreen);
-
-  const text1 = toast?.text1;
-  const text2 = toast?.text2;
   useEffect(() => {
-    if (!visible) return;
-    const message = [text1, text2].filter(Boolean).join(". ");
+    if (Platform.OS === "web") return;
+    const apply = (enabled: boolean) =>
+      toastStack.setTimeScale(enabled ? SCREEN_READER_TIME_SCALE : 1);
+    void AccessibilityInfo.isScreenReaderEnabled().then(apply);
+    const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", apply);
+    return () => subscription.remove();
+  }, []);
+
+  const live = stack.filter((toast) => toast.live);
+  const front = live.at(-1) ?? stack.at(-1);
+  const frontId = front?.id;
+  const message = [front?.text1, front?.text2].filter(Boolean).join(". ");
+  useEffect(() => {
+    if (Platform.OS !== "ios" || frontId === undefined || frontId <= lastAnnounced) return;
+    lastAnnounced = frontId;
     if (message) AccessibilityInfo.announceForAccessibility(message);
-  }, [text1, text2, toastId, visible]);
+  }, [frontId, message]);
 
-  const swipe = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_event, gesture) =>
-        gesture.dx > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderMove: (_event, gesture) =>
-        translateX.setValue(Math.max(0, gesture.dx)),
-      onPanResponderRelease: (_event, gesture) => {
-        if (gesture.dx > DISMISS_DRAG || gesture.vx > 0.5) Toast.hide();
-        else
-          Animated.spring(translateX, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
-      },
-    }),
-  ).current;
+  const undo = (id: number) => {
+    setGuarding(true);
+    clearTimeout(guardTimer.current);
+    guardTimer.current = setTimeout(() => setGuarding(false), DOUBLE_TAP_MS);
+    toastStack.undo(id);
+  };
 
-  if (!toast) return null;
   return (
-    <Animated.View
-      testID="toast"
+    <GestureHandlerRootView
+      pointerEvents="box-none"
       accessibilityLiveRegion="polite"
-      pointerEvents={visible ? "box-none" : "none"}
-      {...swipe.panHandlers}
-      style={{
-        position: "absolute",
-        left,
-        bottom: Math.max(keyboardHeight, bottomInset) + STACK_GAP,
-        width,
-        opacity,
-        transform: [{ translateX }],
-      }}
+      style={StyleSheet.absoluteFill}
     >
-      {rowFor(toast)}
-    </Animated.View>
+      {stack.map((toast) => (
+        <ToastCard
+          key={toast.slot}
+          toast={toast}
+          depth={toast.live ? live.length - 1 - live.indexOf(toast) : 0}
+          front={toast === front}
+          frontHeight={frontHeight}
+          left={left}
+          width={width}
+          bottom={bottom}
+          onFrontHeight={setFrontHeight}
+          onUndo={undo}
+        />
+      ))}
+      {guarding && (
+        <View
+          aria-hidden
+          onStartShouldSetResponder={() => true}
+          style={{ position: "absolute", left, bottom, width, height: frontHeight }}
+        />
+      )}
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    position: "absolute",
+    minHeight: MIN_HEIGHT,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
+    justifyContent: "center",
+    boxShadow: "0 6px 20px rgba(27,31,28,0.18)",
+  },
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingLeft: spacing.xl,
+    paddingRight: 6,
+    paddingVertical: 6,
+  },
+  words: { flex: 1, minWidth: 0, paddingVertical: 3 },
+  undo: {
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+});
