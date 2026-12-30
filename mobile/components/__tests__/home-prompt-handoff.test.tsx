@@ -14,9 +14,6 @@ jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
-jest.mock("@react-navigation/bottom-tabs", () => ({
-  useBottomTabBarHeight: () => 80,
-}));
 jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: object) => unknown) =>
     selector({ user: { id: "user-1", user_metadata: {} }, householdId: "household-1" }),

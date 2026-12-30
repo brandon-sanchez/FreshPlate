@@ -35,7 +35,6 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, setParams: jest.fn() }),
   useLocalSearchParams: () => mockParams.current,
 }));
-jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const mockFetchFoodImage = jest.fn((..._args: unknown[]) => new Promise(() => {}));

@@ -15,9 +15,6 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({
-  useBottomTabBarHeight: () => 80,
-}));
 jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: { householdId: string }) => unknown) =>
     selector({ householdId: "household-1" }),

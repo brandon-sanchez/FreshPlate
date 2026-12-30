@@ -12,7 +12,7 @@ import {
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
 import Toast from "@/lib/toast";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useTabBarHeight } from "@/hooks/useTabBarHeight";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
@@ -50,7 +50,7 @@ import { fontSize, lineHeight, radius } from "@/constants/theme";
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const inventory = useInventoryItems();
   const householdId = useAuthStore((s) => s.householdId);
   const [preferences, setPreferences] = useState<RecipePreferences>({});

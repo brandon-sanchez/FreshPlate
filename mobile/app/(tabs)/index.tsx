@@ -3,7 +3,7 @@ import type { QueryStatus } from "@tanstack/react-query";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useTabBarHeight } from "@/hooks/useTabBarHeight";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { fontSize, radius } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
@@ -29,7 +29,7 @@ export default function HomeScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const user = useAuthStore((s) => s.user);
   const profile = useProfile();
   const data = useHomeData();
