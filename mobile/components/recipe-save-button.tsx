@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -11,14 +11,13 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import Feather from "@expo/vector-icons/Feather";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import GlassSurface from "@/components/glass-surface";
 import { RecipePressable } from "@/components/recipe-motion";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
 
-const ON_PHOTO_FILL = "rgba(255,255,255,0.92)";
-const ON_PHOTO_INK = "#1B1F1C";
 const ICON_SIZE = 19;
 
 type RecipeSaveButtonProps = {
@@ -90,18 +89,8 @@ export default function RecipeSaveButton({
   }, [iconScale, progress, reducedMotion, saved]);
 
   const round = variant === "round";
-  const restingInk = round ? ON_PHOTO_INK : colors.textMuted;
+  const restingInk = round ? colors.text : colors.textMuted;
   const savedInk = round ? colors.accentInk : colors.accent;
-  const restingFill = round ? ON_PHOTO_FILL : colors.surface;
-  const savedFill = round ? colors.accent : colors.surface;
-
-  const fillStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      [restingFill, savedFill],
-    ),
-  }));
   const iconStyle = useAnimatedStyle(() => ({
     transform: [{ scale: iconScale.value }],
   }));
@@ -135,9 +124,27 @@ export default function RecipeSaveButton({
         style,
       ]}
     >
-      <Animated.View
-        style={[StyleSheet.absoluteFill, styles.fill, fillStyle]}
-      />
+      {round ? (
+        <>
+          <GlassSurface radius={22} interactive style={StyleSheet.absoluteFill} />
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.fill,
+              { backgroundColor: colors.accent },
+              filledStyle,
+            ]}
+          />
+        </>
+      ) : (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.fill,
+            { backgroundColor: colors.surface },
+          ]}
+        />
+      )}
       <Animated.View style={[styles.icon, iconStyle]}>
         <Animated.View style={[styles.glyph, outlineStyle]}>
           <Feather name="bookmark" size={ICON_SIZE} color={restingInk} />

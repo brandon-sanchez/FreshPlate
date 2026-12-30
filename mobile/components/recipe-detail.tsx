@@ -11,6 +11,7 @@ import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ToastHost } from "@/components/toastConfig";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import GlassIconButton from "@/components/glass-icon-button";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
@@ -247,14 +248,12 @@ export function RecipeView({
           },
         ]}
       />
-      <RecipePressable
-        onPress={onClose}
-        accessibilityRole="button"
+      <GlassIconButton
+        icon="chevron-left"
         accessibilityLabel="Close recipe details"
-        style={[styles.heroButton, { top: insets.top + 8, left: 16 }]}
-      >
-        <Feather name="chevron-left" size={24} color="#1B1F1C" />
-      </RecipePressable>
+        onPress={onClose}
+        style={[styles.heroControl, { top: insets.top + 8, left: 16 }]}
+      />
       <RecipeSaveButton
         variant="round"
         saved={isSaved}
@@ -312,15 +311,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBackdrop: { position: "absolute", top: 0, left: 0, right: 0 },
   heroControl: { position: "absolute" },
-  heroButton: {
-    position: "absolute",
-    minWidth: 44,
-    minHeight: 44,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.92)",
-  },
   content: { padding: 20 },
   title: { fontSize: fontSize.largeTitle, lineHeight: lineHeight.largeTitle },
   stats: { marginTop: 16 },
