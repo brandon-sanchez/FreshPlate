@@ -1,4 +1,5 @@
 import React from "react";
+import { RefreshControl } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -6,6 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { swipeOpen } from "@/test-utils/swipe";
 
 const mockLots = { current: [] as unknown[] };
+const mockLotsReady = { current: Promise.resolve() };
 const mockRpc = jest.fn();
 
 jest.mock("@/lib/supabase", () => ({
@@ -17,7 +19,8 @@ jest.mock("@/lib/supabase", () => ({
             select: () => ({
               eq: () => ({
                 is: () => ({
-                  order: () => Promise.resolve({ data: mockLots.current, error: null }),
+                  order: () =>
+                    mockLotsReady.current.then(() => ({ data: mockLots.current, error: null })),
                 }),
               }),
             }),
@@ -76,7 +79,7 @@ function renderScreen() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
   });
-  return render(
+  render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -88,6 +91,17 @@ function renderScreen() {
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
+  return client;
+}
+
+function holdLots() {
+  let release = () => {};
+  mockLotsReady.current = new Promise((resolve) => (release = resolve));
+  return release;
+}
+
+function pullSpinner() {
+  return screen.UNSAFE_getByType(RefreshControl);
 }
 
 async function chooseTab(name: string) {
@@ -110,6 +124,7 @@ beforeEach(async () => {
   mockRpc.mockReset();
   mockRpc.mockResolvedValue({ error: null });
   mockParams.current = {};
+  mockLotsReady.current = Promise.resolve();
   mockLots.current = [
     lotRow("eggs-1", eggs, -1, "fridge", 6),
     lotRow("milk-fridge", milk, 3, "fridge", 1000),
@@ -128,6 +143,32 @@ it("shows one row per food with its batches stacked, counting foods in the subti
 
   fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 3 days"));
   expect(mockPush).toHaveBeenCalledWith("/food/food-milk");
+});
+
+it("leaves the pull-to-refresh spinner off when another screen refetches the inventory", async () => {
+  const client = renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  const release = holdLots();
+
+  act(() => void client.invalidateQueries({ queryKey: ["inventory"] }));
+  await waitFor(() => expect(client.isFetching({ queryKey: ["inventory"] })).toBe(1));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+  expect(pullSpinner().props.refreshing).toBe(false);
+  release();
+  await waitFor(() => expect(client.isFetching({ queryKey: ["inventory"] })).toBe(0));
+});
+
+it("spins from a pull until its refetch ends", async () => {
+  renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  const release = holdLots();
+
+  act(() => void pullSpinner().props.onRefresh());
+  await waitFor(() => expect(pullSpinner().props.refreshing).toBe(true));
+
+  release();
+  await waitFor(() => expect(pullSpinner().props.refreshing).toBe(false));
 });
 
 it("builds a row's swipe actions only once the row is dragged", async () => {
@@ -338,13 +379,13 @@ it("sorts the rows inside each section from the menu, flipping the direction on 
 });
 
 it("reopens with the grouping and sort chosen last time", async () => {
-  const first = renderScreen();
+  renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Category");
   await openMenu();
   fireEvent.press(screen.getByRole("radio", { name: "Amount" }));
   await waitFor(async () => expect(await AsyncStorage.getItem("freshplate.inventory-view")).toContain("amount-desc"));
-  first.unmount();
+  screen.unmount();
 
   renderScreen();
   await screen.findByText("2 items · 1 expired");
