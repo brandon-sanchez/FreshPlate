@@ -1,4 +1,5 @@
 import React from "react";
+import * as ReactNative from "react-native";
 import { AccessibilityInfo, Platform } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import GlassSurface from "@/components/glass-surface";
@@ -9,9 +10,14 @@ jest.mock("expo-blur", () => {
   return { BlurView: (props: object) => <View testID="blur" {...props} /> };
 });
 jest.mock("expo-glass-effect", () => {
+  const { useState } = jest.requireActual("react");
   const { View } = jest.requireActual("react-native");
+  function GlassView({ colorScheme, ...props }: { colorScheme: string }) {
+    const [drawnScheme] = useState(colorScheme);
+    return <View testID="liquid-glass" {...props} drawnScheme={drawnScheme} />;
+  }
   return {
-    GlassView: (props: object) => <View testID="liquid-glass" {...props} />,
+    GlassView,
     isGlassEffectAPIAvailable: () => mockLiquidGlass,
     isLiquidGlassAvailable: () => mockLiquidGlass,
   };
@@ -80,4 +86,14 @@ it("turns solid when the user turns on Reduce Transparency", async () => {
   expect(screen.getByTestId("liquid-glass")).toBeTruthy();
   act(() => reduceTransparencyListener?.(true));
   expect(screen.queryByTestId("liquid-glass")).toBeNull();
+});
+
+it("redraws the glass when the phone switches to dark mode", async () => {
+  const colorScheme = jest.spyOn(ReactNative, "useColorScheme");
+  colorScheme.mockReturnValue("light");
+  mockReduceTransparency(false);
+  await renderSurface();
+  colorScheme.mockReturnValue("dark");
+  screen.rerender(<GlassSurface radius={20} />);
+  expect(screen.getByTestId("liquid-glass").props.drawnScheme).toBe("dark");
 });

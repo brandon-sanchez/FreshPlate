@@ -78,6 +78,8 @@ export default function GlassSurface({
   if (mode === "liquid") {
     return (
       <GlassView
+        // iOS keeps drawing glass in the color scheme it was created with.
+        key={colorScheme}
         glassEffectStyle="regular"
         colorScheme={colorScheme}
         tintColor={tint}
