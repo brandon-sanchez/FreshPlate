@@ -106,8 +106,8 @@ async def _resolve_signing_key(token: str) -> dict[str, Any]:
     return key
 
 
-def _reset_jwks_cache_for_tests() -> None:
-    """Test helper — clears the module-level JWKS cache between cases."""
+def clear_jwks_cache() -> None:
+    """Clear the cached JWKS so the next token check fetches the keys again."""
     _jwks_cache.clear()
 
 

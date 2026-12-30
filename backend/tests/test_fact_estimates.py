@@ -53,6 +53,9 @@ def deadline() -> PipelineDeadline:
         pytest.param(food_row(**{**RICE, "profile_unit_grams": {"each": 0.02}}), False, id="weighed food with each"),
         pytest.param(food_row(each_label="Containers"), False, id="package size is the household's to give"),
         pytest.param(food_row(each_label="jar", profile_g_per_ml=None), True, id="package food without density"),
+        pytest.param(food_row(grams_per_each=45, profile_kcal_per_100g=None), True, id="profile without calories"),
+        pytest.param(food_row(grams_per_each=45, profile_kcal_per_100g=None, profile_kcal_estimated_at="2026-12-14T00:00:00Z"), False, id="calories already asked"),
+        pytest.param(food_row(profile_estimated_at="2026-11-08T00:00:00Z", profile_kcal_per_100g=None), True, id="unit facts estimated, calories never asked"),
     ],
 )  # fmt: skip
 def test_needs_estimate(row, expected):
@@ -66,6 +69,7 @@ async def test_matched_food_keeps_its_profile_and_gets_clean_unit_weights():
             {
                 "food": "garlic bulb",
                 "g_per_ml": 0.6,
+                "kcal_per_100g": 149,
                 "unit_weights": [
                     {"unit": "Bulbs", "grams": 40},
                     {"unit": "cloves", "grams": 4.5},
@@ -84,6 +88,7 @@ async def test_matched_food_keeps_its_profile_and_gets_clean_unit_weights():
         estimated_by="gemini-3.6-flash",
         g_per_ml=D("0.6"),
         unit_grams={"head": D("40"), "tbsp": D("8.5")},
+        kcal_per_100g=D("149"),
     )
     assert provider.prompts == [
         {
@@ -105,6 +110,7 @@ async def test_unmatched_food_takes_the_generic_name_from_the_model():
     )
     assert estimate.profile_name == "peanut butter"
     assert estimate.g_per_ml is None and estimate.unit_grams == {}
+    assert estimate.kcal_per_100g is None
     assert provider.prompts[0]["known_profile"] is None
     assert provider.prompts[0]["units_wanted"] == []
 
@@ -154,6 +160,14 @@ async def test_out_of_range_weights_fail_as_provider_errors():
     provider = RecordingProvider(
         [{"food": "garlic", "unit_weights": [{"unit": "head", "grams": 0}]}]
     )
+    with pytest.raises(ProviderError):
+        await estimate_food_facts([food_row()], provider, deadline=deadline())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kcal", [-1, 1001])
+async def test_out_of_range_calories_fail_as_provider_errors(kcal):
+    provider = RecordingProvider([{"food": "garlic", "kcal_per_100g": kcal}])
     with pytest.raises(ProviderError):
         await estimate_food_facts([food_row()], provider, deadline=deadline())
 

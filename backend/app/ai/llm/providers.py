@@ -52,11 +52,7 @@ _UNSAFE_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]")
 
 
 def _clean_text(value: Any) -> Any:
-    """Return ``value`` with ``_UNSAFE_TEXT`` removed from every string in it.
-
-    Removing the character rather than replacing it keeps a word readable
-    when the model garbled one letter, as in "Saut\\u0000ed".
-    """
+    """Return ``value`` with ``_UNSAFE_TEXT`` removed from every string in it."""
     if isinstance(value, str):
         return _UNSAFE_TEXT.sub("", value)
     if isinstance(value, Mapping):

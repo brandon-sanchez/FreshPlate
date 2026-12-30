@@ -91,6 +91,22 @@ export function formatIngredientName(ingredient: RecipeIngredient): string {
 }
 
 /**
+ * Splits a step's instruction into its action heading and its sentences.
+ *
+ * The first line is the heading only when more text follows it. A one-line
+ * instruction has a `null` heading and is the whole body.
+ */
+export function splitStepInstruction(instruction: string): {
+  heading: string | null;
+  body: string;
+} {
+  const [firstLine, ...rest] = instruction.split(/\r?\n/);
+  const body = rest.join("\n").trim();
+  if (!body) return { heading: null, body: instruction.trim() };
+  return { heading: firstLine.trim() || null, body };
+}
+
+/**
  * Returns a recipe's steps as structured steps, whichever shape it was saved in.
  *
  * A plain string step becomes a step holding only its instruction, with any

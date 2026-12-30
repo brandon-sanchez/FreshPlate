@@ -1,7 +1,3 @@
-// ─── Supabase Client ─────────────────────────────────────────────────────────
-// Creates a single Supabase client used throughout the app for auth, database,
-// and realtime features. Imported as: import { supabase } from "@/lib/supabase"
-
 import { createClient } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
@@ -22,6 +18,11 @@ if (!supabasePublishableKey) {
 
 const isWebServer = Platform.OS === "web" && typeof window === "undefined";
 
+/**
+ * The app's one Supabase client for auth and database calls. Outside
+ * server-side web rendering it keeps the session in AsyncStorage and
+ * refreshes it automatically.
+ */
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
     // AsyncStorage = React Native's key-value storage (like Python's shelve).

@@ -18,17 +18,34 @@ done
 export VERIFY_PLATFORM="${VERIFY_PLATFORM:-ios}"
 source "$(dirname "$0")/env.sh"
 
-acquire_lock || exit 3
 release_on_failure() {
   local status=$?
+  trap '' INT TERM
   if [ "$status" -ne 0 ] && [ "$THIS_RUN_TOOK_LOCK" -eq 1 ]; then
     release_lock >&2
   fi
 }
+taking_lock=1
+interrupted_status=0
+exit_when_lock_is_settled() {
+  if [ "$taking_lock" -eq 1 ]; then interrupted_status=$1; else exit "$1"; fi
+}
 trap release_on_failure EXIT
-trap 'exit 143' TERM
+trap 'exit_when_lock_is_settled 143' TERM
 # bash 3.2 reports status 0 to the EXIT trap when SIGINT lands in a command substitution.
-trap 'exit 130' INT
+trap 'exit_when_lock_is_settled 130' INT
+
+# Ctrl-C signals the whole process group. The lock check's own commands must
+# survive it, because a killed lsof reads as "nobody is using this lock".
+lock_result=$(
+  trap '' INT TERM
+  acquire_lock || exit 0
+  if [ "$THIS_RUN_TOOK_LOCK" -eq 1 ]; then echo taken; else echo already-ours; fi
+) || true
+if [ "$lock_result" = taken ]; then THIS_RUN_TOOK_LOCK=1; fi
+taking_lock=0
+if [ "$interrupted_status" -ne 0 ]; then exit "$interrupted_status"; fi
+if [ -z "$lock_result" ]; then exit 3; fi
 
 active=$(cat "$STATE_DIR/platform" 2>/dev/null || true)
 if [ -n "$active" ] && [ "$active" != "$VERIFY_PLATFORM" ]; then

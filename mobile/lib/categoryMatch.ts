@@ -20,6 +20,11 @@ const BUCKETS: Bucket[] = [
   { label: "Canned Goods", needles: ["canned", "tinned", "preserved"] },
 ];
 
+/**
+ * Returns the food category that a product's Open Food Facts category tags
+ * name by keyword, or `null` when none does. Tags are tried in order, so the
+ * first tag that matches wins.
+ */
 export function matchCategory(
   offTags: string[],
   categories: FoodCategory[] | undefined,
@@ -65,6 +70,11 @@ function daysFor(category: FoodCategory, storage: StorageLocation): number | nul
   return category.pantry_days;
 }
 
+/**
+ * Returns where a food in `category` usually goes: the category's usual
+ * storage when it has a shelf life there, otherwise the first of fridge,
+ * pantry and freezer that has one. Defaults to the fridge.
+ */
 export function defaultStorageForCategory(
   category: FoodCategory | null | undefined,
 ): StorageLocation {

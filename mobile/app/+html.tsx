@@ -1,8 +1,9 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 
-// Web-only: configures the root HTML for every page during static rendering.
-// This runs in Node.js (not the browser), so no DOM or browser APIs are available.
-// You can safely ignore this file — it only matters if you deploy as a web app.
+/**
+ * Builds the root HTML document for every page of the static web export.
+ * Runs in Node.js during rendering, so no DOM or browser APIs are available.
+ */
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

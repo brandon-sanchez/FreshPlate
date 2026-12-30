@@ -1,15 +1,13 @@
-"""Test fixtures: signing keypair, JWKS mocking, token factory, TestClient.
-
-We mint EC P-256 keys (ES256), expose them via a fake JWKS that monkey-patches
-`app.core.auth._fetch_jwks`, and sign tokens locally with python-jose. No
-network calls are made during tests.
-"""
+"""Test fixtures: signing keypair, JWKS server, token factory, TestClient."""
 
 from __future__ import annotations
 
 import base64
+import json
+import threading
 import time
 from collections.abc import Callable, Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
@@ -19,6 +17,7 @@ from fastapi.testclient import TestClient
 from jose import jwt
 
 from app.core import auth as auth_module
+from app.core.config import Settings
 from app.inventory.food_facts import FoodLine
 from app.main import create_app
 
@@ -99,25 +98,49 @@ def rotated_key() -> SigningKey:
 def patch_jwks(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[Callable[[list[SigningKey]], list[int]]]:
-    """Monkey-patches `_fetch_jwks` to return a JWKS built from the provided keys.
+    """Point the app at a loopback JWKS server that publishes the given keys.
 
     Yields a setter that takes the current key list and returns a counter list
     (single-element, incremented on each fetch) so tests can assert refetch
     counts. Resets the module cache before and after each test.
     """
     fetch_count = [0]
+    published: list[SigningKey] = []
+
+    class JwksHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            fetch_count[0] += 1
+            body = json.dumps({"keys": [k.jwk for k in published]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), JwksHandler)
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+    thread.start()
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.setenv(name, "127.0.0.1")
+    monkeypatch.setattr(
+        Settings,
+        "supabase_jwks_url",
+        f"http://127.0.0.1:{server.server_port}/jwks.json",
+    )
 
     def install(keys: list[SigningKey]) -> list[int]:
-        async def fake_fetch() -> dict[str, Any]:
-            fetch_count[0] += 1
-            return {"keys": [k.jwk for k in keys]}
-
-        monkeypatch.setattr(auth_module, "_fetch_jwks", fake_fetch)
+        published[:] = keys
         return fetch_count
 
-    auth_module._reset_jwks_cache_for_tests()
+    auth_module.clear_jwks_cache()
     yield install
-    auth_module._reset_jwks_cache_for_tests()
+    auth_module.clear_jwks_cache()
+    server.shutdown()
+    server.server_close()
+    thread.join()
 
 
 @pytest.fixture
