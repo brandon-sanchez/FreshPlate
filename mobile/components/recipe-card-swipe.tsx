@@ -18,6 +18,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { motionDuration, motionScale, motionSpring } from "@/constants/motion";
 import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
+import { fingerDown, fingerMoved, fingerReleased, type FingerSpeed } from "@/lib/finger-speed";
 
 /** What a right swipe does, shown behind the card and spoken by screen readers. */
 export const SWIPE_COOK_LABEL = "Cook this";
@@ -83,6 +84,7 @@ export default function RecipeCardSwipe({
   const dragStartX = useSharedValue(0);
   const scale = useSharedValue(1);
   const leaving = useSharedValue(false);
+  const finger = useSharedValue<FingerSpeed>({ point: 0, time: 0, speed: 0 });
   // The feed passes new callbacks on most renders. Reading them through refs
   // keeps one gesture for the card's life, so a render mid-drag never swaps
   // the handler under the finger.
@@ -113,16 +115,18 @@ export default function RecipeCardSwipe({
       .activeOffsetX([-ACTIVE_OFFSET_X, ACTIVE_OFFSET_X])
       .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
       .onStart(() => {
-        dragStartX.value = arriving.value ? translateX.value : 0;
-        arriving.value = false;
+        dragStartX.set(arriving.get() ? translateX.get() : 0);
+        arriving.set(false);
+        finger.set(fingerDown());
       })
       .onUpdate(({ translationX }) => {
-        if (!leaving.value) translateX.value = dragStartX.value + translationX;
+        finger.set(fingerMoved(finger.get(), translationX));
+        if (!leaving.value) translateX.value = dragStartX.get() + translationX;
       })
-      .onEnd(({ translationX, velocityX }, success) => {
+      .onEnd(({ translationX }, success) => {
         if (leaving.value) return;
         const direction = success
-          ? committedSwipeDirection(translationX, velocityX)
+          ? committedSwipeDirection(translationX, fingerReleased(finger.get()))
           : null;
         if (direction === "left") {
           leaving.value = true;
@@ -159,6 +163,7 @@ export default function RecipeCardSwipe({
   }, [
     arriving,
     dragStartX,
+    finger,
     leaving,
     opacity,
     reducedMotion,
@@ -211,7 +216,7 @@ export default function RecipeCardSwipe({
   const labelStyle = { fontFamily: fonts.bodyStrong, fontSize: fontSize.body };
   return (
     <GestureDetector gesture={pan}>
-      <View>
+      <View style={styles.fill}>
         <Animated.View
           pointerEvents="none"
           accessibilityElementsHidden
@@ -244,7 +249,7 @@ export default function RecipeCardSwipe({
           </Text>
           <Feather name="x" size={22} color={colors.text} />
         </Animated.View>
-        <Animated.View style={cardStyle}>{children}</Animated.View>
+        <Animated.View style={[styles.fill, cardStyle]}>{children}</Animated.View>
       </View>
     </GestureDetector>
   );
@@ -278,6 +283,7 @@ function confirmHaptic() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   reveal: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: radius.xl,

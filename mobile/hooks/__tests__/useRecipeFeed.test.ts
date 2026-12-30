@@ -721,6 +721,23 @@ describe("useRecipeFeed", () => {
       await waitFor(() => expect(result.current.isPrefetching).toBe(true));
     });
 
+    it("leaves a pick that was taken back out of later batches", async () => {
+      mockFetchPage.mockResolvedValueOnce(page([stewToo, salmonToo], null, false));
+      const { result } = await startFeed();
+
+      act(() => {
+        result.current.steer("less", stew);
+        result.current.unsteer(stew);
+      });
+      act(() => result.current.maybePrefetch(9));
+
+      await waitFor(() => expect(result.current.isExhausted).toBe(true));
+      expect(mockFetchPage).toHaveBeenCalledWith(
+        expect.objectContaining({ steering: undefined }),
+      );
+      expect(result.current.recipes.map((item) => item.recipe_id)).toContain("stew-too");
+    });
+
     it("steers later batches away from a Less like this card and drops alike cards", async () => {
       mockFetchPage.mockResolvedValueOnce(page([stewToo, salmonToo], null, false));
       const { result } = await startFeed();

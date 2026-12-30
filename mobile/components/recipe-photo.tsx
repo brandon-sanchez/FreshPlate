@@ -4,10 +4,11 @@ import GeneratedPhoto from "@/components/generated-photo";
 import { useRecipeImage } from "@/hooks/useRecipeImage";
 import { useTheme } from "@/hooks/useTheme";
 
-type RecipePhotoVariant = "thumbnail" | "card" | "sheet" | "hero";
+type RecipePhotoVariant = "strip" | "thumbnail" | "card" | "sheet" | "hero";
 
 // Placeholder icon size per variant, in points.
 const ICON_SIZES: Record<RecipePhotoVariant, number> = {
+  strip: 18,
   thumbnail: 28,
   card: 34,
   sheet: 48,
@@ -21,7 +22,7 @@ type RecipePhotoProps = {
   title: string;
   /**
    * Where the photo appears, which sets its placeholder icon size:
-   * `thumbnail` (saved list), `card` (feed card), `sheet` (preview sheet)
+   * `strip` (the row in the steer bar), `thumbnail` (saved list), `card` (feed card), `sheet` (preview sheet)
    * or `hero` (full detail).
    */
   variant: RecipePhotoVariant;

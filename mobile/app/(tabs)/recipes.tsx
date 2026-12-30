@@ -1,54 +1,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  FlatList,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
-import Feather from "@expo/vector-icons/Feather";
-import Toast from "@/lib/toast";
+import { Keyboard, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useRouter } from "expo-router";
-import { useTheme } from "@/hooks/useTheme";
-import { useInventoryItems } from "@/hooks/useInventoryItems";
-import { countUsableFoods } from "@/lib/foodRows";
-import { useRecipeFeed } from "@/hooks/useRecipeFeed";
-import { useSavedRecipes, type SavedRecipe } from "@/hooks/useSavedRecipes";
+import RecipeAsk from "@/components/recipe-ask";
+import RecipeDetail from "@/components/recipe-detail";
+import RecipeFeed, { newFeedView, type RecipeFeedView } from "@/components/recipe-feed";
+import RecipeGenerationLoader from "@/components/recipe-generation-loader";
+import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
+import RecipeNotice from "@/components/recipe-notice";
+import {
+  RecipeRequestLine,
+  RecipeScreenHeader,
+  type RecipeTab,
+} from "@/components/recipe-screen-header";
+import SavedRecipes from "@/components/saved-recipes";
+import { showUndoToast } from "@/components/toastConfig";
 import { useActiveCook, useIsActiveCook } from "@/hooks/useActiveCook";
-import { useSeenKeys } from "@/hooks/useSeenKeys";
+import { useInventoryItems } from "@/hooks/useInventoryItems";
+import { useRecipeFeed } from "@/hooks/useRecipeFeed";
+import { useSavedRecipes } from "@/hooks/useSavedRecipes";
+import { useTheme } from "@/hooks/useTheme";
+import { countUsableFoods } from "@/lib/foodRows";
+import { buildRecipeFeedSessionRequest, recipeRequestLabel } from "@/lib/recipes";
+import Toast from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
 import { useRecipeRequestStore } from "@/stores/recipeRequest";
-import {
-  buildRecipeFeedSessionRequest,
-  countAnsweredPreferences,
-} from "@/lib/recipes";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
-import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
-import ErrorState from "@/components/ErrorState";
-import LoadingState from "@/components/LoadingState";
-import RecipeFeed from "@/components/recipe-feed";
-import RecipeGenerationLoader from "@/components/recipe-generation-loader";
-import RecipePreferenceFlow from "@/components/recipe-preference-flow";
-import RecipeActionButton from "@/components/recipe-action-button";
-import RecipeContextComposer from "@/components/recipe-context-composer";
-import { RecipePressable } from "@/components/recipe-motion";
-import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
-import { RecipeScreenHeader } from "@/components/recipe-screen-header";
-import RecipeDetail from "@/components/recipe-detail";
-import RecipePhoto from "@/components/recipe-photo";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+
+/** Under this screen height, in points, a cook's banner takes the request line's place. */
+const SHORT_SCREEN = 640;
 
 /**
- * Shows the Recipes tab: the generated recipe feed, the household's saved
- * recipes, and the questions that tune the feed.
+ * Shows the Recipes tab: the generated recipes, the household's saved
+ * recipes, and the questions that say what to make.
  */
 export default function RecipesScreen() {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const margin = width < 360 ? 16 : 24;
   const router = useRouter();
   const tabBarHeight = useBottomTabBarHeight();
   const inventory = useInventoryItems();
@@ -57,13 +46,17 @@ export default function RecipesScreen() {
   const feed = useRecipeFeed({ onSessionRestored: setPreferences });
   const saved = useSavedRecipes();
   const cook = useActiveCook();
-  const [tab, setTab] = useState<"for-you" | "saved">("for-you");
-  const [flowOpen, setFlowOpen] = useState(false);
+  const [tab, setTab] = useState<RecipeTab>("for-you");
+  const [asking, setAsking] = useState(false);
+  // What the cook is changing, apart from the request the recipes on screen
+  // were made for.
+  const [draft, setDraft] = useState<RecipePreferences | null>(null);
+  const feedView = useRef<RecipeFeedView>(newFeedView());
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
   const items = useMemo(() => inventory.data ?? [], [inventory.data]);
-  const ingredientCount = useMemo(() => countUsableFoods(items), [items]);
+  const foodCount = useMemo(() => countUsableFoods(items), [items]);
   const generate = useCallback(
     (nextPreferences: RecipePreferences) => {
       if (!householdId) return;
@@ -75,7 +68,9 @@ export default function RecipesScreen() {
         delete normalizedPreferences.occasion;
       }
       setPreferences(normalizedPreferences);
-      setFlowOpen(false);
+      setDraft(null);
+      setAsking(false);
+      feedView.current = newFeedView({ barOpen: feedView.current.barOpen, arriving: true });
       feed.start(buildRecipeFeedSessionRequest(householdId, normalizedPreferences));
     },
     [feed, householdId],
@@ -111,13 +106,27 @@ export default function RecipesScreen() {
     preferences,
   ]);
 
-  const toggleSave = (recipe: RecipeSuggestion, isSaved: boolean) => {
-    void saved.toggle({ recipe, saved: isSaved }).catch(() => {
+  const toggleSave = async (recipe: RecipeSuggestion, isSaved: boolean) => {
+    try {
+      await saved.toggle({ recipe, saved: isSaved });
+      return true;
+    } catch {
       Toast.show({
         type: "error",
         text1: "Couldn't update saved recipes",
         text2: "Check your connection and try again.",
       });
+      return false;
+    }
+  };
+  const onToggleSave = (recipe: RecipeSuggestion, isSaved: boolean) =>
+    void toggleSave(recipe, isSaved);
+  const removeSaved = async (recipe: RecipeSuggestion) => {
+    if (!(await toggleSave(recipe, true))) return;
+    showUndoToast({
+      text1: "Removed from saved",
+      text2: recipe.title,
+      onUndo: () => void toggleSave(recipe, false),
     });
   };
   const startCook = async (recipe: RecipeSuggestion) => {
@@ -131,8 +140,11 @@ export default function RecipesScreen() {
       recipe={detailRecipe}
       isSaved={detailRecipe !== null && saved.savedIds.has(detailRecipe.recipe_id)}
       isSavePending={saved.isToggling}
-      onToggleSave={toggleSave}
-      onClose={() => setDetailRecipe(null)}
+      onToggleSave={onToggleSave}
+      onClose={() => {
+        setPreviewRecipe(null);
+        setDetailRecipe(null);
+      }}
       cooking={detailCooking}
       cookPending={cook.pending}
       onCook={(recipe) => void startCook(recipe)}
@@ -152,340 +164,156 @@ export default function RecipesScreen() {
     />
   );
 
-  const header = (
-    <>
-      <RecipeScreenHeader />
-      <RecipeTabs tab={tab} onChange={setTab} />
-    </>
-  );
+  const header = <RecipeScreenHeader tab={tab} onTabChange={setTab} margin={margin} />;
+  const addFoods = () => router.push("/(tabs)/inventory");
+  const editRequest = () => {
+    setDraft(preferences);
+    setAsking(true);
+  };
 
-  if (tab === "saved") {
-    return <View style={[styles.stateContainer, { backgroundColor: colors.bg, paddingBottom: tabBarHeight }]}>
-      {header}
-      <SavedRecipesContent saved={saved} onOpen={setPreviewRecipe} />
-      <RecipeIngredientsSheet recipe={previewRecipe} onClose={() => setPreviewRecipe(null)} onOpenDetail={setDetailRecipe} onCook={(recipe) => void startCook(recipe)} />
-      {detail}
-    </View>;
-  }
-
-  if (inventory.isPending || feed.isRestoring) {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <LoadingState
-          label={inventory.isPending ? "Loading your fridge..." : "Loading your recipes..."}
+  const renderForYou = () => {
+    if (isLoadingKitchen) {
+      return (
+        <RecipeNotice
+          tone="busy"
+          icon={inventory.isPending ? "shopping-bag" : "book-open"}
+          title={inventory.isPending ? "Checking your foods" : "Getting your recipes"}
         />
-      </View>
-    );
-  }
-
-  if (inventory.isError) {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <ErrorState onRetry={() => inventory.refetch()} />
-      </View>
-    );
-  }
-
-  if (flowOpen) {
-    return (
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={[
-          styles.stateContainer,
-          {
-            backgroundColor: colors.bg,
-            paddingBottom: tabBarHeight,
-          },
-        ]}
-      >
-        {header}
-        <RecipePreferenceFlow
-          initialPreferences={preferences}
-          onComplete={generate}
-          onCancel={() => setFlowOpen(false)}
+      );
+    }
+    if (inventory.isError) {
+      return (
+        <RecipeNotice
+          tone="error"
+          icon="cloud-off"
+          title="Your foods didn't load"
+          message="Recipes are made from your foods. Check your connection and try again."
+          actions={[
+            {
+              label: "Try again",
+              variant: "primary",
+              onPress: () => void inventory.refetch(),
+            },
+          ]}
         />
-      </KeyboardAvoidingView>
-    );
-  }
-
-  if (feed.status === "loading" || feed.isBootstrapping) {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          {
-            backgroundColor: colors.bg,
-            paddingBottom: tabBarHeight,
-          },
-        ]}
-      >
-        {header}
-        <RecipeGenerationLoader />
-      </View>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <EmptyState
-          icon={
-            <EmptyStateIcon>
-              <FontAwesome name="cutlery" size={24} color={colors.accent} />
-            </EmptyStateIcon>
+      );
+    }
+    if (!asking && (feed.status === "loading" || feed.isBootstrapping)) {
+      return <RecipeGenerationLoader />;
+    }
+    if (items.length === 0) {
+      return (
+        <RecipeNotice
+          icon="shopping-bag"
+          title="Add some foods first"
+          message="Recipes here are made from what you have at home."
+          actions={[{ label: "Go to inventory", variant: "primary", onPress: addFoods }]}
+        />
+      );
+    }
+    if (!asking && feed.status === "error") {
+      return (
+        <RecipeNotice
+          tone="error"
+          icon="cloud-off"
+          title="Those recipes didn't work out"
+          message="Your request is still here. Try again in a moment."
+          actions={[
+            { label: "Try again", variant: "primary", onPress: feed.retry },
+            { label: "Change request", variant: "secondary", onPress: editRequest },
+          ]}
+        />
+      );
+    }
+    if (!asking && feed.status === "ready") {
+      return (
+        <RecipeFeed
+          header={
+            cook.activeCook && height < SHORT_SCREEN ? null : (
+              <RecipeRequestLine
+                request={recipeRequestLabel(foodCount, preferences)}
+                onChange={editRequest}
+                margin={margin}
+              />
+            )
           }
-          title="Let's find something to cook"
-          message="Add some items to your inventory first"
-          ctaLabel="Go to inventory"
-          onCtaPress={() => router.push("/(tabs)/inventory")}
+          recipes={feed.recipes}
+          dismissedRecipes={feed.dismissedRecipes}
+          preferences={preferences}
+          isPrefetching={feed.isPrefetching}
+          prefetchError={feed.prefetchError}
+          isExhausted={feed.isExhausted}
+          ending={feed.ending}
+          tabBarHeight={tabBarHeight}
+          margin={margin}
+          memory={feedView}
+          onDismiss={feed.dismiss}
+          onRestore={feed.restore}
+          onSteer={feed.steer}
+          onUnsteer={feed.unsteer}
+          onNearEnd={feed.maybePrefetch}
+          onRetryMore={feed.retryPrefetch}
+          onAddItems={addFoods}
+          onEditAnswers={editRequest}
+          savedIds={saved.savedIds}
+          onToggleSave={onToggleSave}
+          isSavePending={saved.isToggling}
+          onPreview={setPreviewRecipe}
+          onCook={(recipe) => void startCook(recipe)}
         />
-      </View>
-    );
-  }
-
-  if (feed.status === "error") {
+      );
+    }
     return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <ErrorState
-          title="We couldn't generate recipes"
-          message="The AI kitchen is unavailable right now. Your answers are still here to try again."
-          onRetry={feed.retry}
-        />
-      </View>
+      <RecipeAsk
+        foodCount={foodCount}
+        value={draft ?? preferences}
+        onChange={setDraft}
+        onSubmit={() => generate(draft ?? preferences)}
+        onClose={
+          asking && feed.status === "ready"
+            ? () => {
+                setDraft(null);
+                setAsking(false);
+              }
+            : undefined
+        }
+        margin={margin}
+        tabBarHeight={tabBarHeight}
+      />
     );
-  }
+  };
 
-  if (feed.status === "ready") {
-    return (
-      <>
-      <RecipeFeed
-        header={header}
-        recipes={feed.recipes}
-        itemCount={ingredientCount}
-        preferences={preferences}
-        isPrefetching={feed.isPrefetching}
-        prefetchError={feed.prefetchError}
-        isExhausted={feed.isExhausted}
-        ending={feed.ending}
-        bottomInset={tabBarHeight + 28}
-        onAsk={() => setFlowOpen(true)}
-        onDismiss={feed.dismiss}
-        onRestore={feed.restore}
-        onSteer={feed.steer}
-        onNearEnd={feed.maybePrefetch}
-        onRetryMore={feed.retryPrefetch}
-        onAddItems={() => router.push("/(tabs)/inventory")}
-        onEditAnswers={() => setFlowOpen(true)}
-        savedIds={saved.savedIds}
-        onToggleSave={toggleSave}
-        isSavePending={saved.isToggling}
+  // The ask and saved views and the feed fill the screen under the tab bar.
+  // Everything else is centered in the space above it.
+  const forYou = tab === "for-you" ? renderForYou() : null;
+  const runsUnderTabBar =
+    forYou?.type === RecipeFeed ||
+    forYou?.type === RecipeAsk ||
+    (tab === "saved" && !!saved.data?.length);
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
+      {header}
+      <View style={[styles.screen, !runsUnderTabBar && { paddingBottom: tabBarHeight }]}>
+        {forYou ?? (
+          <SavedRecipes
+            saved={saved}
+            onOpen={setPreviewRecipe}
+            onRemove={(recipe) => void removeSaved(recipe)}
+            onBrowse={() => setTab("for-you")}
+            margin={margin}
+            tabBarHeight={tabBarHeight}
+          />
+        )}
+      </View>
+      <RecipeIngredientsSheet
+        recipe={previewRecipe}
+        onClose={() => setPreviewRecipe(null)}
         onOpenDetail={setDetailRecipe}
         onCook={(recipe) => void startCook(recipe)}
       />
       {detail}
-      </>
-    );
-  }
-
-  return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ScrollView
-        style={{ flex: 1, backgroundColor: colors.bg }}
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 28 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
-        {header}
-
-        <View style={[styles.promptCard, { borderColor: colors.border }]}>
-          <View style={styles.kitchenLabel}>
-            <Feather name="feather" size={15} color={colors.accent} />
-            <Text
-              style={[
-                styles.kitchenLabelText,
-                { color: colors.accent, fontFamily: fonts.bodyStrong },
-              ]}
-            >
-              {ingredientCount} {ingredientCount === 1 ? "ingredient" : "ingredients"}{" "}
-              to start with
-            </Text>
-          </View>
-          <Text
-            style={[
-              styles.promptTitle,
-              { color: colors.text, fontFamily: fonts.display },
-            ]}
-          >
-            What sounds{"\n"}good today?
-          </Text>
-          <Text
-            style={[
-              styles.promptText,
-              { color: colors.textMuted, fontFamily: fonts.body },
-            ]}
-          >
-            Turn what you have into something you want to cook.
-          </Text>
-        </View>
-
-        <View style={styles.buttonStack}>
-          <Text
-            style={[
-              styles.composerLabel,
-              { color: colors.textMuted, fontFamily: fonts.bodyStrong },
-            ]}
-          >
-            Have something in mind?
-          </Text>
-          <RecipeContextComposer
-            value={preferences.occasion ?? ""}
-            onChangeText={(occasion) =>
-              setPreferences((previous) => ({ ...previous, occasion }))
-            }
-            onSubmit={() => generate(preferences)}
-            testID="recipe-session-context"
-          />
-          <RecipeActionButton
-            label={
-              preferences.occasion?.trim()
-                ? "Generate my recipes"
-                : "Generate from my fridge"
-            }
-            onPress={() => generate(preferences)}
-            testID="recipe-generate"
-            style={styles.primaryAction}
-          />
-          <RecipePressable
-            onPress={() => setFlowOpen(true)}
-            accessibilityRole="button"
-            style={styles.secondaryAction}
-          >
-            <Feather name="sliders" size={15} color={colors.accent} />
-            <Text
-              style={[
-                styles.secondaryActionText,
-                { color: colors.text, fontFamily: fonts.bodyStrong },
-              ]}
-            >
-              {countAnsweredPreferences(preferences) > 0
-                ? "Edit session answers"
-                : "Ask me questions first"}
-            </Text>
-            <Feather name="arrow-right" size={15} color={colors.accent} />
-          </RecipePressable>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  stateContainer: {
-    flex: 1,
-  },
-  promptCard: {
-    marginHorizontal: 24,
-    marginTop: 16,
-    paddingTop: 24,
-    paddingBottom: 32,
-    borderTopWidth: 1,
-  },
-  kitchenLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 20,
-  },
-  kitchenLabelText: { fontSize: fontSize.caption, lineHeight: 18 },
-  promptTitle: {
-    fontSize: fontSize.display,
-    lineHeight: lineHeight.display,
-    letterSpacing: -1.2,
-  },
-  promptText: {
-    fontSize: fontSize.body,
-    lineHeight: 23,
-    marginTop: 14,
-    maxWidth: 290,
-  },
-  buttonStack: {
-    marginHorizontal: 24,
-    marginTop: 4,
-    gap: 12,
-  },
-  composerLabel: { fontSize: fontSize.label, lineHeight: 20, marginLeft: 2 },
-  primaryAction: {
-    marginTop: 8,
-  },
-  secondaryAction: {
-    minHeight: 50,
-    borderRadius: radius.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  secondaryActionText: {
-    fontSize: fontSize.callout,
-  },
-  tabs: { flexDirection: "row", marginHorizontal: 24, padding: 4, borderRadius: radius.md, marginBottom: 18 },
-  tab: { flex: 1, minHeight: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  tabText: { fontSize: fontSize.label },
-});
-
-function SavedRecipeRow({ recipe, photoEnabled, onRemove, disabled, onOpen }: { recipe: RecipeSuggestion; photoEnabled: boolean; onRemove: () => void; disabled: boolean; onOpen: () => void }) {
-  const { colors, fonts } = useTheme();
-  return <RecipePressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border, flexDirection: "row" }}>
-    <RecipePhoto recipeId={recipe.recipe_id} title={recipe.title} variant="thumbnail" enabled={photoEnabled} style={{ width: 110, height: 110, borderRadius: radius.md }} />
-    <View style={{ flex: 1, gap: 8 }}>
-    <View style={{ flexDirection: "row", alignItems: "center" }}><Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: fontSize.title }}>{recipe.title}</Text><RecipePressable onPress={onRemove} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Remove ${recipe.title} from saved recipes`} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><FontAwesome name="bookmark" size={20} color={colors.accent} /></RecipePressable></View>
-    <Text style={{ color: colors.textMuted, fontFamily: fonts.body, fontSize: fontSize.label }}>{recipe.servings} servings · {recipe.cook_time_minutes} min</Text>
-    <Text style={{ color: colors.accent, fontFamily: fonts.bodyStrong, fontSize: fontSize.caption }}>Household cookbook</Text>
-    </View>
-  </RecipePressable>;
-}
-
-function RecipeTabs({ tab, onChange }: { tab: "for-you" | "saved"; onChange: (tab: "for-you" | "saved") => void }) {
-  const { colors, fonts } = useTheme();
-  return <View style={[styles.tabs, { backgroundColor: colors.surfaceAlt }]}>
-    {(["for-you", "saved"] as const).map((value) => <RecipePressable key={value} onPress={() => onChange(value)} accessibilityRole="tab" accessibilityLabel={value === "for-you" ? "For you recipes" : "Saved recipes"} accessibilityState={{ selected: tab === value }} style={[styles.tab, tab === value && { backgroundColor: colors.surface }]}><Text style={[styles.tabText, { color: tab === value ? colors.accent : colors.textMuted, fontFamily: fonts.bodyStrong }]}>{value === "for-you" ? "For you" : "Saved"}</Text></RecipePressable>)}
-  </View>;
-}
-
-function SavedRecipesContent({ saved, onOpen }: { saved: ReturnType<typeof useSavedRecipes>; onOpen: (recipe: RecipeSuggestion) => void }) {
-  const { colors } = useTheme();
-  // A saved recipe that is still in the user's feed may start a paid photo
-  // generation, so only rows that have been on screen request photos.
-  const seenRows = useSeenKeys<SavedRecipe>((entry) => entry.recipe_id);
-  if (saved.isPending) return <LoadingState label="Loading your cookbook..." />;
-  if (saved.isError) return <ErrorState onRetry={() => saved.refetch()} />;
-  if (!saved.data?.length) return <EmptyState icon={<EmptyStateIcon><Feather name="bookmark" size={24} color={colors.accent} /></EmptyStateIcon>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
-  return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
-}
+const styles = StyleSheet.create({ screen: { flex: 1 } });

@@ -24,7 +24,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { motionDuration, motionSpring } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import Toast, { toastStack, useToastStack, type StackedToast } from "@/lib/toast";
+import Toast, { toastStack, useToastLift, useToastStack, type StackedToast } from "@/lib/toast";
 import { colors as schemes, fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 type UndoToastProps = {
@@ -446,7 +446,8 @@ export function ToastHost({ bottomInset }: ToastHostProps) {
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth - EDGE_MARGIN * 2, MAX_TOAST_WIDTH);
   const left = (windowWidth - width) / 2;
-  const bottom = Math.max(keyboardHeight, bottomInset) + STACK_GAP;
+  const lift = useToastLift();
+  const bottom = Math.max(keyboardHeight, bottomInset + lift) + STACK_GAP;
   const [frontHeight, setFrontHeight] = useState(MIN_HEIGHT);
   const [guarding, setGuarding] = useState(false);
   const guardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);

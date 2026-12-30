@@ -62,7 +62,7 @@ import type { useSavedRecipes } from "@/hooks/useSavedRecipes";
 
 const INSET_TOP = 44;
 // RecipeScreenHeader's gap between the safe area and the title.
-const HEADER_TOP = INSET_TOP + 16;
+const HEADER_TOP = INSET_TOP + 12;
 
 const recipe: RecipeSuggestion = {
   recipe_id: "recipe-1",
@@ -117,8 +117,11 @@ const states: Record<string, ScreenState> = {
   "restoring a feed": { feed: { isRestoring: true } },
   "fridge error": { inventory: { data: undefined, isError: true } },
   "empty fridge": { inventory: { data: [] } },
-  "idle prompt": {},
-  "preference questions": { pressText: "Ask me questions first" },
+  asking: {},
+  "changing the request": {
+    feed: { status: "ready", recipes: [recipe] },
+    pressText: "Change",
+  },
   generating: { feed: { status: "loading" } },
   bootstrapping: { feed: { status: "ready", isBootstrapping: true } },
   "generation error": { feed: { status: "error" } },
@@ -221,7 +224,7 @@ describe("RecipesScreen header", () => {
       if (!header) throw new Error("recipes-header is not rendered");
       const ancestors = path.slice(0, -1);
 
-      expect(textOf(header)).toBe("RecipesCooking: Weeknight dish");
+      expect(textOf(header)).toBe("RecipesFor youSavedCooking: Weeknight dish");
       expect(StyleSheet.flatten(header.props.style as ViewStyle)).toEqual(
         expect.objectContaining({ paddingTop: HEADER_TOP }),
       );
@@ -229,12 +232,44 @@ describe("RecipesScreen header", () => {
         expect(childrenOf(parent)[0]).toBe(path[index + 1]);
         expect(topSpacing(parent)).toBe(0);
       });
-
-      const siblings = childrenOf(path[path.length - 2]);
-      const tabs = siblings[siblings.indexOf(header) + 1];
-      expect(
-        pathTo(tabs, (node) => node.props.accessibilityRole === "tab"),
-      ).not.toEqual([]);
     },
   );
+});
+
+describe("RecipesScreen request", () => {
+  const start = jest.fn();
+  beforeEach(() => start.mockReset());
+
+  it("makes recipes from words and answers together", () => {
+    renderState({ feed: { start } });
+    fireEvent.changeText(screen.getByTestId("recipe-session-context"), " date night ");
+    fireEvent.press(screen.getByRole("radio", { name: "Dinner" }));
+    fireEvent.press(screen.getByTestId("recipe-generate"));
+    expect(start).toHaveBeenCalledWith({
+      household_id: "household-1",
+      preferences: { occasion: "date night", meal: "Dinner" },
+    });
+  });
+
+  it("makes recipes with nothing filled in", () => {
+    renderState({ feed: { start } });
+    fireEvent.press(screen.getByTestId("recipe-generate"));
+    expect(start).toHaveBeenCalledWith({ household_id: "household-1", preferences: {} });
+  });
+
+  it("goes back to the recipes without changing the request", () => {
+    renderState({ feed: { status: "ready", recipes: [recipe], start }, pressText: "Change" });
+    fireEvent.changeText(screen.getByTestId("recipe-session-context"), "soup");
+    fireEvent.press(screen.getByTestId("recipe-ask-close"));
+    expect(screen.getByText("From your 1 food")).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("keeps an unsent request while Saved is open", () => {
+    renderState({ feed: { start } });
+    fireEvent.changeText(screen.getByTestId("recipe-session-context"), "soup");
+    fireEvent.press(screen.getByRole("tab", { name: "Saved recipes" }));
+    fireEvent.press(screen.getByRole("tab", { name: "For you recipes" }));
+    expect(screen.getByTestId("recipe-session-context")).toHaveProp("value", "soup");
+  });
 });

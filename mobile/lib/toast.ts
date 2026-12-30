@@ -46,12 +46,15 @@ type ToastState = {
   visible: boolean;
   /** Oldest first. The last live one is in front. */
   stack: StackedToast[];
+  /** Extra room, in points, that the screen keeps clear above the tab bar. */
+  lift: number;
 };
 
 const useToastStore = create<ToastState>(() => ({
   toast: null,
   visible: false,
   stack: [],
+  lift: 0,
 }));
 
 type Clock = {
@@ -147,6 +150,11 @@ export function useToastStack() {
   return useToastStore((s) => s.stack);
 }
 
+/** Returns how far a screen lifts its toasts, in points. */
+export function useToastLift() {
+  return useToastStore((s) => s.lift);
+}
+
 /** What `ToastHost` reports back about the toasts it draws. */
 export const toastStack = {
   /** Takes back one toast's action and gives the undo under it a full window. */
@@ -182,6 +190,10 @@ export const toastStack = {
   /** Drops a toast once it has finished leaving. */
   remove(id: number) {
     setStack(useToastStore.getState().stack.filter((toast) => toast.live || toast.id !== id));
+  },
+  /** Lifts toasts clear of a bar that a screen keeps above the tab bar. */
+  setLift(lift: number) {
+    useToastStore.setState({ lift });
   },
   /** Multiplies how long later toasts stay, for people who need more time. */
   setTimeScale(scale: number) {

@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from "react-native";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, radius } from "@/constants/theme";
+import { fontSize, radius, spacing } from "@/constants/theme";
 
 type BlockButtonProps = {
   label: string;
@@ -10,6 +10,8 @@ type BlockButtonProps = {
   variant: "primary" | "secondary";
   /** Dims the button and ignores presses. */
   disabled?: boolean;
+  /** Less space beside the label, for two buttons on one line. */
+  narrow?: boolean;
   testID?: string;
 };
 
@@ -22,6 +24,7 @@ export default function BlockButton({
   onPress,
   variant,
   disabled = false,
+  narrow = false,
   testID,
 }: BlockButtonProps) {
   const { colors, fonts } = useTheme();
@@ -35,6 +38,7 @@ export default function BlockButton({
       testID={testID}
       style={[
         styles.button,
+        narrow && styles.narrow,
         {
           backgroundColor: primary ? colors.accent : colors.surfaceAlt,
           opacity: disabled ? 0.4 : 1,
@@ -66,5 +70,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  narrow: { paddingHorizontal: spacing.md },
   label: { fontSize: fontSize.body },
 });

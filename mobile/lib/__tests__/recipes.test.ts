@@ -1,19 +1,19 @@
 import {
   buildRecipeFeedSessionRequest,
   recipeFeedEndingCopy,
-  recipeContextLabel,
+  recipeRequestLabel,
 } from "@/lib/recipes";
 
 describe("recipe request helpers", () => {
-  it("counts the usable ingredients when no answers were given", () => {
-    expect(recipeContextLabel(12, {})).toBe("From your 12 ingredients");
-    expect(recipeContextLabel(1, {})).toBe("From your 1 ingredient");
+  it("counts the usable foods when no answers were given", () => {
+    expect(recipeRequestLabel(12, {})).toBe("From your 12 foods");
+    expect(recipeRequestLabel(1, {})).toBe("From your 1 food");
   });
 
-  it("summarizes answered session preferences without persisting anything", () => {
+  it("puts the cook's own words before the answers", () => {
     expect(
-      recipeContextLabel(12, { meal: "Dinner", occasion: "date night" }),
-    ).toBe("Tuned · 2 preferences");
+      recipeRequestLabel(12, { meal: "Dinner", time: "<30 min", occasion: "date night" }),
+    ).toBe("date night · Dinner · Under 30 min");
   });
 
   it("sends the household instead of an inventory snapshot", () => {
@@ -37,7 +37,7 @@ describe("recipeFeedEndingCopy", () => {
     expect(recipeFeedEndingCopy({ kind: "dismissed" })).toEqual({
       title: "You've seen them all",
       message:
-        "You've passed on every recipe in this set. Add ingredients or edit your answers for a fresh set.",
+        "Change your request for new ideas, or add more foods.",
     });
   });
 
@@ -52,7 +52,7 @@ describe("recipeFeedEndingCopy", () => {
   ])("suggests a main that fits the %s diet", (diet, suggestion) => {
     expect(recipeFeedEndingCopy({ kind: "empty", dish: "meal" }, diet)).toEqual({
       title: "Not enough for a full meal",
-      message: `Add a main to build a meal around, such as ${suggestion}, or change your answers.`,
+      message: `Add a main to build a meal around, such as ${suggestion}, or change your request.`,
     });
   });
 

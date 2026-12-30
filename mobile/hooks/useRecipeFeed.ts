@@ -464,6 +464,12 @@ export function useRecipeFeed({
     [allRecipes, dismissedVersion, requestVersion],
   );
 
+  const dismissedRecipes = useMemo(
+    () => allRecipes.filter((recipe) => dismissedIdsRef.current.has(recipe.recipe_id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allRecipes, dismissedVersion, requestVersion],
+  );
+
   const ending = useMemo<RecipeFeedEnding>(() => {
     if (recipes.length > 0) return { kind: "showing" };
     if (allRecipes.length > 0) return { kind: "dismissed" };
@@ -578,6 +584,19 @@ export function useRecipeFeed({
     [remember],
   );
 
+  const unsteer = useCallback(
+    (recipe: RecipeSuggestion) => {
+      const rest = signalsRef.current.filter(
+        (signal) => signal.recipe.recipe_id !== recipe.recipe_id,
+      );
+      if (rest.length === signalsRef.current.length) return;
+      signalsRef.current = rest;
+      steeredPageWantedRef.current = false;
+      remember();
+    },
+    [remember],
+  );
+
   const dismiss = useCallback((recipeIds: readonly string[]) => {
     const fresh = recipeIds.filter((id) => !dismissedIdsRef.current.has(id));
     if (fresh.length === 0) return;
@@ -609,6 +628,7 @@ export function useRecipeFeed({
 
   return {
     recipes,
+    dismissedRecipes,
     status,
     error,
     isRestoring,
@@ -624,6 +644,7 @@ export function useRecipeFeed({
     dismiss,
     restore,
     steer,
+    unsteer,
     maybePrefetch,
   };
 }

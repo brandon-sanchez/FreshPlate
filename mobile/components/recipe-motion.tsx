@@ -19,6 +19,11 @@ type RecipePressableProps = Omit<
   "style"
 > & {
   style?: StyleProp<ViewStyle>;
+  /**
+   * Leaves out the dimming, for a surface that covers something else: dimmed,
+   * it would let what is behind it show through.
+   */
+  opaque?: boolean;
 };
 
 /**
@@ -33,6 +38,7 @@ export function RecipePressable({
   onFocus,
   onBlur,
   style,
+  opaque = false,
   ...props
 }: RecipePressableProps) {
   const { colors } = useTheme();
@@ -61,7 +67,7 @@ export function RecipePressable({
         onBlur?.(event);
       }}
       onPressIn={(event) => {
-        if (reducedMotion) dim.setValue(REDUCED_PRESSED_OPACITY);
+        if (reducedMotion) dim.setValue(opaque ? 1 : REDUCED_PRESSED_OPACITY);
         else
           Animated.timing(scale, {
             toValue: 0.97,

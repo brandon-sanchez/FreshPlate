@@ -50,3 +50,16 @@ export function sweepExitDurationMs(
     ? motionDuration.instant
     : longestDelayMs + motionDuration.fast;
 }
+
+/**
+ * Springs for the Recipes screen, by perceived duration in milliseconds. None
+ * overshoots on a tap; a release adds the finger's own speed.
+ */
+export const recipeSpring = {
+  /** The bar opening and closing, with the cards giving up or taking back its space. */
+  bar: { duration: 320, dampingRatio: 1 },
+  /** The stack moving on to another card. */
+  stack: { duration: 380, dampingRatio: 1 },
+  /** The preview sheet coming up, going back down or settling after a drag. */
+  sheet: { duration: 340, dampingRatio: 1 },
+} as const;

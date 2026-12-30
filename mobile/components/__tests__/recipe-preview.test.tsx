@@ -2,7 +2,9 @@ import React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PanResponder } from "react-native";
+import { Modal } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import { useActiveCookStore } from "@/stores/activeCook";
@@ -82,6 +84,21 @@ const renderSheet = (
     { wrapper: queryWrapper() },
   );
 
+type Screen = ReturnType<typeof renderSheet>;
+
+function layOut(screen: Screen) {
+  fireEvent(screen.getByTestId("recipe-preview-sheet"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 820 } },
+  });
+  act(() => jest.advanceTimersByTime(500));
+}
+
+// iOS reports that the screen is gone, and the sheet's choice runs then.
+function settle(screen: Screen) {
+  act(() => jest.advanceTimersByTime(1000));
+  fireEvent(screen.UNSAFE_getByType(Modal), "dismiss");
+}
+
 async function startCooking(target: typeof recipe) {
   await useActiveCookStore.getState().hydrate("u1", "h1");
   await useActiveCookStore.getState().start("u1", "h1", target);
@@ -89,6 +106,7 @@ async function startCooking(target: typeof recipe) {
 
 describe("recipe preview sheet", () => {
   beforeEach(async () => {
+    jest.useFakeTimers();
     mockFetchRecipeImage.mockReset();
     mockFetchRecipeImage.mockReturnValue(new Promise(() => {}));
     await AsyncStorage.clear();
@@ -96,7 +114,10 @@ describe("recipe preview sheet", () => {
     mockFetchFoodImage.mockReturnValue(new Promise(() => {}));
   });
 
-  afterEach(() => act(() => useActiveCookStore.getState().leaveScope()));
+  afterEach(() => {
+    act(() => useActiveCookStore.getState().leaveScope());
+    jest.useRealTimers();
+  });
 
   it("shows the recipe photo above the ingredients", async () => {
     mockFetchRecipeImage.mockResolvedValue(readyPhoto);
@@ -108,7 +129,7 @@ describe("recipe preview sheet", () => {
     );
   });
 
-  it("puts the Ingredients heading under the photo, title and stats, above the first ingredient", async () => {
+  it("puts the Ingredients heading under the photo, title and time, above the first ingredient", async () => {
     mockFetchRecipeImage.mockResolvedValue(readyPhoto);
     const screen = renderSheet();
     await screen.findByLabelText("Photo of Pasta");
@@ -116,7 +137,7 @@ describe("recipe preview sheet", () => {
     const heading = tree.indexOf('"Ingredients"');
 
     expect(heading).toBeGreaterThan(tree.indexOf("Photo of Pasta"));
-    expect(heading).toBeGreaterThan(tree.indexOf("recipe-stats"));
+    expect(heading).toBeGreaterThan(tree.indexOf("recipe-preview-facts"));
     expect(heading).toBeLessThan(tree.indexOf('"Tomato"'));
   });
 
@@ -133,8 +154,8 @@ describe("recipe preview sheet", () => {
     const onOpen = jest.fn();
     const screen = renderSheet(onOpen);
     expect(screen.getByText("Pasta")).toBeTruthy();
-    expect(screen.getByTestId("recipe-stats")).toHaveTextContent(
-      "20 minTime2Serves",
+    expect(screen.getByTestId("recipe-preview-facts")).toHaveTextContent(
+      "20 min · Serves 2",
     );
     expect(screen.getByText("Tomato")).toBeTruthy();
     expect(screen.getAllByText("2")).not.toHaveLength(0);
@@ -143,9 +164,8 @@ describe("recipe preview sheet", () => {
     expect(screen.getByTestId("recipe-step-body-0").props.children).toBe(
       "Boil pasta",
     );
-    fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
-      nativeEvent: { actionName: "activate" },
-    });
+    fireEvent.press(screen.getByLabelText("Full recipe for Pasta"));
+    settle(screen);
     expect(onOpen).toHaveBeenCalledWith(recipe);
   });
 
@@ -161,6 +181,7 @@ describe("recipe preview sheet", () => {
     const onCook = jest.fn();
     const screen = renderSheet(onOpen, onClose, onCook);
     fireEvent.press(screen.getByLabelText("Cook Pasta"));
+    settle(screen);
     expect(onClose).toHaveBeenCalled();
     expect(onCook).toHaveBeenCalledWith(recipe);
     expect(onOpen).not.toHaveBeenCalled();
@@ -174,6 +195,7 @@ describe("recipe preview sheet", () => {
 
     expect(screen.queryByText("Cook this")).toBeNull();
     fireEvent.press(screen.getByLabelText("Continue cooking Pasta"));
+    settle(screen);
 
     expect(onClose).toHaveBeenCalled();
     expect(onCook).toHaveBeenCalledWith(recipe);
@@ -186,6 +208,7 @@ describe("recipe preview sheet", () => {
 
     expect(screen.getByText("Cook this")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Cook Pasta"));
+    settle(screen);
 
     expect(onCook).toHaveBeenCalledWith(recipe);
   });
@@ -195,6 +218,7 @@ describe("recipe preview sheet", () => {
     const onClose = jest.fn();
     const screen = renderSheet(onOpen, onClose);
     fireEvent.press(screen.getByTestId("recipe-ingredients-close"));
+    settle(screen);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -227,76 +251,36 @@ describe("recipe preview sheet", () => {
     );
   });
 
-  it("expands the current recipe after opening from a closed sheet and switching recipes", () => {
-    const createSpy = jest.spyOn(PanResponder, "create");
-    const first = { ...recipe, title: "First" };
-    const second = { ...recipe, recipe_id: "r2", title: "Second" };
+  it.each([
+    ["up", -120, "opens the full recipe"],
+    ["down", 500, "only closes"],
+    ["a little", 40, "stays"],
+  ])("a drag %s of the photo %s %s", async (_way, translationY, result) => {
     const onOpen = jest.fn();
-    const view = render(
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 390, height: 844 },
-          insets: { top: 44, right: 0, bottom: 34, left: 0 },
-        }}
-      >
-        <RecipeIngredientsSheet
-          recipe={null}
-          onClose={jest.fn()}
-          onOpenDetail={onOpen}
-          onCook={jest.fn()}
-        />
-      </SafeAreaProvider>,
-      { wrapper: queryWrapper() },
-    );
-    const handlers = createSpy.mock.calls[createSpy.mock.calls.length - 1][0];
-    view.rerender(
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 390, height: 844 },
-          insets: { top: 44, right: 0, bottom: 34, left: 0 },
-        }}
-      >
-        <RecipeIngredientsSheet
-          recipe={first}
-          onClose={jest.fn()}
-          onOpenDetail={onOpen}
-          onCook={jest.fn()}
-        />
-      </SafeAreaProvider>,
-    );
-    handlers.onPanResponderGrant?.(
-      { nativeEvent: { pageY: 600 } } as never,
-      {} as never,
-    );
-    handlers.onPanResponderRelease?.(
-      { nativeEvent: { pageY: 400 } } as never,
-      {} as never,
-    );
-    expect(onOpen).toHaveBeenLastCalledWith(first);
-    view.rerender(
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 390, height: 844 },
-          insets: { top: 44, right: 0, bottom: 34, left: 0 },
-        }}
-      >
-        <RecipeIngredientsSheet
-          recipe={second}
-          onClose={jest.fn()}
-          onOpenDetail={onOpen}
-          onCook={jest.fn()}
-        />
-      </SafeAreaProvider>,
-    );
-    handlers.onPanResponderGrant?.(
-      { nativeEvent: { pageY: 600 } } as never,
-      {} as never,
-    );
-    handlers.onPanResponderRelease?.(
-      { nativeEvent: { pageY: 400 } } as never,
-      {} as never,
-    );
-    expect(onOpen).toHaveBeenLastCalledWith(second);
-    createSpy.mockRestore();
+    const onClose = jest.fn();
+    const screen = renderSheet(onOpen, onClose);
+    layOut(screen);
+    // A finger that takes its time, so only the distance counts.
+    let now = 0;
+    const clock = jest.spyOn(performance, "now").mockImplementation(() => (now += 1000));
+    fireGestureHandler(getByGestureTestId("recipe-preview-pan"), [
+      { state: State.BEGAN, translationY: 0 },
+      { state: State.ACTIVE, translationY: translationY / 2 },
+      { state: State.END, translationY },
+    ]);
+    clock.mockRestore();
+    settle(screen);
+    expect(onClose).toHaveBeenCalledTimes(result === "stays" ? 0 : 1);
+    expect(onOpen).toHaveBeenCalledTimes(result === "opens the full recipe" ? 1 : 0);
+  });
+
+  it("keeps the first choice when the sheet is closed twice", () => {
+    const onCook = jest.fn();
+    const screen = renderSheet(jest.fn(), jest.fn(), onCook);
+    layOut(screen);
+    fireEvent.press(screen.getByLabelText("Cook Pasta"));
+    fireEvent.press(screen.getByTestId("recipe-ingredients-close"));
+    settle(screen);
+    expect(onCook).toHaveBeenCalledWith(recipe);
   });
 });

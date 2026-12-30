@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motionStagger, sweepExitDurationMs } from "@/constants/motion";
-import { planSteerSweep, type SteerDirection } from "@/lib/recipe-steering";
+import { planSteerSweep, type SteerDirection, type SteerSignal } from "@/lib/recipe-steering";
 import type { RecipeSuggestion } from "@/types/recipes";
 
 // Past this many cards the rest leave together: they are below the screen,
@@ -19,8 +19,8 @@ type UseRecipeSweepOptions = {
   canLoadMore: boolean;
   /** Receives every press, before any card leaves. */
   onSteer: (direction: SteerDirection, recipe: RecipeSuggestion) => void;
-  /** Receives each sweep's card ids once their exits finish. */
-  onDismiss: (recipeIds: readonly string[]) => void;
+  /** Receives each sweep's card ids once their exits finish, and what started it. */
+  onDismiss: (recipeIds: readonly string[], cause: SteerSignal) => void;
 };
 
 /**
@@ -45,7 +45,7 @@ export function useRecipeSweep({
   const recipesRef = useRef(recipes);
   const leavingRef = useRef(leaving);
   const onDismissRef = useRef(onDismiss);
-  const pendingRef = useRef(new Map<ReturnType<typeof setTimeout>, string[]>());
+  const pendingRef = useRef(new Map<ReturnType<typeof setTimeout>, { ids: string[]; cause: SteerSignal }>());
   useEffect(() => {
     recipesRef.current = recipes;
     leavingRef.current = leaving;
@@ -55,9 +55,9 @@ export function useRecipeSweep({
   useEffect(() => {
     const pending = pendingRef.current;
     return () => {
-      for (const [timer, ids] of pending) {
+      for (const [timer, { ids, cause }] of pending) {
         clearTimeout(timer);
-        onDismissRef.current(ids);
+        onDismissRef.current(ids, cause);
       }
       pending.clear();
     };
@@ -65,6 +65,7 @@ export function useRecipeSweep({
 
   const steer = useCallback(
     (direction: SteerDirection, recipe: RecipeSuggestion) => {
+      const cause = { direction, recipe };
       onSteer(direction, recipe);
       if (direction === "more" && !canLoadMore) return;
       const ids = planSteerSweep(
@@ -86,7 +87,7 @@ export function useRecipeSweep({
       const timer = setTimeout(
         () => {
           pendingRef.current.delete(timer);
-          onDismissRef.current(ids);
+          onDismissRef.current(ids, cause);
           setLeaving((previous) => {
             const rest = new Map(previous);
             for (const id of ids) rest.delete(id);
@@ -95,7 +96,7 @@ export function useRecipeSweep({
         },
         sweepExitDurationMs(longestDelay, reducedMotion),
       );
-      pendingRef.current.set(timer, ids);
+      pendingRef.current.set(timer, { ids, cause });
     },
     [canLoadMore, onSteer, reducedMotion],
   );

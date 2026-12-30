@@ -1,63 +1,66 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import {
-  Animated as NativeAnimated,
-  PixelRatio,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { memo, useCallback, useEffect, useState } from "react";
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import Feather from "@expo/vector-icons/Feather";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import RecipeCardSwipe, {
   SWIPE_COOK_LABEL,
   SWIPE_DISCARD_LABEL,
 } from "@/components/recipe-card-swipe";
+import { RecipeActivity, RecipePressable } from "@/components/recipe-motion";
 import RecipePhoto from "@/components/recipe-photo";
 import RecipeSaveButton from "@/components/recipe-save-button";
-import RecipeStats, { recipeStatsLabel } from "@/components/recipe-stats";
-import { RecipeActivity, RecipePressable } from "@/components/recipe-motion";
+import { recipeStatsLabel } from "@/components/recipe-stats";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
+import { useIsActiveCook } from "@/hooks/useActiveCook";
 import { useTheme } from "@/hooks/useTheme";
+import { recipeFacts } from "@/lib/recipe-format";
 import type { RecipeSuggestion } from "@/types/recipes";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
 
 type RecipeCardProps = {
   /** The recipe the card shows. */
   recipe: RecipeSuggestion;
+  /** The card's place in the stack, from 1, for screen readers. */
+  place: number;
+  /** How many recipes the stack holds, for screen readers. */
+  count: number;
   /** Lets the photo request run; a first request may start a paid generation. */
   photoEnabled: boolean;
-  /** Height of the card's row in the list, in points, including the gap. */
-  stride: number;
-  /** Card height in points; the feed picks it from the screen and text size. */
-  cardHeight: number;
-  /** Card width in points: the screen width less the feed's side padding. */
-  cardWidth: number;
-  /** Skips the entry animation. */
-  reducedMotion: boolean;
-  /** Stacks the feedback buttons for large text sizes. */
-  largeText: boolean;
-  /** Uses the shorter photo and tighter spacing of the carousel card. */
+  /**
+   * The card's tallest height in points. The photo is drawn for it once, and
+   * a shorter card shows less of the photo.
+   */
+  fullHeight: number;
+  /** Uses the smaller title and leaves out the description, for short screens. */
   compact: boolean;
-  /** Starts the entry animation the first time it turns true. */
-  revealed: boolean;
-  /** Ids whose entry already played, shared across the feed's cards. */
-  animatedIds: Set<string>;
-  /** Called by "Less like this". */
-  onLessLikeThis: (recipe: RecipeSuggestion) => void;
+  /**
+   * Leaves only one line of the title, the time and the buttons, for large
+   * text on a short screen.
+   */
+  tight: boolean;
+  reducedMotion: boolean;
   /** Opens the preview sheet; called when the card is tapped. */
   onPreview: (recipe: RecipeSuggestion) => void;
-  /** Called by "More like this". */
-  onMoreLikeThis: (recipe: RecipeSuggestion) => void;
   /** Slides the card in from the left as it mounts, after an Undo. */
   returning?: boolean;
   /** Called once a returning card has started its slide. */
   onReturn?: () => void;
-  /** Starts a cook; called by a right swipe or the "Cook this" screen reader action. */
+  /** Starts a cook; called by the button, a right swipe or the screen reader action. */
   onCook: (recipe: RecipeSuggestion) => void;
   /**
-   * Takes the card out of the feed; called once a left swipe has thrown it
+   * Takes the card out of the stack; called once a left swipe has thrown it
    * off the screen, or by the "Not this" screen reader action.
    */
   onDiscard: (recipe: RecipeSuggestion) => void;
+  /** Moves the stack by one card, for the screen reader actions. */
+  onStep: (step: 1 | -1) => void;
   /** Whether the recipe is in the household cookbook. */
   saved: boolean;
   /** Called by the bookmark with the recipe's current saved state. */
@@ -67,223 +70,184 @@ type RecipeCardProps = {
 };
 
 /**
- * Renders one recipe in the feed: photo with the save toggle, title, Time and
- * Serves, the ingredient teaser, and the "Less like this" and "More like this"
- * buttons. Tapping anywhere else on the card opens the preview. A right swipe
- * starts a cook and a left swipe discards the card; screen readers get both as
- * actions on the card. The feed plays the card's exit when a button sweeps it
- * away.
+ * One recipe in the stack: its photo with the save button, the title, what it
+ * uses up, the time and servings, and a button that starts cooking. The text
+ * keeps its size and the photo fills what is left. A tap anywhere else opens
+ * the preview, a right swipe starts a cook and a left swipe discards the card.
  */
 const RecipeCard = memo(function RecipeCard({
   recipe,
+  place,
+  count,
   photoEnabled,
-  stride,
-  cardHeight,
-  cardWidth,
-  reducedMotion,
-  largeText,
+  fullHeight,
   compact,
-  revealed,
-  animatedIds,
-  onLessLikeThis,
+  tight,
+  reducedMotion,
   onPreview,
-  onMoreLikeThis,
   returning,
   onReturn,
   onCook,
   onDiscard,
+  onStep,
   saved,
   onToggleSave,
   isSavePending,
 }: RecipeCardProps) {
-  const [cameBack] = useState(returning);
   const { colors, fonts } = useTheme();
-  const startsAtRest = useRef(
-    reducedMotion || animatedIds.has(recipe.recipe_id),
-  ).current;
-  const entryOpacity = useRef(
-    new NativeAnimated.Value(startsAtRest ? 1 : 0.45),
-  ).current;
-  const entryY = useRef(
-    new NativeAnimated.Value(startsAtRest ? 0 : 24),
-  ).current;
-  useEffect(() => {
-    if (reducedMotion) {
-      entryOpacity.setValue(1);
-      entryY.setValue(0);
-      if (revealed) animatedIds.add(recipe.recipe_id);
-      return;
-    }
-    if (!revealed || animatedIds.has(recipe.recipe_id)) return;
-    animatedIds.add(recipe.recipe_id);
-    const animation = NativeAnimated.parallel([
-      NativeAnimated.timing(entryOpacity, {
-        toValue: 1,
-        duration: 280,
-        useNativeDriver: true,
-        isInteraction: false,
-      }),
-      NativeAnimated.spring(entryY, {
-        toValue: 0,
-        stiffness: 240,
-        damping: 26,
-        mass: 0.7,
-        useNativeDriver: true,
-        isInteraction: false,
-      }),
-    ]);
-    animation.start();
-    return () => {
-      animation.stop();
-      entryOpacity.setValue(1);
-      entryY.setValue(0);
-    };
-  }, [
-    animatedIds,
-    entryOpacity,
-    entryY,
-    recipe.recipe_id,
-    reducedMotion,
-    revealed,
-  ]);
+  const [cameBack] = useState(returning);
+  const cooking = useIsActiveCook(recipe.recipe_id);
+  const [textHeight, setTextHeight] = useState(compact ? 142 : 220);
   const cook = useCallback(() => onCook(recipe), [onCook, recipe]);
   const discard = useCallback(() => onDiscard(recipe), [onDiscard, recipe]);
+  const preview = () => onPreview(recipe);
+  const photoHeight = Math.max(0, fullHeight - textHeight);
   return (
-    <View style={{ height: stride, paddingHorizontal: 24 }}>
-      <RecipeCardSwipe
-        testKey={recipe.recipe_id}
-        reducedMotion={reducedMotion}
-        returning={returning}
-        onReturn={onReturn}
-        onCook={cook}
-        onDiscard={discard}
+    <RecipeCardSwipe
+      testKey={recipe.recipe_id}
+      reducedMotion={reducedMotion}
+      returning={returning}
+      onReturn={onReturn}
+      onCook={cook}
+      onDiscard={discard}
+    >
+      {/* Pressable is an accessibility element by default, which would merge
+          the buttons into one target. The summary below is the card's screen
+          reader element. */}
+      <RecipePressable
+        accessible={false}
+        focusable={false}
+        opaque
+        onPress={preview}
+        unstable_pressDelay={CARD_PRESS_DELAY_MS}
+        testID={"recipe-card-open-" + recipe.recipe_id}
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
       >
-        <NativeAnimated.View
+        <View
           testID={"recipe-card-" + recipe.recipe_id}
-          style={{
-            opacity: entryOpacity,
-            transform: [{ translateY: entryY }],
-          }}
+          style={[styles.photo, { backgroundColor: colors.accentSoft }]}
         >
-          {/* Pressable is an accessibility element by default, which would
-              merge the save and feedback buttons into one target. The
-              summary view below is the card's screen reader element. */}
-          <RecipePressable
-            accessible={false}
-            onPress={() => onPreview(recipe)}
-            unstable_pressDelay={CARD_PRESS_DELAY_MS}
-            testID={"recipe-card-open-" + recipe.recipe_id}
-            style={[
-              styles.card,
-              {
-                width: cardWidth,
-                height: cardHeight,
-                backgroundColor: colors.surface,
-              },
-            ]}
+          <RecipePhoto
+            recipeId={recipe.recipe_id}
+            title={recipe.title}
+            variant="card"
+            enabled={photoEnabled}
+            fadeIn={!cameBack}
+            style={[styles.photoFill, { height: photoHeight, marginTop: -photoHeight / 2 }]}
+          />
+        </View>
+        <View
+          onLayout={(event) => setTextHeight(event.nativeEvent.layout.height)}
+          style={compact ? styles.compactText : styles.text}
+        >
+          <View
+            accessible
+            focusable
+            accessibilityRole="button"
+            accessibilityLabel={cardSummaryLabel(recipe, place, count)}
+            accessibilityHint="Opens the recipe preview"
+            onAccessibilityTap={preview}
+            accessibilityActions={CARD_ACTIONS}
+            onAccessibilityAction={({ nativeEvent }) => {
+              const actions: Record<string, () => void> = {
+                activate: preview,
+                [SWIPE_COOK_LABEL]: cook,
+                [SWIPE_DISCARD_LABEL]: discard,
+                [NEXT_LABEL]: () => onStep(1),
+                [PREVIOUS_LABEL]: () => onStep(-1),
+              };
+              actions[nativeEvent.actionName]?.();
+            }}
+            testID={"recipe-card-preview-" + recipe.recipe_id}
+            style={{ gap: compact ? 5 : spacing.sm }}
           >
-            <View
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel={cardSummaryLabel(recipe)}
-              accessibilityHint="Opens the recipe preview"
-              onAccessibilityTap={() => onPreview(recipe)}
-              accessibilityActions={CARD_ACTIONS}
-              onAccessibilityAction={({ nativeEvent }) => {
-                const actions: Record<string, () => void> = {
-                  activate: () => onPreview(recipe),
-                  [SWIPE_COOK_LABEL]: cook,
-                  [SWIPE_DISCARD_LABEL]: discard,
-                };
-                actions[nativeEvent.actionName]?.();
-              }}
-              testID={"recipe-card-preview-" + recipe.recipe_id}
-              style={styles.summary}
-            >
-              <View
-                style={[
-                  styles.artwork,
-                  compact && styles.compactArtwork,
-                  { backgroundColor: colors.accentSoft },
-                ]}
-              >
-                <RecipePhoto
-                  recipeId={recipe.recipe_id}
-                  title={recipe.title}
-                  variant="card"
-                  enabled={photoEnabled}
-                  fadeIn={!cameBack}
-                  style={StyleSheet.absoluteFill}
-                />
-              </View>
-              <View
-                style={[
-                  styles.summaryText,
-                  compact && styles.compactSummaryText,
-                ]}
-              >
-                <Text
-                  numberOfLines={compact ? 2 : 3}
-                  style={[
-                    compact ? styles.compactTitle : styles.title,
-                    { fontFamily: fonts.display, color: colors.text },
-                  ]}
-                >
-                  {recipe.title}
-                </Text>
-                <RecipeStats recipe={recipe} dense grouped />
-                <RecipeCardTeaser recipe={recipe} />
-              </View>
-            </View>
-            {/* A disabled Pressable doesn't claim the touch, which would
-                then reach the card and open the preview. These wrappers
-                keep every touch on the buttons' own area. */}
-            <View
-              onStartShouldSetResponder={claimTouch}
-              style={styles.saveButton}
-            >
-              <RecipeSaveButton
-                variant="pill"
-                saved={saved}
-                title={recipe.title}
-                disabled={isSavePending}
-                onPress={() => onToggleSave(recipe, saved)}
-                testID={"recipe-card-save-" + recipe.recipe_id}
-              />
-            </View>
-            <View
-              onStartShouldSetResponder={claimTouch}
+            <Text
+              numberOfLines={tight ? 1 : 2}
+              maxFontSizeMultiplier={tight ? 1.3 : undefined}
               style={[
-                styles.feedback,
-                compact && styles.compactFeedback,
-                largeText && styles.feedbackStacked,
+                compact ? styles.compactTitle : styles.title,
+                tight && styles.besideSave,
+                { fontFamily: fonts.display, color: colors.text },
               ]}
             >
-              <RecipeFeedbackButton
-                tone="less"
-                onPress={() => onLessLikeThis(recipe)}
-                title={recipe.title}
-                testID={"recipe-card-less-like-this-" + recipe.recipe_id}
-              />
-              <RecipeFeedbackButton
-                tone="more"
-                onPress={() => onMoreLikeThis(recipe)}
-                title={recipe.title}
-                testID={"recipe-card-more-like-this-" + recipe.recipe_id}
-              />
+              {recipe.title}
+            </Text>
+            {!compact && recipe.headnote ? (
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.headnote,
+                  { fontFamily: fonts.body, color: colors.textMuted },
+                ]}
+              >
+                {recipe.headnote}
+              </Text>
+            ) : null}
+            {!tight && <UsesUp recipe={recipe} lines={compact ? 1 : 2} />}
+          </View>
+          <View style={styles.footer}>
+            <Text
+              style={[
+                styles.facts,
+                { fontFamily: fonts.body, color: colors.textMuted },
+              ]}
+            >
+              {recipeFacts(recipe)}
+            </Text>
+            {/* Keeps a touch beside or on the disabled button from opening
+                the preview behind it. */}
+            <View onStartShouldSetResponder={claimTouch}>
+              <RecipePressable
+                onPress={cook}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  cooking ? `Continue cooking ${recipe.title}` : `Cook ${recipe.title}`
+                }
+                testID={"recipe-card-cook-" + recipe.recipe_id}
+                style={[styles.cook, { backgroundColor: colors.accent }]}
+              >
+                <Ionicons name="flame" size={16} color={colors.accentInk} />
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={[
+                    styles.cookLabel,
+                    { fontFamily: fonts.bodyStrong, color: colors.accentInk },
+                  ]}
+                >
+                  {cooking ? "Continue" : SWIPE_COOK_LABEL}
+                </Text>
+              </RecipePressable>
             </View>
-          </RecipePressable>
-        </NativeAnimated.View>
-      </RecipeCardSwipe>
-    </View>
+          </View>
+        </View>
+        <View onStartShouldSetResponder={claimTouch} style={compact ? styles.compactSave : styles.save}>
+          <RecipeSaveButton
+            variant="pill"
+            saved={saved}
+            title={recipe.title}
+            disabled={isSavePending}
+            onPress={() => onToggleSave(recipe, saved)}
+            testID={"recipe-card-save-" + recipe.recipe_id}
+          />
+        </View>
+      </RecipePressable>
+    </RecipeCardSwipe>
   );
 });
+
+export default RecipeCard;
 
 const claimTouch = () => true;
 
 // Holds off the card's press-in shrink long enough for a swipe to start, so
-// the card doesn't shrink at the beginning of every scroll.
+// the card doesn't shrink at the beginning of every swipe.
 const CARD_PRESS_DELAY_MS = 90;
+
+const NEXT_LABEL = "Next recipe";
+const PREVIOUS_LABEL = "Previous recipe";
 
 // iOS reaches the summary through `onAccessibilityTap`; Android also needs the
 // standard activate action, which on iOS would show up as an extra "activate"
@@ -292,283 +256,165 @@ const CARD_PRESS_DELAY_MS = 90;
 // spoken.
 const CARD_ACTIONS = [
   ...(Platform.OS === "android" ? [{ name: "activate" as const }] : []),
-  { name: SWIPE_COOK_LABEL, label: SWIPE_COOK_LABEL },
-  { name: SWIPE_DISCARD_LABEL, label: SWIPE_DISCARD_LABEL },
+  ...[NEXT_LABEL, PREVIOUS_LABEL, SWIPE_COOK_LABEL, SWIPE_DISCARD_LABEL].map(
+    (name) => ({ name, label: name }),
+  ),
 ];
 
 /** Builds what a screen reader says for the card's summary. */
-function cardSummaryLabel(recipe: RecipeSuggestion) {
-  const parts = [recipe.title, recipeStatsLabel(recipe)];
+function cardSummaryLabel(recipe: RecipeSuggestion, place: number, count: number) {
+  const parts = [`Recipe ${place} of ${count}`, recipe.title, recipeStatsLabel(recipe)];
   if (recipe.saves_expiring.length > 0) {
     parts.push(`Uses up ${recipe.saves_expiring.join(", ")}`);
   }
   return parts.join(". ");
 }
 
-const TEASER_LINE_HEIGHT = 21;
-const USES_UP_LINE_HEIGHT = 16;
-const TEASER_GAP = 4;
-const MAX_INGREDIENT_LINES = 3;
+/** The width of an average letter in this line, in points at the default text size. */
+const LETTER_WIDTH = 7.4;
+/** The least of a food's name that still says what it is, in letters. */
+const MIN_LETTERS = 12;
+/** What a card takes from the screen's width around the names, in points. */
+const AROUND_NAMES = 78;
 
 /**
- * Fills the card's leftover height with whole lines: the "Uses up" line
- * first, because it names food that is about to expire, then up to three lines
- * of ingredient names. A line that doesn't fit is left out instead of being
- * cut in half. The preview sheet always lists every ingredient.
+ * Returns the foods that fit in a number of letters, whole names only, with a
+ * count of the rest. The first one is always there, cut short if it must be.
  */
-function RecipeCardTeaser({ recipe }: { recipe: RecipeSuggestion }) {
+export function foodsThatFit(foods: readonly string[], letters: number): string {
+  for (let shown = foods.length; shown > 1; shown -= 1) {
+    const rest = foods.length - shown;
+    const text = foods.slice(0, shown).join(", ") + (rest > 0 ? ` + ${rest} more` : "");
+    if (text.length <= letters) return text;
+  }
+  const [first = "", ...others] = foods;
+  if (others.length === 0) return first;
+  const rest = ` + ${others.length} more`;
+  const room = Math.max(MIN_LETTERS, Math.floor(letters) - rest.length);
+  return (first.length > room ? `${first.slice(0, room - 1).trimEnd()}…` : first) + rest;
+}
+
+/** Names the foods about to go off that a recipe uses, or shows nothing. */
+export function UsesUp({
+  recipe,
+  lines = 1,
+}: {
+  recipe: RecipeSuggestion;
+  /** Lines before the text is cut off. */
+  lines?: number;
+}) {
   const { colors, fonts } = useTheme();
-  const [height, setHeight] = useState(0);
-  const scale = PixelRatio.getFontScale();
-  const usesUpHeight = USES_UP_LINE_HEIGHT * scale;
-  const showUsesUp = recipe.saves_expiring.length > 0 && height >= usesUpHeight;
-  const ingredientLines = Math.min(
-    MAX_INGREDIENT_LINES,
-    Math.floor(
-      (height - (showUsesUp ? usesUpHeight + TEASER_GAP : 0)) /
-        (TEASER_LINE_HEIGHT * scale),
-    ),
-  );
+  const { width, fontScale } = useWindowDimensions();
+  if (recipe.saves_expiring.length === 0) return null;
+  const letters =
+    (lines * (width - AROUND_NAMES)) / (LETTER_WIDTH * fontScale) - "Uses up ".length;
   return (
-    <View
-      testID={"recipe-card-teaser-" + recipe.recipe_id}
-      style={styles.teaser}
-      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-    >
-      {ingredientLines > 0 && (
-        <Text
-          numberOfLines={ingredientLines}
-          style={{
-            color: colors.text,
-            fontFamily: fonts.body,
-            fontSize: fontSize.callout,
-            lineHeight: TEASER_LINE_HEIGHT,
-          }}
-        >
-          <Text
-            style={{ color: colors.textMuted, fontFamily: fonts.bodyStrong }}
-          >
-            Ingredients{"  "}
-          </Text>
-          {recipe.ingredients.map((ingredient) => ingredient.name).join(" · ")}
-        </Text>
-      )}
-      {showUsesUp && (
-        <Text
-          numberOfLines={1}
-          style={{
-            color: colors.warn,
-            fontFamily: fonts.body,
-            fontSize: fontSize.caption,
-            lineHeight: USES_UP_LINE_HEIGHT,
-          }}
-        >
-          Uses up {recipe.saves_expiring.join(", ")}
-        </Text>
-      )}
+    <View style={styles.usesUp}>
+      <View style={styles.usesUpIcon}>
+        <Feather name="clock" size={14} color={colors.warn} />
+      </View>
+      <Text
+        numberOfLines={lines}
+        style={[styles.usesUpText, { fontFamily: fonts.body, color: colors.text }]}
+      >
+        Uses up {foodsThatFit(recipe.saves_expiring, letters)}
+      </Text>
     </View>
   );
 }
 
-// `FEEDBACK_TINT_ALPHA` keeps the `crit` and `accent` labels at 4.5:1
-// contrast or better (WCAG AA) on the tint in both color schemes.
-const FEEDBACK_TINT_ALPHA = "14";
-const FEEDBACK_BORDER_ALPHA = "59";
-
-function RecipeFeedbackButton({
-  tone,
-  onPress,
-  title,
-  testID,
-}: {
-  tone: "less" | "more";
-  onPress: () => void;
-  title: string;
-  testID: string;
-}) {
-  const { colors, fonts } = useTheme();
-  const ink = tone === "less" ? colors.crit : colors.accent;
-  const label = tone === "less" ? "Less like this" : "More like this";
-  return (
-    <RecipePressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${title}`}
-      testID={testID}
-      style={[
-        styles.feedbackButton,
-        {
-          backgroundColor: ink + FEEDBACK_TINT_ALPHA,
-          borderColor: ink + FEEDBACK_BORDER_ALPHA,
-        },
-      ]}
-    >
-      <Feather
-        name={tone === "less" ? "thumbs-down" : "thumbs-up"}
-        size={15}
-        color={ink}
-      />
-      <Text style={{ color: ink, fontFamily: fonts.bodyStrong, fontSize: fontSize.callout }}>
-        {label}
-      </Text>
-    </RecipePressable>
-  );
-}
-
 /**
- * Renders the card-shaped placeholder that holds the feed's tail while more
- * recipes load, with the same photo height and padding as a recipe card. Its
- * lines pulse unless Reduce Motion is on.
+ * The card at the end of the stack while more recipes are on the way, with
+ * the same shape as a recipe card. Its lines pulse unless Reduce Motion is on.
  */
-export function RecipeSkeletonCard({
-  cardHeight,
-  reducedMotion,
-  compact,
-}: {
-  /** Matches the recipe cards' height, in points. */
-  cardHeight: number;
-  /** Holds the lines at a fixed opacity instead of pulsing. */
-  reducedMotion: boolean;
-  /** Uses the carousel card's shorter photo and tighter padding. */
-  compact: boolean;
-}) {
+export function RecipeSkeletonCard({ reducedMotion }: { reducedMotion: boolean }) {
   const { colors, fonts } = useTheme();
-  const opacity = useRef(new NativeAnimated.Value(0.55)).current;
+  const opacity = useSharedValue(0.9);
   useEffect(() => {
-    if (reducedMotion) {
-      opacity.setValue(0.65);
-      return;
+    if (reducedMotion) opacity.set(0.7);
+    else {
+      opacity.set(
+        withRepeat(
+          withTiming(0.45, { duration: 850, easing: Easing.inOut(Easing.quad) }),
+          -1,
+          true,
+        ),
+      );
     }
-    const animation = NativeAnimated.loop(
-      NativeAnimated.sequence([
-        NativeAnimated.timing(opacity, {
-          toValue: 0.9,
-          duration: 850,
-          useNativeDriver: true,
-          isInteraction: false,
-        }),
-        NativeAnimated.timing(opacity, {
-          toValue: 0.45,
-          duration: 850,
-          useNativeDriver: true,
-          isInteraction: false,
-        }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
+    return () => cancelAnimation(opacity);
   }, [opacity, reducedMotion]);
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   return (
     <View
       testID="recipe-feed-loading"
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Finding more recipes"
       accessibilityState={{ busy: true }}
-      style={{ paddingHorizontal: 24 }}
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
     >
-      <View
-        style={[
-          styles.card,
-          { height: cardHeight, backgroundColor: colors.surface },
-        ]}
-      >
-        <View
-          style={[
-            styles.artwork,
-            compact && styles.compactArtwork,
-            { backgroundColor: colors.surfaceAlt },
-          ]}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <RecipeActivity reducedMotion={reducedMotion} />
-            <Text
-              style={{
-                color: colors.textMuted,
-                fontFamily: fonts.body,
-                fontSize: fontSize.label,
-              }}
-            >
-              Finding a few more ideas
-            </Text>
-          </View>
-        </View>
-        <NativeAnimated.View
-          testID="recipe-feed-skeleton"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.skeletonContent,
-            compact && styles.compactSkeletonContent,
-            { opacity },
-          ]}
-        >
-          {(["85%", "62%", "45%", "90%", "70%"] as const).map(
-            (lineWidth, index) => (
-              <View
-                key={lineWidth}
-                style={{
-                  backgroundColor: colors.surfaceAlt,
-                  height: index < 2 ? 23 : 12,
-                  borderRadius: radius.sm,
-                  width: lineWidth,
-                  marginBottom: 5,
-                }}
-              />
-            ),
-          )}
+      <View style={[styles.photo, styles.skeletonPhoto, { backgroundColor: colors.surfaceAlt }]}>
+        <RecipeActivity reducedMotion={reducedMotion} />
+        <Text style={[styles.facts, styles.skeletonText, { color: colors.textMuted, fontFamily: fonts.body }]}>
+          Finding a few more ideas
+        </Text>
+      </View>
+      <Animated.View testID="recipe-feed-skeleton" style={[styles.compactText, styles.skeletonLines, pulse]}>
+        {(["82%", "58%", "40%"] as const).map((width, index) => (
           <View
+            key={width}
             style={{
-              marginTop: "auto",
-              height: 48,
-              width: "48%",
-              borderRadius: radius.pill,
+              width,
+              height: index < 2 ? 18 : 12,
+              borderRadius: radius.sm,
               backgroundColor: colors.surfaceAlt,
             }}
           />
-        </NativeAnimated.View>
-      </View>
+        ))}
+      </Animated.View>
     </View>
   );
 }
 
-export default RecipeCard;
-
 const styles = StyleSheet.create({
   card: {
+    flex: 1,
     borderRadius: radius.xl,
     borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
-    boxShadow: "0 4px 24px rgba(27,31,28,0.07)",
+    boxShadow: "0 4px 20px rgba(27,31,28,0.08)",
   },
-  summary: { flex: 1 },
-  artwork: { height: 164 },
-  compactArtwork: { height: 136 },
-  summaryText: { flex: 1, paddingHorizontal: 18, paddingTop: 16, gap: 12 },
-  compactSummaryText: { paddingHorizontal: 16, paddingTop: 14, gap: 10 },
-  title: { fontSize: fontSize.title, lineHeight: lineHeight.title, letterSpacing: -0.5 },
-  compactTitle: { fontSize: fontSize.title, lineHeight: 26, letterSpacing: -0.4 },
-  teaser: { flex: 1, gap: TEASER_GAP, overflow: "hidden" },
-  skeletonContent: { flex: 1, padding: 18, gap: 12 },
-  compactSkeletonContent: { padding: 16, gap: 10 },
-  feedback: {
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 18,
-  },
-  compactFeedback: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 },
-  feedbackStacked: { flexDirection: "column" },
-  feedbackButton: {
-    flex: 1,
+  photo: { flex: 1, minHeight: 0, overflow: "hidden" },
+  photoFill: { position: "absolute", left: 0, right: 0, top: "50%" },
+  text: { padding: spacing.lg, paddingTop: spacing.rowPad, gap: spacing.md },
+  compactText: { padding: spacing.md, paddingTop: spacing.listGap, gap: 6 },
+  title: { fontSize: fontSize.title, lineHeight: lineHeight.title, letterSpacing: -0.4 },
+  compactTitle: { fontSize: fontSize.heading, lineHeight: lineHeight.heading, letterSpacing: -0.2 },
+  besideSave: { marginRight: 88 },
+  headnote: { fontSize: fontSize.callout, lineHeight: 20 },
+  usesUp: { flexDirection: "row", gap: 7 },
+  usesUpIcon: { height: lineHeight.callout, justifyContent: "center" },
+  usesUpText: { flex: 1, fontSize: fontSize.callout, lineHeight: lineHeight.callout },
+  footer: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  facts: { flex: 1, fontSize: fontSize.callout, lineHeight: lineHeight.callout },
+  cook: {
     minHeight: 44,
-    paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 7,
   },
-  saveButton: { position: "absolute", right: 14, top: 14, zIndex: 2 },
+  cookLabel: { fontSize: fontSize.callout, lineHeight: lineHeight.callout },
+  save: { position: "absolute", right: 10, top: 10, zIndex: 2 },
+  compactSave: { position: "absolute", right: 3, top: 3, zIndex: 2 },
+  skeletonPhoto: { alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  skeletonText: { flex: 0 },
+  skeletonLines: { height: 142, gap: spacing.listGap },
 });

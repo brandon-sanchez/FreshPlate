@@ -121,3 +121,13 @@ export function readRecipeSteps(
       : step,
   );
 }
+
+/**
+ * Returns a recipe's time and servings on one line, such as "30 min · Serves 2".
+ * Where that is too wide, it only breaks between the two.
+ */
+export function recipeFacts(
+  recipe: Pick<RecipeSuggestion, "cook_time_minutes" | "servings">,
+): string {
+  return `${recipe.cook_time_minutes}\u00a0min\u00a0· Serves\u00a0${recipe.servings}`;
+}

@@ -1,3 +1,4 @@
+import { RECIPE_PREFERENCE_KEYS } from "@/types/recipes";
 import type {
   RecipeFeedSessionRequest,
   RecipeIngredient,
@@ -20,31 +21,36 @@ export function isKitchenBasic(ingredient: RecipeIngredient): boolean {
   return ingredient.inventory_item_id === null;
 }
 
-/** Returns how many preferences have a non-blank answer. */
-export function countAnsweredPreferences(
-  preferences: RecipePreferences,
-): number {
-  return Object.values(preferences).filter(
-    (value) => typeof value === "string" && value.trim().length > 0,
-  ).length;
+const PREFERENCE_LABELS: Readonly<Record<string, string>> = {
+  "<15 min": "Under 15 min",
+  "<30 min": "Under 30 min",
+  "<60 min": "Under an hour",
+  "I have all night": "All night",
+};
+
+/** Returns how an answer reads on screen. Requests keep the answer itself. */
+export function preferenceLabel(answer: string): string {
+  return PREFERENCE_LABELS[answer] ?? answer;
 }
 
 /**
- * Returns the Recipes header's context line. With no answered preferences
- * the line counts the usable ingredients. Otherwise it says how many
- * preferences tune the feed.
+ * Returns what a set of recipes was made for, in words: the cook's own request
+ * and answers, or the kitchen when there were none.
  *
- * @param ingredientCount - Foods with unexpired stock, as `countUsableFoods` counts them.
+ * @param foodCount - Foods with unexpired stock, as `countUsableFoods` counts them.
  */
-export function recipeContextLabel(
-  ingredientCount: number,
+export function recipeRequestLabel(
+  foodCount: number,
   preferences: RecipePreferences,
 ): string {
-  const answered = countAnsweredPreferences(preferences);
-  if (answered === 0) {
-    return `From your ${ingredientCount} ingredient${ingredientCount === 1 ? "" : "s"}`;
-  }
-  return `Tuned · ${answered} preference${answered === 1 ? "" : "s"}`;
+  const request = preferences.occasion?.trim();
+  const answers = RECIPE_PREFERENCE_KEYS.flatMap((key) => {
+    const answer = key === "occasion" ? undefined : preferences[key]?.trim();
+    return answer ? [preferenceLabel(answer)] : [];
+  });
+  const parts = request ? [request, ...answers] : answers;
+  if (parts.length > 0) return parts.join(" · ");
+  return `From your ${foodCount} ${foodCount === 1 ? "food" : "foods"}`;
 }
 
 /** Returns the request body that starts a recipe feed for the household. */
@@ -57,7 +63,7 @@ export function buildRecipeFeedSessionRequest(
 
 const DEFAULT_MAIN_SUGGESTION = "a protein, pasta or rice";
 
-// Keys are the "Any diet goals?" answers in RECIPE_PREFERENCE_STEPS.
+// Keys are the "Diet" answers in RECIPE_QUESTIONS.
 const MAIN_SUGGESTION_BY_DIET: Readonly<Record<string, string>> = {
   Vegan: "beans, tofu, lentils or pasta",
   Vegetarian: "eggs, beans, tofu or pasta",
@@ -78,7 +84,7 @@ export type RecipeFeedEnding =
 /** The title and message at the end of a recipe feed. */
 export type RecipeFeedEndingCopy = { title: string; message: string };
 
-const FRESH_SET = "Add ingredients or edit your answers for a fresh set.";
+const NEW_IDEAS = "Change your request for new ideas, or add more foods.";
 
 const EMPTY_COPY: Readonly<
   Record<RequestedDish, (diet?: string) => RecipeFeedEndingCopy>
@@ -88,18 +94,18 @@ const EMPTY_COPY: Readonly<
       (diet && MAIN_SUGGESTION_BY_DIET[diet]) || DEFAULT_MAIN_SUGGESTION;
     return {
       title: "Not enough for a full meal",
-      message: `Add a main to build a meal around, such as ${main}, or change your answers.`,
+      message: `Add a main to build a meal around, such as ${main}, or change your request.`,
     };
   },
   snack: () => ({
     title: "Not enough for a snack",
     message:
-      "Add something to snack on, such as fruit, nuts or crackers, or change your answers.",
+      "Add something to snack on, such as fruit, nuts or crackers, or change your request.",
   }),
   dessert: () => ({
     title: "Not enough for a dessert",
     message:
-      "Add something sweet to build a dessert around, such as fruit, chocolate or oats, or change your answers.",
+      "Add something sweet to build a dessert around, such as fruit, chocolate or oats, or change your request.",
   }),
 };
 
@@ -109,7 +115,7 @@ const EMPTY_COPY: Readonly<
  * An empty meal feed suggests a main that fits the diet answer.
  *
  * @param ending - Why the feed ended, from `useRecipeFeed`.
- * @param diet - The "Any diet goals?" answer, if any.
+ * @param diet - The "Diet" answer, if any.
  */
 export function recipeFeedEndingCopy(
   ending: RecipeFeedEnding,
@@ -119,12 +125,12 @@ export function recipeFeedEndingCopy(
     case "showing":
       return {
         title: "That's all for now",
-        message: `You've explored this set of recipe ideas. ${FRESH_SET}`,
+        message: NEW_IDEAS,
       };
     case "dismissed":
       return {
         title: "You've seen them all",
-        message: `You've passed on every recipe in this set. ${FRESH_SET}`,
+        message: NEW_IDEAS,
       };
     case "empty":
       return EMPTY_COPY[ending.dish](diet);

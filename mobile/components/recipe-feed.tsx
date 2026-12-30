@@ -1,435 +1,522 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FlatList,
-  View,
-  useWindowDimensions,
-  type ViewToken,
-} from "react-native";
-import type { ReactNode } from "react";
-import Animated, { Easing, LinearTransition } from "react-native-reanimated";
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import RecipeCard, { RecipeSkeletonCard } from "@/components/recipe-card";
-import RecipeCarousel from "@/components/recipe-carousel";
-import RecipeFeedMessage from "@/components/recipe-feed-message";
-import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
-import RecipeSweepExit from "@/components/recipe-sweep-exit";
-import { showUndoToast } from "@/components/toastConfig";
-import { RecipeContextBar } from "@/components/recipe-screen-header";
+import RecipeNotice, { type NoticeAction } from "@/components/recipe-notice";
+import RecipeStack, {
+  type RecipeStackHandle,
+  type RecipeStackItem,
+} from "@/components/recipe-stack";
+import RecipeSteerBar, {
+  STEER_BAR_CLOSED,
+  STEER_BAR_GAP,
+  STEER_BAR_REVEAL,
+  type SteerBarTail,
+} from "@/components/recipe-steer-bar";
+import { radius } from "@/constants/theme";
+import RecipeUndo, { type RemovedRecipes } from "@/components/recipe-undo";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useRecipeSweep } from "@/hooks/useRecipeSweep";
-import type { SteerDirection } from "@/lib/recipe-steering";
 import { useTheme } from "@/hooks/useTheme";
+import { toastStack } from "@/lib/toast";
+import { stackSpacing } from "@/lib/recipe-stack-layout";
+import type { SteerDirection, SteerSignal } from "@/lib/recipe-steering";
 import { recipeFeedEndingCopy, type RecipeFeedEnding } from "@/lib/recipes";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 
+const TAIL_ID = "recipe-feed-tail";
+const NO_IDS: ReadonlySet<string> = new Set();
+const NO_RECIPES: RecipeSuggestion[] = [];
+/** Under this stage height, in points, the bar starts closed and the cards say less, so the photo keeps its size. */
+const ROOMY_STAGE = 440;
+/** Under this card height at the default text size, in points, a card keeps only the essentials. */
+const TIGHT_CARD = 170;
+/** On a very tall screen the cards stop growing here, in points. */
+const MAX_CARD_HEIGHT = 640;
+
+/** What the cook left on screen, so the feed can come back the same way. */
+export type RecipeFeedView = {
+  /** The card at the front, or `null` for the first one. */
+  activeId: string | null;
+  /** Whether the bar shows its photos, or `null` until the cook has chosen. */
+  barOpen: boolean | null;
+  /** Recipes the cook asked for more of. */
+  likedIds: ReadonlySet<string>;
+  /** Whether the recipes were just made, so their cards still have to arrive. */
+  arriving: boolean;
+  /** What the cook took out, newest first, or `null` until the feed has shown. */
+  removed: readonly RemovedRecipes[] | null;
+};
+
+/**
+ * Returns the view a set of recipes starts with: the first card, and the bar
+ * as the cook last left it.
+ */
+export function newFeedView({
+  barOpen = null,
+  arriving = false,
+}: Partial<Pick<RecipeFeedView, "barOpen" | "arriving">> = {}): RecipeFeedView {
+  return { activeId: null, barOpen, likedIds: NO_IDS, arriving, removed: null };
+}
+
 type RecipeFeedProps = {
   recipes: RecipeSuggestion[];
-  itemCount: number;
+  /** Cards already taken out of this set, such as before the app restarted. */
+  dismissedRecipes?: RecipeSuggestion[];
   preferences: RecipePreferences;
   isPrefetching: boolean;
   prefetchError: Error | null;
   isExhausted: boolean;
   /** Why the feed ended, which picks the copy shown once it is exhausted. */
   ending: RecipeFeedEnding;
-  bottomInset: number;
-  onAsk: () => void;
+  /** Height the tab bar covers at the bottom of the screen, in points. */
+  tabBarHeight: number;
+  /** Space left and right, in points. */
+  margin: number;
+  /** What sits above the cards, such as the request line. */
+  header: ReactNode;
+  /**
+   * Where the feed keeps what the cook left on screen. It is read when the
+   * feed mounts and written as the cook moves, without rendering the screen.
+   */
+  memory: RefObject<RecipeFeedView>;
   /**
    * Removes cards from the feed: the cards a sweep took out once their exits
    * finish, or a discarded card once it has left the screen.
    */
   onDismiss: (recipeIds: readonly string[]) => void;
-  /** Puts dismissed cards back in their places; called by a discard's Undo. */
+  /** Puts dismissed cards back in their places; called by Undo. */
   onRestore: (recipeIds: readonly string[]) => void;
   /**
-   * Called by a card's "More like this" or "Less like this" button with that
-   * card's recipe, before the sweep's cards leave.
+   * Called by "More like this" or "Less like this" with the front card's
+   * recipe, before the sweep's cards leave.
    */
   onSteer: (direction: SteerDirection, recipe: RecipeSuggestion) => void;
+  /** Takes back the pick for a recipe, when its sweep is undone. */
+  onUnsteer: (recipe: RecipeSuggestion) => void;
   onNearEnd: (lastVisibleIndex: number) => void;
   onRetryMore: () => void;
   onAddItems: () => void;
   onEditAnswers: () => void;
-  savedIds?: Set<string>;
+  savedIds?: ReadonlySet<string>;
   onToggleSave?: (recipe: RecipeSuggestion, saved: boolean) => void;
   isSavePending?: boolean;
-  /** The screen header above the context bar. The feed adds no top inset, so it owns the safe-area spacing. */
-  header: ReactNode;
-  onOpenDetail?: (recipe: RecipeSuggestion) => void;
-  /** Starts a cook of the recipe from a right swipe on its card or from the preview sheet. */
+  /** Opens a recipe's preview from its card. */
+  onPreview: (recipe: RecipeSuggestion) => void;
+  /** Starts a cook of the recipe from its card. */
   onCook: (recipe: RecipeSuggestion) => void;
 };
 
-// Viewport points the stacked carousel keeps beside its card: the 44 pt
-// pager, plus 40 pt split above and below the centered card so the next
-// card's 20 pt peek still shows.
-const STACK_CHROME_HEIGHT = 84;
-
-// Smallest compact card, in points, that fits the photo, a two-line title,
-// the Time and Serves block, one ingredient line with "Uses up", and the
-// feedback row without clipping.
-const COMPACT_CARD_MIN_HEIGHT = 404;
-
-const replacementTransition = LinearTransition.duration(360).easing(
-  Easing.inOut(Easing.cubic),
-);
-
 /**
- * The vertical feed of generated recipe cards with prefetch, dismiss, save and
- * cook actions. A right swipe on a card starts a cook through `onCook`. A left
- * swipe discards the card through `onDismiss` and shows an Undo toast that
- * brings it back through `onRestore`: the card slides in from the left, in
- * front of the others.
+ * The stack of generated recipes and the bar that steers it. A swipe up or
+ * down moves through the cards, a right swipe starts a cook through `onCook`,
+ * and a left swipe discards the card through `onDismiss`. {@link RecipeUndo}
+ * keeps everything that left and brings it back through `onRestore`.
  */
 export default function RecipeFeed({
   recipes,
-  itemCount,
+  dismissedRecipes = NO_RECIPES,
   preferences,
   isPrefetching,
   prefetchError,
   isExhausted,
   ending,
-  bottomInset,
-  onAsk,
+  tabBarHeight,
+  margin,
+  header,
+  memory,
   onDismiss,
   onRestore,
   onSteer,
+  onUnsteer,
   onNearEnd,
   onRetryMore,
   onAddItems,
   onEditAnswers,
-  savedIds = new Set<string>(),
+  savedIds = NO_IDS,
   onToggleSave = () => undefined,
   isSavePending = false,
-  header,
-  onOpenDetail,
+  onPreview,
   onCook,
 }: RecipeFeedProps) {
   const { colors } = useTheme();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
-  const largeTextExtra = Math.max(0, fontScale - 1) * 240;
-  const fullCardHeight = Math.round(
-    Math.min(530, Math.max(480, height * 0.53)) + largeTextExtra,
-  );
-  const [listHeight, setListHeight] = useState(0);
-  // Headers above the feed, such as the Cooking banner, shorten the viewport,
-  // so the stacked card shrinks to the space left, down to the height its
-  // content needs.
-  const stackCardHeight = Math.round(
-    Math.min(
-      Math.min(440, Math.max(420, height * 0.45)) + largeTextExtra,
-      listHeight - STACK_CHROME_HEIGHT,
-    ),
-  );
-  const stackEnabled =
-    fontScale <= 1.2 &&
-    stackCardHeight >= COMPACT_CARD_MIN_HEIGHT + largeTextExtra;
-  const cardHeight = stackEnabled ? stackCardHeight : fullCardHeight;
-  const stride = cardHeight + 20;
-  const listRef = useRef<FlatList<RecipeSuggestion>>(null);
-  const [revealedIds, setRevealedIds] = useState(new Set<string>());
-  const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(
-    null,
+  const [stageHeight, setStageHeight] = useState(0);
+  const roomy = stageHeight >= ROOMY_STAGE;
+  const { insets, edges } = stackSpacing(roomy);
+  const fullCardHeight = Math.min(MAX_CARD_HEIGHT, stageHeight - insets.top - insets.bottom);
+  const hasBar = recipes.length > 0;
+
+  const tail: SteerBarTail | null = isPrefetching
+    ? "loading"
+    : prefetchError
+      ? "error"
+      : isExhausted
+        ? "end"
+        : null;
+  const [initial] = useState(() => {
+    const { activeId, barOpen, likedIds, arriving } = memory.current;
+    const index =
+      activeId === TAIL_ID
+        ? recipes.length
+        : Math.max(0, recipes.findIndex((recipe) => recipe.recipe_id === activeId));
+    return { index, barOpen, likedIds, arriving };
+  });
+  // A sweep still running when the feed unmounts reports to the view it
+  // started in, even when a new request has replaced it.
+  const [view] = useState(() => memory.current);
+  const [removed, setRemoved] = useState<readonly RemovedRecipes[]>(
+    () =>
+      view.removed ??
+      dismissedRecipes.map((recipe) => ({
+        id: `earlier-${recipe.recipe_id}`,
+        cause: "earlier",
+        recipe,
+        ids: [recipe.recipe_id],
+      })),
   );
   const [returningId, setReturningId] = useState<string | null>(null);
   const clearReturning = useCallback(() => setReturningId(null), []);
-  const animatedIds = useRef(new Set<string>()).current;
+  const [activeIndex, setActiveIndex] = useState(initial.index);
+  const [likedIds, setLikedIds] = useState(initial.likedIds);
+  const [barChoice, setBarChoice] = useState(initial.barOpen);
+  const barOpen = barChoice ?? roomy;
+  const position = useSharedValue(initial.index);
+  const openness = useSharedValue(initial.barOpen ? 1 : 0);
+  const stack = useRef<RecipeStackHandle>(null);
+  const [seenIds, setSeenIds] = useState<ReadonlySet<string>>(NO_IDS);
+
+  // The first layout decides whether the bar starts open.
+  const measured = stageHeight > 0;
+  useEffect(() => {
+    if (measured) openness.set(hasBar && barOpen ? 1 : 0);
+    // Later changes to `barOpen` come from the bar, which animates them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measured, hasBar, roomy]);
+
+  useEffect(() => {
+    memory.current.arriving = false;
+  }, [memory]);
+
+  const lift = hasBar
+    ? STEER_BAR_GAP + STEER_BAR_CLOSED + (barOpen ? STEER_BAR_REVEAL : 0)
+    : 0;
+  useEffect(() => {
+    toastStack.setLift(lift);
+    return () => toastStack.setLift(0);
+  }, [lift]);
+
   const recipesRef = useRef(recipes);
-  const lastVisibleIndexRef = useRef(-1);
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 15 }).current;
-  const onNearEndRef = useRef(onNearEnd);
   useEffect(() => {
     recipesRef.current = recipes;
-    onNearEndRef.current = onNearEnd;
-  }, [recipes, onNearEnd]);
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      const indexes = viewableItems
-        .map((item) => item.index)
-        .filter((index): index is number => index !== null);
-      if (!indexes.length) return;
-      lastVisibleIndexRef.current = Math.max(...indexes);
-      onNearEndRef.current(lastVisibleIndexRef.current);
-      setRevealedIds((previous) => {
-        const next = new Set(previous);
-        for (const index of indexes) {
-          const recipe = recipesRef.current[index];
-          if (recipe) next.add(recipe.recipe_id);
-        }
-        return next.size === previous.size ? previous : next;
-      });
-    },
-  ).current;
-  const reportActiveRecipe = useCallback(
+  }, [recipes]);
+  const reportActive = useCallback(
     (index: number) => {
-      // The carousel mounts four cards on each side of the active one, so
-      // only the active card and the next count as seen. A seen card may
+      const current = recipesRef.current;
+      setActiveIndex(index);
+      memory.current.activeId = current[index]?.recipe_id ?? TAIL_ID;
+      // Only the front card and the next one count as seen. A seen card may
       // start a paid photo generation.
-      setRevealedIds((previous) => {
+      setSeenIds((previous) => {
         const next = new Set(previous);
-        for (const recipe of recipesRef.current.slice(index, index + 2)) {
-          next.add(recipe.recipe_id);
-        }
+        for (const recipe of current.slice(index, index + 2)) next.add(recipe.recipe_id);
         return next.size === previous.size ? previous : next;
       });
-      const recipeIndex = Math.min(index, recipes.length - 1);
-      lastVisibleIndexRef.current = recipeIndex;
-      onNearEnd(recipeIndex);
+      onNearEnd(Math.min(index, current.length - 1));
     },
-    [onNearEnd, recipes.length],
+    [memory, onNearEnd],
+  );
+
+  const keepRemoved = useCallback(
+    (next: readonly RemovedRecipes[]) => {
+      view.removed = next;
+      setRemoved(next);
+    },
+    [view],
+  );
+  useEffect(() => {
+    view.removed ??= removed;
+  }, [removed, view]);
+  const remove = useCallback(
+    (cause: RemovedRecipes["cause"], recipe: RecipeSuggestion, ids: readonly string[]) => {
+      onDismiss(ids);
+      keepRemoved([
+        { id: `${cause}-${recipe.recipe_id}-${Date.now()}`, cause, recipe, ids },
+        ...(view.removed ?? []),
+      ]);
+    },
+    [keepRemoved, onDismiss, view],
+  );
+  const bringBack = useCallback(
+    (entries: readonly RemovedRecipes[]) => {
+      const liked = new Set(memory.current.likedIds);
+      for (const { recipe } of entries) {
+        liked.delete(recipe.recipe_id);
+        onUnsteer(recipe);
+      }
+      memory.current.likedIds = liked;
+      setLikedIds(liked);
+      const [newest] = entries;
+      if (newest?.ids.includes(newest.recipe.recipe_id)) {
+        setReturningId(newest.recipe.recipe_id);
+      }
+      onRestore(entries.flatMap(({ ids }) => ids));
+      keepRemoved((view.removed ?? []).filter((entry) => !entries.includes(entry)));
+    },
+    [keepRemoved, memory, onRestore, onUnsteer, view],
+  );
+  const finishSweep = useCallback(
+    (ids: readonly string[], { direction, recipe }: SteerSignal) =>
+      remove(direction, recipe, ids),
+    [remove],
   );
   const { steer, exitDelayMs } = useRecipeSweep({
     recipes,
     reducedMotion,
     canLoadMore: !isExhausted && prefetchError === null,
     onSteer,
-    onDismiss,
+    onDismiss: finishSweep,
   });
-  const lessLikeThis = useCallback(
-    (recipe: RecipeSuggestion) => steer("less", recipe),
-    [steer],
+  const steerFrom = useCallback(
+    (direction: SteerDirection, recipe: RecipeSuggestion) => {
+      const liked = new Set(memory.current.likedIds);
+      if (direction === "more") liked.add(recipe.recipe_id);
+      else liked.delete(recipe.recipe_id);
+      memory.current.likedIds = liked;
+      setLikedIds(liked);
+      steer(direction, recipe);
+    },
+    [memory, steer],
   );
   const discard = useCallback(
-    (recipe: RecipeSuggestion) => {
-      onDismiss([recipe.recipe_id]);
-      showUndoToast({
-        text1: "Recipe discarded",
-        text2: recipe.title,
-        onUndo: () => {
-          setReturningId(recipe.recipe_id);
-          onRestore([recipe.recipe_id]);
-        },
-      });
+    (recipe: RecipeSuggestion) => remove("discarded", recipe, [recipe.recipe_id]),
+    [remove],
+  );
+  const chooseBar = useCallback(
+    (open: boolean) => {
+      memory.current.barOpen = open;
+      setBarChoice(open);
     },
-    [onDismiss, onRestore],
+    [memory],
   );
-  const returningIndex = recipes.findIndex(
-    (recipe) => recipe.recipe_id === returningId,
-  );
-  useEffect(() => {
-    if (returningIndex === -1) return;
-    listRef.current?.scrollToOffset({
-      offset: stride * returningIndex,
-      animated: !reducedMotion,
-    });
-  }, [reducedMotion, returningIndex, stride]);
-  const moreLikeThis = useCallback(
-    (recipe: RecipeSuggestion) => steer("more", recipe),
-    [steer],
-  );
-  const renderCard = useCallback(
-    ({ item }: { item: RecipeSuggestion; index: number }) => (
-      <RecipeCard
-        recipe={item}
-        photoEnabled={revealedIds.has(item.recipe_id)}
-        stride={stride}
-        cardHeight={cardHeight}
-        cardWidth={width - 48}
-        reducedMotion={reducedMotion}
-        largeText={fontScale > 1.2}
-        compact={stackEnabled}
-        revealed={stackEnabled || revealedIds.has(item.recipe_id)}
-        animatedIds={animatedIds}
-        onLessLikeThis={lessLikeThis}
-        onPreview={setPreviewRecipe}
-        onMoreLikeThis={moreLikeThis}
-        returning={item.recipe_id === returningId}
-        onReturn={clearReturning}
-        onCook={onCook}
-        onDiscard={discard}
-        saved={savedIds.has(item.recipe_id)}
-        onToggleSave={onToggleSave}
-        isSavePending={isSavePending}
-      />
-    ),
-    [
-      animatedIds,
-      cardHeight,
-      lessLikeThis,
-      moreLikeThis,
-      stackEnabled,
-      fontScale,
-      reducedMotion,
-      revealedIds,
-      stride,
-      width,
-      onToggleSave,
-      savedIds,
-      isSavePending,
-      onCook,
-      discard,
-      returningId,
-      clearReturning,
-    ],
-  );
-  const renderItem = useCallback(
-    (info: { item: RecipeSuggestion; index: number }) => (
-      <RecipeSweepExit
-        exitDelayMs={exitDelayMs(info.item.recipe_id)}
+  const goTo = useCallback((index: number) => stack.current?.goTo(index), []);
+
+  const items = useMemo<RecipeStackItem[]>(() => {
+    const cards: RecipeStackItem[] = recipes.map((recipe, index) => ({
+      id: recipe.recipe_id,
+      exitDelayMs: exitDelayMs(recipe.recipe_id),
+      content: (
+        <RecipeCard
+          recipe={recipe}
+          place={index + 1}
+          count={recipes.length}
+          photoEnabled={seenIds.has(recipe.recipe_id)}
+          fullHeight={fullCardHeight}
+          compact={!roomy || fontScale > 1.3}
+          tight={fullCardHeight / fontScale < TIGHT_CARD}
+          reducedMotion={reducedMotion}
+          onPreview={onPreview}
+          returning={recipe.recipe_id === returningId}
+          onReturn={clearReturning}
+          onCook={onCook}
+          onDiscard={discard}
+          onStep={(step) => goTo(index + step)}
+          saved={savedIds.has(recipe.recipe_id)}
+          onToggleSave={onToggleSave}
+          isSavePending={isSavePending}
+        />
+      ),
+    }));
+    if (tail === "loading") {
+      cards.push({
+        id: TAIL_ID,
+        content: <RecipeSkeletonCard reducedMotion={reducedMotion} />,
+      });
+    } else if (tail) {
+      cards.push({
+        id: TAIL_ID,
+        content: (
+          <View
+            style={[
+              styles.message,
+              hasBar && [
+                styles.messageCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ],
+            ]}
+          >
+            {tail === "error" ? (
+              <RecipeNotice
+                compact={hasBar && !roomy}
+                icon="cloud-off"
+                tone="error"
+                title={recipes.length ? "More recipes didn't load" : "Your recipes didn't load"}
+                message="Check your connection and try again."
+                actions={[
+                  {
+                    label: "Try again",
+                    onPress: onRetryMore,
+                    variant: "primary",
+                    testID: "recipe-feed-more-retry",
+                  },
+                ]}
+                testID="recipe-feed-error"
+              />
+            ) : (
+              <RecipeFeedTerminator
+                compact={hasBar && !roomy}
+                ending={ending}
+                diet={preferences.diet}
+                onAddItems={onAddItems}
+                onEditAnswers={onEditAnswers}
+              />
+            )}
+          </View>
+        ),
+      });
+    }
+    return cards;
+  }, [
+    clearReturning,
+    colors,
+    discard,
+    ending,
+    exitDelayMs,
+    fontScale,
+    fullCardHeight,
+    goTo,
+    hasBar,
+    isSavePending,
+    onAddItems,
+    onCook,
+    onEditAnswers,
+    onPreview,
+    onRetryMore,
+    onToggleSave,
+    preferences.diet,
+    recipes,
+    reducedMotion,
+    returningId,
+    roomy,
+    savedIds,
+    seenIds,
+    tail,
+  ]);
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
+      <RecipeUndo
+        removed={removed}
+        onBringBack={bringBack}
+        margin={margin}
+        maxHeight={stageHeight}
         reducedMotion={reducedMotion}
       >
-        {renderCard(info)}
-      </RecipeSweepExit>
-    ),
-    [exitDelayMs, reducedMotion, renderCard],
-  );
-  const footer = isPrefetching ? (
-    <RecipeSkeletonCard
-      cardHeight={cardHeight}
-      reducedMotion={reducedMotion}
-      compact={stackEnabled}
-    />
-  ) : prefetchError ? (
-    <RecipeFeedMessage
-      icon="cloud-off"
-      isError
-      message={
-        recipes.length
-          ? "We couldn't load more recipes right now."
-          : "We couldn't load recipes right now."
-      }
-      actions={[
-        {
-          label: "Try again",
-          onPress: onRetryMore,
-          variant: "primary",
-          testID: "recipe-feed-more-retry",
-        },
-      ]}
-      testID="recipe-feed-error"
-    />
-  ) : isExhausted ? (
-    <RecipeFeedTerminator
-      ending={ending}
-      diet={preferences.diet}
-      onAddItems={onAddItems}
-      onEditAnswers={onEditAnswers}
-    />
-  ) : null;
-  return (
-    <View
-      key={fontScale}
-      style={{ flex: 1, backgroundColor: colors.bg }}
-    >
-      {header}
-      <RecipeContextBar
-        itemCount={itemCount}
-        preferences={preferences}
-        onAsk={onAsk}
-      />
+        {header}
+      </RecipeUndo>
       <View
         testID="recipe-feed-viewport"
-        style={{ flex: 1, marginBottom: bottomInset + 8 }}
-        onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+        style={{
+          flex: 1,
+          marginBottom:
+            tabBarHeight + STEER_BAR_GAP + (hasBar ? STEER_BAR_CLOSED : 0),
+        }}
+        onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
       >
-        {stackEnabled ? (
-          <RecipeCarousel
-            cardHeight={cardHeight}
-            reducedMotion={reducedMotion}
-            returningId={returningId}
-            onActiveIndexChange={reportActiveRecipe}
-            items={[
-              ...recipes.map((recipe, index) => ({
-                id: recipe.recipe_id,
-                kind: "recipe" as const,
-                exitDelayMs: exitDelayMs(recipe.recipe_id),
-                content: renderCard({ item: recipe, index }),
-              })),
-              ...(footer
-                ? [
-                    {
-                      id: "recipe-feed-tail",
-                      kind: isPrefetching
-                        ? ("loading" as const)
-                        : ("message" as const),
-                      content: (
-                        <View
-                          style={{
-                            height: cardHeight,
-                            justifyContent: "center",
-                          }}
-                        >
-                          {footer}
-                        </View>
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        ) : (
-          <Animated.FlatList
-            ref={listRef}
-            data={recipes}
-            keyExtractor={(recipe) => recipe.recipe_id}
-            renderItem={renderItem}
-            ListFooterComponent={footer}
-            extraData={revealedIds}
-            itemLayoutAnimation={
-              reducedMotion ? undefined : replacementTransition
-            }
-            onEndReached={() => onNearEnd(lastVisibleIndexRef.current)}
-            onEndReachedThreshold={2}
-            onViewableItemsChanged={onViewableItemsChanged}
-            viewabilityConfig={viewabilityConfig}
-            initialNumToRender={4}
-            maxToRenderPerBatch={4}
-            windowSize={7}
-            updateCellsBatchingPeriod={16}
-            getItemLayout={(_, index) => ({
-              index,
-              length: stride,
-              offset: stride * index,
-            })}
-            decelerationRate="normal"
-            removeClippedSubviews={false}
-            showsVerticalScrollIndicator={false}
-            contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={{ paddingTop: 8, paddingBottom: 20 }}
-            testID="recipe-feed-list"
-          />
-        )}
+        <RecipeStack
+          ref={stack}
+          items={items}
+          height={stageHeight}
+          maxCardHeight={MAX_CARD_HEIGHT}
+          insets={insets}
+          edges={edges}
+          margin={margin}
+          openness={openness}
+          reveal={STEER_BAR_REVEAL}
+          position={position}
+          initialIndex={initial.index}
+          dealIn={initial.arriving}
+          reducedMotion={reducedMotion}
+          returningId={returningId}
+          onActiveIndexChange={reportActive}
+        />
       </View>
-      <RecipeIngredientsSheet
-        recipe={previewRecipe}
-        onClose={() => setPreviewRecipe(null)}
-        onOpenDetail={onOpenDetail}
-        onCook={onCook}
-      />
+      {hasBar && (
+        <RecipeSteerBar
+          recipes={recipes}
+          tail={tail}
+          activeIndex={activeIndex}
+          position={position}
+          openness={openness}
+          open={barOpen}
+          onOpenChange={chooseBar}
+          onSelect={goTo}
+          onSteer={steerFrom}
+          likedIds={likedIds}
+          photoIds={seenIds}
+          reducedMotion={reducedMotion}
+          bottom={tabBarHeight + STEER_BAR_GAP}
+        />
+      )}
     </View>
   );
 }
 
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  message: { flex: 1 },
+  messageCard: {
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: "0 4px 20px rgba(27,31,28,0.08)",
+  },
+});
+
 function RecipeFeedTerminator({
+  compact,
   ending,
   diet,
   onAddItems,
   onEditAnswers,
 }: {
+  compact: boolean;
   ending: RecipeFeedEnding;
   diet?: string;
   onAddItems: () => void;
   onEditAnswers: () => void;
 }) {
   const copy = recipeFeedEndingCopy(ending, diet);
+  // More food is what helps when the kitchen fell short. Otherwise a new
+  // request is the quickest way to more ideas.
+  const add: NoticeAction = {
+    label: "Add foods",
+    onPress: onAddItems,
+    variant: ending.kind === "empty" ? "primary" : "secondary",
+    testID: "recipe-feed-add-items",
+  };
+  const change: NoticeAction = {
+    label: "Change request",
+    onPress: onEditAnswers,
+    variant: ending.kind === "empty" ? "secondary" : "primary",
+    testID: "recipe-feed-edit-answers",
+  };
   return (
-    <RecipeFeedMessage
+    <RecipeNotice
+      compact={compact}
       icon={ending.kind === "empty" ? "shopping-bag" : "check-circle"}
       title={copy.title}
       message={copy.message}
-      actions={[
-        {
-          label: "Add items",
-          onPress: onAddItems,
-          variant: "primary",
-          testID: "recipe-feed-add-items",
-        },
-        {
-          label: "Edit answers",
-          onPress: onEditAnswers,
-          variant: "secondary",
-          testID: "recipe-feed-edit-answers",
-        },
-      ]}
+      actions={ending.kind === "empty" ? [add, change] : [change, add]}
       testID="recipe-feed-end"
     />
   );
