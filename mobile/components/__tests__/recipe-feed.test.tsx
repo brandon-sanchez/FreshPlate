@@ -196,8 +196,9 @@ describe("RecipeFeed", () => {
     translationX: number,
     velocityX = 0,
     endState: State = State.END,
+    recipeId = "recipe-1",
   ) {
-    fireGestureHandler(getByGestureTestId("recipe-card-swipe-recipe-1"), [
+    fireGestureHandler(getByGestureTestId(`recipe-card-swipe-${recipeId}`), [
       { state: State.BEGAN, translationX: 0, velocityX: 0 },
       { state: State.ACTIVE, translationX: translationX / 2, velocityX },
       { state: endState, translationX, velocityX },
@@ -247,6 +248,42 @@ describe("RecipeFeed", () => {
     expect(screen.getByText("Recipe discarded")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect(onRestore).toHaveBeenCalledWith(["recipe-1"]);
+  });
+
+  it("brings an undone card back to the front of the stack", () => {
+    const recipes = ["one", "two", "three"].map((id) => withFoods(id, [id]));
+    function Feed() {
+      const [gone, setGone] = React.useState<readonly string[]>([]);
+      return (
+        <>
+          <RecipeFeed
+            {...defaultProps}
+            recipes={recipes.filter(({ recipe_id }) => !gone.includes(recipe_id))}
+            onDismiss={(ids) => setGone((all) => [...all, ...ids])}
+            onRestore={(ids) =>
+              setGone((all) => all.filter((id) => !ids.includes(id)))
+            }
+          />
+          <ToastHost bottomInset={0} />
+        </>
+      );
+    }
+    const screen = render(<Feed />);
+    fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 650 } },
+    });
+    swipe(-200, 0, State.END, "one");
+    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    expect(screen.queryByTestId("recipe-card-open-one")).toBeNull();
+    fireEvent.press(screen.getByTestId("recipe-carousel-next"));
+    expect(screen.getByText("Recipe 2")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(
+      within(screen.getByTestId("recipe-carousel-slot-0")).getByTestId(
+        "recipe-card-open-one",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Recipe 1")).toBeTruthy();
   });
 
   it("springs a short left swipe back without discarding", () => {

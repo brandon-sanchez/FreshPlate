@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -36,6 +36,13 @@ type RecipeCardSwipeProps = {
   testKey: string;
   /** Fades instead of throwing the card, with no tilt or press pulse. */
   reducedMotion: boolean;
+  /**
+   * Set when an Undo brings the card back: it mounts off the left edge, where
+   * a discard threw it, and slides into place. Read only on mount.
+   */
+  returning?: boolean;
+  /** Called once a returning card has started its slide. */
+  onReturn?: () => void;
   /** Called on a committed right swipe, after the card starts springing back. */
   onCook: () => void;
   /** Called on a committed left swipe, once the card has left the screen. */
@@ -59,14 +66,21 @@ type RecipeCardSwipeProps = {
 export default function RecipeCardSwipe({
   testKey,
   reducedMotion,
+  returning = false,
+  onReturn,
   onCook,
   onDiscard,
   children,
 }: RecipeCardSwipeProps) {
   const { colors, fonts } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
-  const translateX = useSharedValue(0);
-  const opacity = useSharedValue(1);
+  const translateX = useSharedValue(
+    returning && !reducedMotion ? -screenWidth : 0,
+  );
+  const opacity = useSharedValue(returning && reducedMotion ? 0 : 1);
+  // Hides the "Not this" panel while the card slides back over it.
+  const arriving = useSharedValue(returning);
+  const dragStartX = useSharedValue(0);
   const scale = useSharedValue(1);
   const leaving = useSharedValue(false);
   // The feed passes new callbacks on most renders. Reading them through refs
@@ -78,6 +92,19 @@ export default function RecipeCardSwipe({
     onCookRef.current = onCook;
     onDiscardRef.current = onDiscard;
   }, [onCook, onDiscard]);
+  const onMountRef = useRef(() => {
+    if (!returning) return;
+    if (reducedMotion) {
+      opacity.value = withTiming(1, { duration: motionDuration.instant });
+      arriving.value = false;
+    } else {
+      translateX.value = withSpring(0, motionSpring.snappy, (finished) => {
+        if (finished) arriving.value = false;
+      });
+    }
+    onReturn?.();
+  });
+  useEffect(() => onMountRef.current(), []);
   const pan = useMemo(() => {
     const cook = () => onCookRef.current();
     const discard = () => onDiscardRef.current();
@@ -85,8 +112,12 @@ export default function RecipeCardSwipe({
       .withTestId(`recipe-card-swipe-${testKey}`)
       .activeOffsetX([-ACTIVE_OFFSET_X, ACTIVE_OFFSET_X])
       .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
+      .onStart(() => {
+        dragStartX.value = arriving.value ? translateX.value : 0;
+        arriving.value = false;
+      })
       .onUpdate(({ translationX }) => {
-        if (!leaving.value) translateX.value = translationX;
+        if (!leaving.value) translateX.value = dragStartX.value + translationX;
       })
       .onEnd(({ translationX, velocityX }, success) => {
         if (leaving.value) return;
@@ -126,6 +157,8 @@ export default function RecipeCardSwipe({
         runOnJS(cook)();
       });
   }, [
+    arriving,
+    dragStartX,
     leaving,
     opacity,
     reducedMotion,
@@ -137,7 +170,7 @@ export default function RecipeCardSwipe({
   useAnimatedReaction(
     () => Math.abs(translateX.value) >= SWIPE_COMMIT_DISTANCE,
     (past, wasPast) => {
-      if (past && wasPast === false && !leaving.value) {
+      if (past && wasPast === false && !leaving.value && !arriving.value) {
         runOnJS(thresholdHaptic)();
       }
     },
@@ -167,7 +200,7 @@ export default function RecipeCardSwipe({
   }));
   const discardRevealStyle = useAnimatedStyle(() => ({
     opacity:
-      opacity.value *
+      (arriving.value ? 0 : opacity.value) *
       interpolate(
         translateX.value,
         [-SWIPE_COMMIT_DISTANCE, 0],

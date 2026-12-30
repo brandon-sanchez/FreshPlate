@@ -31,6 +31,8 @@ type GeneratedPhotoProps = {
    * generates, and `<prefix>-placeholder` otherwise.
    */
   testIDPrefix: string;
+  /** `false` shows a loaded photo at once instead of fading it in. */
+  fadeIn?: boolean;
   /** Size, radius, background and position of the frame. */
   style?: StyleProp<ViewStyle>;
 };
@@ -50,6 +52,7 @@ export default function GeneratedPhoto({
   label,
   placeholder,
   testIDPrefix,
+  fadeIn = true,
   style,
 }: GeneratedPhotoProps) {
   const reducedMotion = useReducedMotion();
@@ -72,7 +75,7 @@ export default function GeneratedPhoto({
           recyclingKey={photo.key}
           cachePolicy="memory-disk"
           contentFit="cover"
-          transition={reducedMotion ? 0 : 200}
+          transition={reducedMotion || !fadeIn ? 0 : 200}
           onError={() => {
             if (failedUrl === null) void image.refetch();
             setFailedUrl(photo.url);

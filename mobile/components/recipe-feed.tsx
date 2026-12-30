@@ -76,7 +76,8 @@ const replacementTransition = LinearTransition.duration(360).easing(
  * The vertical feed of generated recipe cards with prefetch, dismiss, save and
  * cook actions. A right swipe on a card starts a cook through `onCook`. A left
  * swipe discards the card through `onDismiss` and shows an Undo toast that
- * brings it back through `onRestore`.
+ * brings it back through `onRestore`: the card slides in from the left, in
+ * front of the others.
  */
 export default function RecipeFeed({
   recipes,
@@ -129,6 +130,8 @@ export default function RecipeFeed({
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(
     null,
   );
+  const [returningId, setReturningId] = useState<string | null>(null);
+  const clearReturning = useCallback(() => setReturningId(null), []);
   const animatedIds = useRef(new Set<string>()).current;
   const recipesRef = useRef(recipes);
   const lastVisibleIndexRef = useRef(-1);
@@ -191,11 +194,24 @@ export default function RecipeFeed({
       showUndoToast({
         text1: "Recipe discarded",
         text2: recipe.title,
-        onUndo: () => onRestore([recipe.recipe_id]),
+        onUndo: () => {
+          setReturningId(recipe.recipe_id);
+          onRestore([recipe.recipe_id]);
+        },
       });
     },
     [onDismiss, onRestore],
   );
+  const returningIndex = recipes.findIndex(
+    (recipe) => recipe.recipe_id === returningId,
+  );
+  useEffect(() => {
+    if (returningIndex === -1) return;
+    listRef.current?.scrollToOffset({
+      offset: stride * returningIndex,
+      animated: !reducedMotion,
+    });
+  }, [reducedMotion, returningIndex, stride]);
   const moreLikeThis = useCallback(
     (recipe: RecipeSuggestion) => steer("more", recipe),
     [steer],
@@ -216,6 +232,8 @@ export default function RecipeFeed({
         onLessLikeThis={lessLikeThis}
         onPreview={setPreviewRecipe}
         onMoreLikeThis={moreLikeThis}
+        returning={item.recipe_id === returningId}
+        onReturn={clearReturning}
         onCook={onCook}
         onDiscard={discard}
         saved={savedIds.has(item.recipe_id)}
@@ -239,6 +257,8 @@ export default function RecipeFeed({
       isSavePending,
       onCook,
       discard,
+      returningId,
+      clearReturning,
     ],
   );
   const renderItem = useCallback(
@@ -305,6 +325,7 @@ export default function RecipeFeed({
           <RecipeCarousel
             cardHeight={cardHeight}
             reducedMotion={reducedMotion}
+            returningId={returningId}
             onActiveIndexChange={reportActiveRecipe}
             items={[
               ...recipes.map((recipe, index) => ({

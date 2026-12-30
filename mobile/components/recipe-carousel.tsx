@@ -14,6 +14,7 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -21,6 +22,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { RecipePressable } from "@/components/recipe-motion";
 import RecipeSweepExit from "@/components/recipe-sweep-exit";
 import { useTheme } from "@/hooks/useTheme";
+import { motionDuration } from "@/constants/motion";
 import { fontSize, radius } from "@/constants/theme";
 
 /** One slot in {@link RecipeCarousel}. */
@@ -68,11 +70,14 @@ export default function RecipeCarousel({
   items,
   cardHeight,
   reducedMotion,
+  returningId = null,
   onActiveIndexChange,
 }: {
   items: RecipeCarouselItem[];
   cardHeight: number;
   reducedMotion: boolean;
+  /** Slot an Undo just put back, which the carousel brings to the front. */
+  returningId?: string | null;
   onActiveIndexChange: (index: number) => void;
 }) {
   const { colors, fonts } = useTheme();
@@ -97,6 +102,11 @@ export default function RecipeCarousel({
     },
     [lastIndex, position, reducedMotion],
   );
+
+  const returningIndex = items.findIndex((item) => item.id === returningId);
+  useLayoutEffect(() => {
+    if (returningIndex !== -1) select(returningIndex);
+  }, [returningIndex, select]);
 
   const activeItemId = items[activeIndex]?.id;
   useEffect(() => {
@@ -187,6 +197,7 @@ export default function RecipeCarousel({
                 reducedMotion={reducedMotion}
                 dimColor={colors.bg}
                 active={index === activeIndex}
+                returning={item.id === returningId}
                 isCard={item.kind !== "message"}
                 messageIndex={messageIndex}
                 exitDelayMs={item.exitDelayMs}
@@ -252,6 +263,7 @@ function CarouselSlot({
   reducedMotion,
   dimColor,
   active,
+  returning,
   isCard,
   messageIndex,
   exitDelayMs,
@@ -265,16 +277,26 @@ function CarouselSlot({
   reducedMotion: boolean;
   dimColor: string;
   active: boolean;
+  returning: boolean;
   isCard: boolean;
   messageIndex: number | null;
   exitDelayMs: number | undefined;
 }) {
   const slotIndex = useSharedValue(index);
+  // 1 holds a returning card in front of the stack while the others make room.
+  const heldInFront = useSharedValue(returning && !reducedMotion ? 1 : 0);
+  useEffect(() => {
+    heldInFront.value = withDelay(
+      transition.duration,
+      withTiming(0, { duration: motionDuration.instant }),
+    );
+  }, [heldInFront]);
   useLayoutEffect(() => {
     slotIndex.value = reducedMotion ? index : withTiming(index, transition);
   }, [index, reducedMotion, slotIndex]);
   const style = useAnimatedStyle(() => {
-    const distance = slotIndex.value - position.value;
+    const distance =
+      (slotIndex.value - position.value) * (1 - heldInFront.value);
     const depth = Math.min(3.5, Math.abs(distance));
     const stackScale = 1 - depth * 0.12;
     const stackY =
@@ -289,7 +311,7 @@ function CarouselSlot({
       ? VISIBLE_STACK_DEPTH - Math.abs(distance)
       : 1 - Math.abs(distance);
     return {
-      zIndex: Math.round(100 - Math.abs(distance) * 10),
+      zIndex: heldInFront.value > 0 ? 101 : Math.round(100 - Math.abs(distance) * 10),
       opacity: Math.max(0, Math.min(1, fade)),
       transform: [{ translateY: stackY + (listY - stackY) * toList }, { scale }],
     };
@@ -297,7 +319,9 @@ function CarouselSlot({
   const dimStyle = useAnimatedStyle(() => {
     const dim = Math.min(
       0.8,
-      Math.abs(slotIndex.value - position.value) * 0.24,
+      Math.abs(slotIndex.value - position.value) *
+        (1 - heldInFront.value) *
+        0.24,
     );
     return {
       opacity: dim * (1 - progressOntoMessage(position.value, messageIndex)),

@@ -30,6 +30,8 @@ type RecipePhotoProps = {
    * the view is about to be seen. Defaults to `true`.
    */
   enabled?: boolean;
+  /** `false` shows a loaded photo at once instead of fading it in. */
+  fadeIn?: boolean;
   /** Size, radius and position of the photo frame. */
   style?: StyleProp<ViewStyle>;
 };
@@ -46,6 +48,7 @@ export default function RecipePhoto({
   title,
   variant,
   enabled = true,
+  fadeIn,
   style,
 }: RecipePhotoProps) {
   const { colors } = useTheme();
@@ -63,6 +66,7 @@ export default function RecipePhoto({
         />
       }
       testIDPrefix="recipe-photo"
+      fadeIn={fadeIn}
       style={[{ backgroundColor: colors.accentSoft }, style]}
     />
   );

@@ -47,6 +47,10 @@ type RecipeCardProps = {
   onPreview: (recipe: RecipeSuggestion) => void;
   /** Called by "More like this". */
   onMoreLikeThis: (recipe: RecipeSuggestion) => void;
+  /** Slides the card in from the left as it mounts, after an Undo. */
+  returning?: boolean;
+  /** Called once a returning card has started its slide. */
+  onReturn?: () => void;
   /** Starts a cook; called by a right swipe or the "Cook this" screen reader action. */
   onCook: (recipe: RecipeSuggestion) => void;
   /**
@@ -84,12 +88,15 @@ const RecipeCard = memo(function RecipeCard({
   onLessLikeThis,
   onPreview,
   onMoreLikeThis,
+  returning,
+  onReturn,
   onCook,
   onDiscard,
   saved,
   onToggleSave,
   isSavePending,
 }: RecipeCardProps) {
+  const [cameBack] = useState(returning);
   const { colors, fonts } = useTheme();
   const startsAtRest = useRef(
     reducedMotion || animatedIds.has(recipe.recipe_id),
@@ -146,6 +153,8 @@ const RecipeCard = memo(function RecipeCard({
       <RecipeCardSwipe
         testKey={recipe.recipe_id}
         reducedMotion={reducedMotion}
+        returning={returning}
+        onReturn={onReturn}
         onCook={cook}
         onDiscard={discard}
       >
@@ -203,6 +212,7 @@ const RecipeCard = memo(function RecipeCard({
                   title={recipe.title}
                   variant="card"
                   enabled={photoEnabled}
+                  fadeIn={!cameBack}
                   style={StyleSheet.absoluteFill}
                 />
               </View>
