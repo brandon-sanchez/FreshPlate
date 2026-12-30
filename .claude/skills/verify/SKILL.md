@@ -60,7 +60,7 @@ Read-only. Exits non-zero on any failure. Pass `--platform android` to check the
 
 **Taps, swipes and typing** go through the iOS Simulator tool (`mcp__Claude_Code_iOS_Simulator__control`, with `device: "60ACCFBE-1E1D-4C9B-A88E-497999D8DB5F"`), which takes **device points**. On this device the screen is 440 × 956 points and screenshots are 1320 × 2868 pixels, so **point = screenshot pixel ÷ 3**. When an image viewer shows the screenshot scaled down, convert from the original pixel size, not the displayed size.
 
-- `tap` at `x, y`. Tab bar centers (y = 872, Add item proven on 2026-10-28): Home x ≈ 56, Inventory x ≈ 138, Add item x = 220 (raised green button), Recipes x ≈ 301, Profile x ≈ 382. The glass bar catches every tap below about y = 820, so scroll content above it before tapping. Re-measure from a screenshot after any tab bar change.
+- `tap` at `x, y`. Tab bar centers (y ≈ 898): Home x ≈ 67, Inventory x ≈ 143, Add item x = 220, Recipes x ≈ 296, Profile x ≈ 373. The glass bar covers everything below y = 873, so scroll content above it before tapping. Re-measure from a screenshot after any tab bar change.
 - **First input after a boot fails** with "its input connection is still starting up". Wait about 10 seconds and retry. Then confirm the device is still `Booted` (`xcrun simctl list devices | grep 60ACCFBE`): in the 2026-10-28 proof run the simulator shut down during the tool's first connection. If it did, rerun `launch.sh`, which reuses the running servers, and call the tool's `screenshot` once before the first tap.
 - `text` types into the focused field. Tap the field first.
 - `swipe` scrolls lists and the recipe carousel. Start more than 4 pt from any edge, or iOS treats it as a system edge gesture.

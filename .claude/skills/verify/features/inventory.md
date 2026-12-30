@@ -14,7 +14,7 @@ Inventory shows everything in the household's fridge, freezer and pantry with an
 
 ## How to get to it (user POV)
 
-- Tap the Inventory tab [138, 872].
+- Tap the Inventory tab [143, 898].
 - Tap an item on Home.
 - After adding an item, tap the "Added <name>" toast. That scrolls the list to the item. It doesn't open it.
 
@@ -37,5 +37,5 @@ Preconditions:
 - Urgency is computed from `expiration_date` relative to today, so the same item can move between "Use this week" and "Expired" across days.
 - Home's three counts ("In kitchen", "Use this week", "Expired") come from the same query. Check them after any change to the list.
 - "Item not found" on the detail screen means the id is stale (the item was deleted or merged).
-- The glass tab bar covers everything below about y = 820 pt, even where rows show through it. A tap there hits the tab bar (often Home), so scroll the row higher first.
+- The glass tab bar covers everything below y = 873 pt, even where rows show through it. A tap there hits the tab bar (often Home), so scroll the row higher first.
 - Brandon's real household has many expired items, so a new item lands at the bottom under "FRESH" and is off screen.
