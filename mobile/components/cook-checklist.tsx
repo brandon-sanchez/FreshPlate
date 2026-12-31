@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CookAddItem from "@/components/cook-add-item";
@@ -7,6 +7,7 @@ import CookChecklistCard from "@/components/cook-checklist-card";
 import ErrorState from "@/components/ErrorState";
 import FoodPhoto from "@/components/food-photo";
 import LoadingState from "@/components/LoadingState";
+import GlassIconButton from "@/components/glass-icon-button";
 import { RecipePressable } from "@/components/recipe-motion";
 import { card, fontSize, radius } from "@/constants/theme";
 import { useCookChecklist } from "@/hooks/useCookChecklist";
@@ -59,26 +60,11 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + 64,
           paddingBottom: footerPadding + CONFIRM_BUTTON_HEIGHT + FOOTER_TOP_PADDING + 24,
         }}
       >
         <View style={styles.topBar}>
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back to the recipe"
-            hitSlop={8}
-            style={[
-              styles.back,
-              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-            ]}
-          >
-            <Feather name="chevron-left" size={14} color={colors.text} />
-            <Text style={[styles.backLabel, { color: colors.text, fontFamily: fonts.bodyStrong }]}>
-              Back
-            </Text>
-          </Pressable>
           <Text style={[styles.title, { color: colors.text, fontFamily: fonts.display }]}>
             Cook it
           </Text>
@@ -148,6 +134,12 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
           </View>
         )}
       </ScrollView>
+      <GlassIconButton
+        icon="chevron-left"
+        accessibilityLabel="Back to the recipe"
+        onPress={onBack}
+        style={[styles.back, { top: insets.top + 8 }]}
+      />
       <View
         style={[
           styles.footer,
@@ -223,19 +215,7 @@ function UntrackedCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   topBar: { paddingHorizontal: 20, paddingBottom: 6 },
-  back: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingVertical: 5,
-    paddingLeft: 8,
-    paddingRight: 12,
-    marginBottom: 8,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  backLabel: { fontSize: fontSize.caption },
+  back: { position: "absolute", left: 16 },
   title: { fontSize: fontSize.largeTitle, lineHeight: 31, letterSpacing: -0.56 },
   subtitle: { fontSize: fontSize.label, lineHeight: 18, marginTop: 4 },
   helper: { fontSize: fontSize.label, lineHeight: 18, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 },

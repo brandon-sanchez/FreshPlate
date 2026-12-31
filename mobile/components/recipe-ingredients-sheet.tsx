@@ -1,8 +1,8 @@
 import { Modal, PanResponder, ScrollView, Text, View } from "react-native";
 import { useRef } from "react";
-import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import GlassIconButton from "@/components/glass-icon-button";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
@@ -136,23 +136,13 @@ export default function RecipeIngredientsSheet({
               }}
             />
           </View>
-          <RecipePressable
-            onPress={onClose}
-            accessibilityRole="button"
+          <GlassIconButton
+            icon="x"
             accessibilityLabel="Close ingredients"
+            onPress={onClose}
             testID="recipe-ingredients-close"
-            style={{
-              position: "absolute",
-              top: 10,
-              right: 12,
-              width: 44,
-              height: 44,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Feather name="x" size={22} color={colors.text} />
-          </RecipePressable>
+            style={{ position: "absolute", top: 10, right: 12 }}
+          />
           <ScrollView
             testID="recipe-ingredients-list"
             contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8 }}

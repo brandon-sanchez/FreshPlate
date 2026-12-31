@@ -8,6 +8,7 @@ import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import ItemForm, { ItemFormDefaults } from "@/components/ItemForm";
 import LoadingState from "@/components/LoadingState";
+import { useHeaderInset } from "@/hooks/useHeaderInset";
 import { useTheme } from "@/hooks/useTheme";
 import {
   addItemErrorToast,
@@ -65,6 +66,7 @@ export default function ScanReviewScreen() {
   const { colors, fonts, card } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const headerInset = useHeaderInset();
   const { barcode } = useLocalSearchParams<{ barcode?: string }>();
 
   const lookup = useBarcodeLookup(barcode);
@@ -110,7 +112,7 @@ export default function ScanReviewScreen() {
           <ScrollView
             contentContainerStyle={{
               flexGrow: 1,
-              paddingTop: insets.top + 16,
+              paddingTop: headerInset + 16,
               paddingBottom: insets.bottom + 24,
             }}
           >
@@ -134,7 +136,7 @@ export default function ScanReviewScreen() {
           <View
             style={{
               flex: 1,
-              paddingTop: insets.top + 16,
+              paddingTop: headerInset + 16,
               paddingBottom: insets.bottom + 24,
             }}
           >
@@ -144,7 +146,7 @@ export default function ScanReviewScreen() {
           <View
             style={{
               flex: 1,
-              paddingTop: insets.top + 16,
+              paddingTop: headerInset + 16,
               paddingBottom: insets.bottom + 24,
             }}
           >
@@ -158,7 +160,7 @@ export default function ScanReviewScreen() {
           <ScrollView
             contentContainerStyle={{
               flexGrow: 1,
-              paddingTop: insets.top + 16,
+              paddingTop: headerInset + 16,
               paddingBottom: insets.bottom + 24,
             }}
           >
@@ -189,7 +191,7 @@ export default function ScanReviewScreen() {
             submittingLabel="Adding…"
             isSubmitting={addItem.isPending}
             contentContainerStyle={{
-              paddingTop: insets.top + 16,
+              paddingTop: headerInset + 16,
               paddingBottom: insets.bottom + 24,
             }}
             header={

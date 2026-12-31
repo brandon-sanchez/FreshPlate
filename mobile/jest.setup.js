@@ -5,6 +5,13 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 
+// Jest has no native glass module.
+jest.mock("expo-glass-effect", () => ({
+  GlassView: require("react-native").View,
+  isGlassEffectAPIAvailable: () => false,
+  isLiquidGlassAvailable: () => false,
+}));
+
 // The library's mock RectButton renders an empty View in place of its
 // children, which hides button contents from queries. Pressable keeps them.
 jest.mock("react-native-gesture-handler", () => {

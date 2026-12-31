@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import Toast from "@/lib/toast";
+import { useHeaderInset } from "@/hooks/useHeaderInset";
 import { useTheme } from "@/hooks/useTheme";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
@@ -30,6 +31,7 @@ export default function FoodDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors, fonts } = useTheme();
+  const headerInset = useHeaderInset();
   const inventory = useInventoryItems();
   const subUnit = useFoodSubUnits()[id] ?? null;
 
@@ -111,6 +113,7 @@ export default function FoodDetailScreen() {
       <Stack.Screen options={{ title: "" }} />
       <ScrollView contentContainerStyle={{
           padding: 16,
+          paddingTop: headerInset + 16,
           paddingBottom: selection === null ? 40 : 150,
           gap: 16,
         }}>

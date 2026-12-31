@@ -9,7 +9,7 @@ import {
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useTabBarHeight } from "@/hooks/useTabBarHeight";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   LayoutAnimationConfig,
@@ -85,7 +85,7 @@ export default function InventoryScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const reducedMotion = useReducedMotion();
   const inventory = useInventoryItems();
   const view = useInventoryView();

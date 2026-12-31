@@ -9,6 +9,10 @@ jest.mock("@/components/glass-surface", () => ({
   __esModule: true,
   default: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
+// Jest resolves the iOS file, whose system bar has no pressable views to test.
+jest.mock("@/components/app-tabs", () =>
+  jest.requireActual("@/components/app-tabs.tsx"),
+);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 const tab = (name: string) =>

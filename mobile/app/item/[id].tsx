@@ -12,6 +12,7 @@ import Slider from "@react-native-community/slider";
 import { MAX_FOOD_NAME_LENGTH } from "@/lib/foodName";
 import Toast from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useHeaderInset } from "@/hooks/useHeaderInset";
 import { useTheme } from "@/hooks/useTheme";
 import SegmentedControl from "@/components/SegmentedControl";
 import LoadingState from "@/components/LoadingState";
@@ -44,6 +45,7 @@ export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors, fonts } = useTheme();
+  const headerInset = useHeaderInset();
   const householdId = useAuthStore((s) => s.householdId);
   const queryClient = useQueryClient();
 
@@ -184,7 +186,7 @@ export default function ItemDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: "" }} />
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 16 }}
+        contentContainerStyle={{ padding: 16, paddingTop: headerInset + 16, paddingBottom: 120, gap: 16 }}
       >
         <View
           style={{

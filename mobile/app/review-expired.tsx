@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { useHeaderInset } from "@/hooks/useHeaderInset";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { useLotOutcome } from "@/hooks/useLotOutcome";
@@ -24,6 +25,7 @@ import { fontSize, radius } from "@/constants/theme";
 export default function ReviewExpiredScreen() {
   const { colors, fonts, card } = useTheme();
   const insets = useSafeAreaInsets();
+  const headerInset = useHeaderInset();
   const inventory = useInventoryItems();
   const { record } = useLotOutcome();
   const [tossingAll, setTossingAll] = useState(false);
@@ -91,7 +93,7 @@ export default function ReviewExpiredScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: headerInset + 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
         <View style={{ marginBottom: 14 }}>
           <Text
             style={{ fontFamily: fonts.display, fontSize: fontSize.title, letterSpacing: -0.4, color: colors.text }}

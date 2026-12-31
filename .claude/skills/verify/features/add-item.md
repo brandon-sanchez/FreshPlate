@@ -11,7 +11,7 @@ Add item lets the user put food into inventory by typing it in. The user picks a
 
 ## How to get to it (user POV)
 
-- Tap the raised green Add item button in the tab bar.
+- Tap Add item in the tab bar. On Android it is a raised green button.
 - Home and Inventory empty states have an "Add items" button.
 
 ## Driving it with the iOS simulator
@@ -23,7 +23,7 @@ Preconditions:
 
 Points measured on 2026-10-28 are in brackets. Re-measure if a screenshot shows a different layout.
 
-- **Open form.** Tap the Add item tab [220, 872]. "Add Item" shows with the Manual segment selected and "Add to inventory" disabled. `shot.sh add-open`.
+- **Open form.** Tap the Add item tab [220, 898]. "Add Item" shows with the Manual segment selected and "Add to inventory" disabled. `shot.sh add-open`.
 - **Fill.** Tap the "What are you adding?" field [220, 221] and type `verify-add-<id>`. Tap a category chip, e.g. "Produce" [55, 300]. Quantity defaults to 1 and unit to "item". Storage defaults to Fridge. "Expires in" shows a day count and the USDA hint. `shot.sh add-filled`.
 - **Save.** Tap "Add to inventory" [220, 736]. The app switches to Inventory, the header count goes up by one, and an "Added <name>" toast with "Tap to view in your inventory." shows. `shot.sh add-saved`.
 - **Stored row.** `db.py lots "household_id=eq.<id>&depleted_at=is.null&select=id,quantity,storage_location,expiration_date,food:foods!inner(name,stock_base,each_label)&food.name=ilike.verify-add-<id>"` returns one row matching the form. Match the full name, so a leftover item from an earlier failed run can't be mistaken for this one. Save it into the run directory.

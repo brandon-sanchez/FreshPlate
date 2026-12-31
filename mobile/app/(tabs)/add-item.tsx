@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useTabBarHeight } from "@/hooks/useTabBarHeight";
 import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
@@ -25,7 +25,7 @@ const ENTRY_MODES: EntryMode[] = ["Manual", "Scan"];
 /** Shows the Add Item tab, where the person adds a food by typing it in or scanning its barcode. */
 export default function AddItemScreen() {
   const { colors } = useTheme();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const [mode, setMode] = useState<EntryMode>("Manual");
