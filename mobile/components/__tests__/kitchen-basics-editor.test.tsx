@@ -9,7 +9,6 @@ const mockBasics = {
 
 const mockStock = { current: [] as { name: string }[] };
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useFoodStock", () => ({
   useFoodStock: () => ({ data: mockStock.current }),
 }));

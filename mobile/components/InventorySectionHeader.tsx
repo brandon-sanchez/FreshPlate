@@ -1,5 +1,5 @@
+import { ChevronRight } from "lucide-react-native";
 import { memo, useEffect } from "react";
-import Feather from "@expo/vector-icons/Feather";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -70,7 +70,7 @@ function InventorySectionHeader({
         tone={section.tone === "crit" || section.tone === "warn" ? section.tone : "default"}
         leading={
           <Animated.View style={chevronStyle}>
-            <Feather name="chevron-right" size={14} color={colors.textMuted} />
+            <ChevronRight size={14} color={colors.textMuted} />
           </Animated.View>
         }
         onPress={() => onToggle(section.key)}

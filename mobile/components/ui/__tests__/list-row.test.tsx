@@ -2,7 +2,6 @@ import { Switch, Text } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ListRow } from "@/components/ui/list-row";
 
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 import { colors, fontSize } from "@/constants/theme";
 
 it("shows the label, detail and value", () => {

@@ -1,5 +1,5 @@
+import { X } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
 import StepButton from "@/components/step-button";
 import { useTheme } from "@/hooks/useTheme";
@@ -102,7 +102,7 @@ export default function CookChecklistCard({
           hitSlop={8}
           style={styles.remove}
         >
-          <Feather name="x" size={13} color={colors.textMuted} />
+          <X size={13} color={colors.textMuted} />
           <Text style={[styles.note, { color: colors.textMuted, fontFamily: fonts.bodyStrong }]}>
             Remove
           </Text>

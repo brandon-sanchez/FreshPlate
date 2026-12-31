@@ -12,7 +12,6 @@ const mockFetchFoodImage = jest.fn((..._args: unknown[]) => new Promise(() => {}
 jest.mock("@/lib/image-api", () => ({
   fetchFoodImage: (...args: unknown[]) => mockFetchFoodImage(...args),
 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@react-native-community/slider", () => () => null);
 
 const mockHorchata: KnownFood = {

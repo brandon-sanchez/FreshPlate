@@ -1,6 +1,6 @@
+import { ArrowUp, Check, ChevronRight } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -245,7 +245,7 @@ function SortRow({
         </Animated.Text>
       ) : null}
       <Animated.View style={arrowStyle}>
-        <Feather name="arrow-up" size={15} color={colors.accent} />
+        <ArrowUp size={15} color={colors.accent} />
       </Animated.View>
     </MenuRow>
   );
@@ -316,7 +316,7 @@ export function Disclosure({
           {summary}
         </Animated.Text>
         <Animated.View style={chevronStyle}>
-          <Feather name="chevron-right" size={14} color={colors.textMuted} />
+          <ChevronRight size={14} color={colors.textMuted} />
         </Animated.View>
       </MenuRow>
       <Animated.View
@@ -389,7 +389,7 @@ export function CheckRow({
             entering={FadeIn.duration(REDUCED_FADE_MS)}
             exiting={FadeOut.duration(120)}
           >
-            <Feather name="check" size={16} color={colors.accent} />
+            <Check size={16} color={colors.accent} />
           </Animated.View>
         ) : null}
       </View>

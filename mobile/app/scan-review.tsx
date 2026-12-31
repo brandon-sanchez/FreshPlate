@@ -1,6 +1,6 @@
+import { CircleExclamationPoint, CircleQuestionMark } from "lucide-react-native";
 import { useEffect, useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
@@ -117,8 +117,7 @@ export default function ScanReviewScreen() {
             <EmptyState
               icon={
                 <EmptyStateIcon>
-                  <FontAwesome
-                    name="exclamation"
+                  <CircleExclamationPoint
                     size={22}
                     color={colors.accent}
                   />
@@ -165,8 +164,7 @@ export default function ScanReviewScreen() {
             <EmptyState
               icon={
                 <EmptyStateIcon>
-                  <FontAwesome
-                    name="question"
+                  <CircleQuestionMark
                     size={22}
                     color={colors.accent}
                   />

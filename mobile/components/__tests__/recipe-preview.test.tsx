@@ -7,8 +7,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import RecipeIngredientsSheet from "@/components/recipe-ingredients-sheet";
 import { useActiveCookStore } from "@/stores/activeCook";
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("expo-crypto", () => ({
   randomUUID: () => "11111111-1111-4111-8111-111111111111",

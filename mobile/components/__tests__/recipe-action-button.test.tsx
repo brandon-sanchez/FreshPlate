@@ -3,8 +3,6 @@ import { fireEvent, render } from "@testing-library/react-native";
 import RecipeActionButton from "@/components/recipe-action-button";
 
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-
 describe("RecipeActionButton", () => {
   it("keeps one accessible action while focused and activates the chosen variant", () => {
     const generate = jest.fn();

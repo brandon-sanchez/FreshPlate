@@ -6,8 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RecipeDetail from "@/components/recipe-detail";
 import type { RecipeSuggestion } from "@/types/recipes";
 
-jest.mock("@expo/vector-icons/Feather", () => () => null);
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const mockFetchRecipeImage = jest.fn();
 const mockFetchFoodImage = jest.fn();

@@ -1,6 +1,6 @@
+import { Compass } from "lucide-react-native";
 import { Stack, useRouter } from "expo-router";
 import { View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -15,7 +15,7 @@ export default function NotFoundScreen() {
       <EmptyState
         icon={
           <EmptyStateIcon>
-            <Feather name="compass" size={24} color={colors.accent} />
+            <Compass size={24} color={colors.accent} />
           </EmptyStateIcon>
         }
         title="This page doesn't exist"

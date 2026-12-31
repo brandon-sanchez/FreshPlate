@@ -29,21 +29,6 @@ jest.mock("@/hooks/useReducedMotion", () => ({
   useReducedMotion: () => mockReducedMotion(),
 }));
 
-jest.mock("@expo/vector-icons/Feather", () => {
-  const MockIcon = () => null;
-  return MockIcon;
-});
-
-jest.mock("@expo/vector-icons/FontAwesome", () => {
-  const MockIcon = () => null;
-  return MockIcon;
-});
-
-jest.mock("@expo/vector-icons/Ionicons", () => {
-  const MockIcon = () => null;
-  return MockIcon;
-});
-
 import RecipeFeed from "@/components/recipe-feed";
 import { ToastHost } from "@/components/toastConfig";
 import Toast from "@/lib/toast";

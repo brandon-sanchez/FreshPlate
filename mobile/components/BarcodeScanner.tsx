@@ -1,3 +1,4 @@
+import { Camera, CircleCheckBig, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   InputAccessoryView,
@@ -11,7 +12,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   BarcodeScanningResult,
   CameraView,
@@ -120,7 +120,7 @@ function BarcodeScanner() {
               justifyContent: "center",
             }}
           >
-            <FontAwesome name="camera" size={24} color={colors.accent} />
+            <Camera size={24} color={colors.accent} />
           </View>
           <Text
             style={{
@@ -231,8 +231,7 @@ function BarcodeScanner() {
                 justifyContent: "center",
               }}
             >
-              <FontAwesome
-                name="check-circle"
+              <CircleCheckBig
                 size={36}
                 color={colors.accent}
               />
@@ -306,8 +305,7 @@ function BarcodeScanner() {
                 justifyContent: "center",
               }}
             >
-              <FontAwesome
-                name="flash"
+              <Zap
                 size={14}
                 color={torchOn ? "#0A0A0A" : "#FFFFFF"}
               />

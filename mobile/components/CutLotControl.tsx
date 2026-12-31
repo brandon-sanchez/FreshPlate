@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
+import { ChevronDown, ChevronRight } from "lucide-react-native";
 import Toast from "@/lib/toast";
 import { useTheme } from "@/hooks/useTheme";
 import ChoiceChips, { type Choice } from "@/components/ChoiceChips";
@@ -31,6 +31,7 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
   const { colors, fonts } = useTheme();
   const cutLot = useCutLot();
   const [open, setOpen] = useState(false);
+  const ChevronIcon = open ? ChevronDown : ChevronRight;
   const [typed, setTyped] = useState("");
   const [days, setDays] = useState<number | null>(null);
 
@@ -88,8 +89,7 @@ function CutLotControl({ lot, onCut }: CutLotControlProps) {
       <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.text }}>
         Cut up or open part
       </Text>
-      <Feather
-        name={open ? "chevron-down" : "chevron-right"}
+      <ChevronIcon
         size={18}
         color={colors.textMuted}
       />

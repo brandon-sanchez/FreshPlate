@@ -1,7 +1,7 @@
+import { Feather, SlidersVertical } from "lucide-react-native";
 import ActiveCookBanner from "@/components/active-cook-banner";
 import { RecipePressable } from "@/components/recipe-motion";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { countAnsweredPreferences, recipeContextLabel } from "@/lib/recipes";
@@ -59,7 +59,7 @@ export function RecipeContextBar({
       <View
         style={[styles.contextCopy, largeText && styles.stackedContextCopy]}
       >
-        <Feather name="feather" size={15} color={colors.accent} />
+        <Feather size={15} color={colors.accent} />
         <Text
           key={fontScale}
           style={[
@@ -79,7 +79,7 @@ export function RecipeContextBar({
           { backgroundColor: colors.surfaceAlt },
         ]}
       >
-        <Feather name="sliders" size={14} color={colors.accent} />
+        <SlidersVertical size={14} color={colors.accent} />
         <Text
           key={fontScale}
           style={[

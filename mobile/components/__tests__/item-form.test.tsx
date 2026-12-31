@@ -10,11 +10,6 @@ import {
 import type { FoodCategory } from "@/hooks/useFoodCategories";
 import type { KnownFood } from "@/lib/knownFood";
 
-jest.mock("@expo/vector-icons/FontAwesome", () => {
-  const MockIcon = () => null;
-  return MockIcon;
-});
-
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 

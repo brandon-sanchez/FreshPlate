@@ -1,6 +1,6 @@
+import { X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { useFoodStock } from "@/hooks/useFoodStock";
 import { useTheme } from "@/hooks/useTheme";
 import { foodNameKey } from "@/lib/foodName";
@@ -99,7 +99,7 @@ export default function KitchenBasicsEditor({
               hitSlop={8}
               style={{ padding: 2 }}
             >
-              <Feather name="x" size={12} color={colors.accent} />
+              <X size={12} color={colors.accent} />
             </Pressable>
           </View>
         ))}

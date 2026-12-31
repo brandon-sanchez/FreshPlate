@@ -1,8 +1,8 @@
+import { LogOut, Moon, Trash } from "lucide-react-native";
 import { ReactNode, Ref, useRef } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
 import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
@@ -206,18 +206,18 @@ export default function ProfileScreen() {
 
       <Section title="App">
         <ListRow
-          leading={<FontAwesome name="moon-o" size={16} color={colors.text} />}
+          leading={<Moon size={16} color={colors.text} />}
           label="Appearance"
           value="Matches your device"
         />
         <ListRow
-          leading={<FontAwesome name="sign-out" size={16} color={colors.crit} />}
+          leading={<LogOut size={16} color={colors.crit} />}
           label="Sign out"
           tone="crit"
           onPress={handleSignOut}
         />
         <ListRow
-          leading={<FontAwesome name="trash-o" size={16} color={colors.crit} />}
+          leading={<Trash size={16} color={colors.crit} />}
           label={deleteAccount.isPending ? "Deleting…" : "Delete account"}
           tone="crit"
           onPress={deleteAccount.isPending ? undefined : handleDeleteAccount}

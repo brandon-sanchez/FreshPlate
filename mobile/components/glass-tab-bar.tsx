@@ -1,3 +1,4 @@
+import { Archive, BookOpen, Circle, House, type LucideIcon, Plus, User } from "lucide-react-native";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, Keyboard, Platform, StyleSheet, Text, View } from "react-native";
 import {
@@ -5,7 +6,6 @@ import {
   type BottomTabBarProps,
 } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Feather from "@expo/vector-icons/Feather";
 import GlassSurface from "@/components/glass-surface";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -13,13 +13,13 @@ import { useTheme } from "@/hooks/useTheme";
 import { TAB_SPRING } from "@/lib/motion";
 import { fontSize, radius } from "@/constants/theme";
 
-const ICONS = {
-  index: "home",
-  inventory: "archive",
-  "add-item": "plus",
-  recipes: "book-open",
-  profile: "user",
-} as const;
+const ICONS: Record<string, LucideIcon> = {
+  index: House,
+  inventory: Archive,
+  "add-item": Plus,
+  recipes: BookOpen,
+  profile: User,
+};
 const BAR_HEIGHT = 72;
 
 function barBottom(bottomInset: number) {
@@ -36,17 +36,8 @@ export function tabBarTop(bottomInset: number) {
   return barBottom(bottomInset) + BAR_HEIGHT;
 }
 
-function iconForRoute(name: string) {
-  switch (name) {
-    case "index":
-    case "inventory":
-    case "add-item":
-    case "recipes":
-    case "profile":
-      return ICONS[name];
-    default:
-      return "circle";
-  }
+function iconForRoute(name: string): LucideIcon {
+  return ICONS[name] ?? Circle;
 }
 /**
  * Renders the app's floating tab bar: a glass capsule with a sliding glass
@@ -138,6 +129,7 @@ export default function GlassTabBar({
       <View style={{ flexDirection: "row", flex: 1 }}>
         {state.routes.map((route, index) => {
           const selected = state.index === index;
+          const RouteIcon = iconForRoute(route.name);
           const isAdd = route.name === "add-item";
           const options = descriptors[route.key].options;
           const label = isAdd ? "Add item" : (options.title ?? route.name);
@@ -187,13 +179,12 @@ export default function GlassTabBar({
                       justifyContent: "center",
                     }}
                   >
-                    <Feather name="plus" size={25} color={colors.accentInk} />
+                    <Plus size={25} color={colors.accentInk} />
                   </GlassSurface>
                 </View>
               ) : (
                 <>
-                  <Feather
-                    name={iconForRoute(route.name)}
+                  <RouteIcon
                     size={21}
                     color={selected ? colors.accent : colors.textMuted}
                   />

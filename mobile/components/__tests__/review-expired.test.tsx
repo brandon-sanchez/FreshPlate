@@ -35,7 +35,6 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), back: mockBack }),
 }));
-jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 const mockPickerChange = { current: (_date: Date) => {} };
 jest.mock("@react-native-community/datetimepicker", () => {
   const { View } = jest.requireActual("react-native");

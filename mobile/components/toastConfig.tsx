@@ -1,3 +1,4 @@
+import { Check, CircleExclamationPoint, Info } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -10,7 +11,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import Toast, { useToastState, type ShownToast } from "@/lib/toast";
@@ -41,8 +41,8 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
   const { colors, fonts, card } = useTheme();
   const accent =
     tone === "error" ? colors.crit : tone === "info" ? colors.textMuted : colors.accent;
-  const iconName =
-    tone === "error" ? "exclamation-circle" : tone === "info" ? "info-circle" : "check";
+  const Icon =
+    tone === "error" ? CircleExclamationPoint : tone === "info" ? Info : Check;
 
   return (
     <View
@@ -74,7 +74,7 @@ function ToastRow({ tone, text1, text2, action }: ToastRowProps) {
           justifyContent: "center",
         }}
       >
-        <FontAwesome name={iconName as never} size={13} color={accent} />
+        <Icon size={13} color={accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         {text1 ? (
