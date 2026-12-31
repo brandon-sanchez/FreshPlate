@@ -6,7 +6,7 @@ import BlockButton from "@/components/block-button";
 import { motionDuration } from "@/constants/motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 
 type RecipeFeedMessageProps = {
@@ -90,7 +90,7 @@ export default function RecipeFeedMessage({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 32,
     alignItems: "center",
     gap: 20,
