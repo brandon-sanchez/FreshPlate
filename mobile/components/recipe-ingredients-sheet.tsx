@@ -99,8 +99,8 @@ export default function RecipeIngredientsSheet({
           style={{
             maxHeight: "80%",
             backgroundColor: colors.surface,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            borderTopLeftRadius: radius.xl,
+            borderTopRightRadius: radius.xl,
             paddingBottom: insets.bottom + 20,
           }}
         >
