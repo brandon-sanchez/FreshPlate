@@ -15,11 +15,11 @@ VERIFY_SERIAL="emulator-$VERIFY_EMULATOR_PORT"
 
 EXPO_GO_PACKAGE="host.exp.exponent"
 # The build Expo's versions API (api.expo.dev/v2/versions/latest) lists as
-# androidClientUrl for SDK 58.
+# androidClientUrl for SDK 58. The digest is the one GitHub publishes for it.
 EXPO_GO_ANDROID_VERSION="58.0.7"
 EXPO_GO_APK="$HOME/.expo/android-apk-cache/Expo-Go-$EXPO_GO_ANDROID_VERSION.apk"
 EXPO_GO_APK_URL="https://github.com/expo/expo-go-releases/releases/download/Expo-Go-$EXPO_GO_ANDROID_VERSION/Expo-Go-$EXPO_GO_ANDROID_VERSION.apk"
-EXPO_GO_APK_SHA256=""
+EXPO_GO_APK_SHA256="9bc02e54e7a5e55f8b1286dd0ee9dcfe184537343d55f1a290065f6d889b8e56"
 
 METRO_BUNDLED_LINE="Android Bundled"
 _REVERSE_STATE="$STATE_DIR/adb-reverse"

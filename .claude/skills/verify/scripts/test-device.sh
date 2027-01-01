@@ -37,7 +37,7 @@ echo "$*" >> "$XCRUN_LOG"
 XCRUN
 cat > "$S/bin/shasum" <<'SHASUM'
 #!/usr/bin/env bash
-echo "d72ed2cec15bf029c942d1cb70c933976ec83048e00d130bbfa6bad8cf22331a  ${*: -1}"
+echo "9bc02e54e7a5e55f8b1286dd0ee9dcfe184537343d55f1a290065f6d889b8e56  ${*: -1}"
 SHASUM
 cat > "$S/android/platform-tools/adb" <<'ADB'
 #!/usr/bin/env bash
