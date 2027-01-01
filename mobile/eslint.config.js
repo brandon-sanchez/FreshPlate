@@ -10,6 +10,14 @@ module.exports = defineConfig([
     ignores: ["dist/*", ".expo/*"],
   },
   {
+    rules: {
+      "react-hooks/immutability": "off",
+      "react-hooks/purity": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
+  {
     plugins: { local: { rules: { "no-literal-style-values": noLiteralStyleValues } } },
     rules: {
       "local/no-literal-style-values": ["error", { properties: ["fontSize", "borderRadius"] }],

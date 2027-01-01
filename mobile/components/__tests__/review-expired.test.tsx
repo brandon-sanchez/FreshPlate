@@ -48,8 +48,8 @@ jest.mock("@react-native-community/datetimepicker", () => {
     DateTimePickerAndroid: { open: jest.fn() },
   };
 });
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
+jest.mock("expo-router/react-navigation", () => ({
+  ...jest.requireActual("expo-router/react-navigation"),
   useIsFocused: () => true,
 }));
 

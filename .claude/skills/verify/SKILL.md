@@ -5,7 +5,7 @@ description: Launch and drive the FreshPlate Expo app in Expo Go on the iOS simu
 
 # Verify FreshPlate in the real app
 
-FreshPlate is an Expo (SDK 54) app that runs in **Expo Go** on an iOS simulator (the default) or an Android emulator, talks to Supabase directly for inventory, and calls the local FastAPI server for AI features and cooking. A proof means driving that real app, screen by screen, and checking the stored rows that changed.
+FreshPlate is an Expo (SDK 58) app that runs in **Expo Go** on an iOS simulator (the default) or an Android emulator, talks to Supabase directly for inventory, and calls the local FastAPI server for AI features and cooking. A proof means driving that real app, screen by screen, and checking the stored rows that changed.
 
 All helpers live in `.claude/skills/verify/scripts/` and run from the repo root. Settings (ports, paths) are in `scripts/env.sh`; each platform's device settings are in `scripts/platform/ios.sh` and `scripts/platform/android.sh`.
 
@@ -41,7 +41,7 @@ A server already on a port is reused only if it runs from this repo. If an earli
 
 It boots FreshPlate's own AVD, `FreshPlate_API_33` (Pixel 6, Android 13, Google APIs image, 4 GB of RAM), as `emulator-5584`, creating the AVD on first use. With less RAM, Expo Go stops responding under memory pressure. It never boots another AVD: the others on this Mac belong to other projects. The emulator window opens so Brandon can watch; set `VERIFY_EMULATOR_HEADLESS=1` to hide it. Then it:
 
-- installs Expo Go 54.0.8 from `~/.expo/android-apk-cache/Expo-Go-54.0.8.apk` if the AVD doesn't have it, after checking the file's SHA-256. If the APK is missing, launch stops and names the download. It's 177 MB, so ask before fetching it. If the AVD has another Expo Go version, launch stops instead of replacing it, because uninstalling Expo Go deletes the signed-in session.
+- installs Expo Go 58.0.7 from `~/.expo/android-apk-cache/Expo-Go-58.0.7.apk` if the AVD doesn't have it, after checking the file's SHA-256. If the APK is missing, launch stops and names the download. Ask before fetching it. If the AVD has another Expo Go version, launch stops instead of replacing it, because uninstalling Expo Go deletes the signed-in session.
 - runs `adb reverse` for the Metro and API ports, so `exp://127.0.0.1:<metro port>` and a localhost API URL reach this Mac. App code and `mobile/.env` stay as they are.
 - marks Expo Go's first-run tour as seen before each cold open. Otherwise its dev-menu backdrop covers the app and swallows every tap.
 - starts or reuses the servers, cold-opens the project in Expo Go, waits for Metro to log `Android Bundled`, and saves `00-launch.png`. On a cold boot that shot can still show the splash screen, so take `shot.sh` a few seconds later before judging it.
@@ -54,7 +54,7 @@ It boots FreshPlate's own AVD, `FreshPlate_API_33` (Pixel 6, Android 13, Google 
 .claude/skills/verify/scripts/doctor.sh
 ```
 
-Read-only. Exits non-zero on any failure. Pass `--platform android` to check the emulator when no Android run is active. It checks the simulator is booted (on Android, that the FreshPlate AVD runs on `emulator-5584` and the port forwarding is in place), Expo Go 54 is installed, that `:8000` and `:8081` belong to this repo and answer, that `EXPO_PUBLIC_API_URL` in `mobile/.env` is reachable and is either an address of this Mac or the hosted API (it says which), that the Supabase project answers, and that a signed-in session is stored (it prints the user id only, never tokens). Run it first whenever anything looks off.
+Read-only. Exits non-zero on any failure. Pass `--platform android` to check the emulator when no Android run is active. It checks the simulator is booted (on Android, that the FreshPlate AVD runs on `emulator-5584` and the port forwarding is in place), Expo Go 58 is installed, that `:8000` and `:8081` belong to this repo and answer, that `EXPO_PUBLIC_API_URL` in `mobile/.env` is reachable and is either an address of this Mac or the hosted API (it says which), that the Supabase project answers, and that a signed-in session is stored (it prints the user id only, never tokens). Run it first whenever anything looks off.
 
 ## Drive
 
@@ -149,7 +149,7 @@ It stops only the API and Metro process groups that `launch.sh` started, and shu
 - **New dependencies after a pull.** Metro exits with `"<package>" is added as a dependency … but it doesn't seem to be installed`. Run `npm install` in `mobile/` (and `venv/bin/pip install -r requirements.txt` in `backend/` for Python changes), then cleanup and launch again.
 - **Hosted API URL.** When `mobile/.env` points the app at the hosted API, the app never calls the local server on `:8000`. To test a backend change, point it at this Mac and launch again.
 - **LAN API URL.** `mobile/.env` can point the app at the Mac's LAN IP. After a network change the doctor flags it. Fix the IP and restart Metro (cleanup, launch), because Expo inlines env values at bundle time.
-- **Expo Go version.** Expo Go must stay on 54.x to match SDK 54. Other simulators on this Mac have Expo Go 57 and no signed-in session.
+- **Expo Go version.** Expo Go must stay on 58.x to match SDK 58. Other simulators on this Mac have Expo Go 57 and no signed-in session.
 - **Ports taken by another project.** Another project on this Mac also uses `:8000` and `:8081`. `launch.sh` refuses to reuse or stop a server that doesn't run from this checkout. Pick free ports for the whole run instead, for example `export API_PORT=8010 METRO_PORT=8091` before `launch.sh`, and keep the same exports for every helper until `cleanup.sh`.
 - **Android differences.** `screenrecord` stops by itself after 3 minutes, so keep clips short. The emulator shows Android's own back button and system bars, and the app's dark theme follows `cmd uimode night` after Expo Go restarts. Apple sign-in doesn't exist on Android; the login screen offers Google only.
 - **Code edits.** Metro hot-reloads JS edits. For changes to `.env`, `app.json` or native config, cleanup and launch again.

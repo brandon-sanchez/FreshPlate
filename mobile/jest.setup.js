@@ -1,6 +1,7 @@
 process.env.EXPO_PUBLIC_SUPABASE_URL = "http://test.local";
 process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test-key";
 require("react-native-gesture-handler/jestSetup");
+jest.mock("react-native-worklets", () => require("react-native-worklets/lib/module/mock"));
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
@@ -19,7 +20,7 @@ jest.mock("react-native-gesture-handler", () => {
 
 // React Native's View mock stubs measureInWindow without calling back, so a
 // menu anchored to a measured trigger would never open.
-require("react-native/jest/MockNativeMethods").default.measureInWindow.mockImplementation(
+require("@react-native/jest-preset/jest/MockNativeMethods").default.measureInWindow.mockImplementation(
   (callback) => callback(0, 0, 0, 0),
 );
 
@@ -62,7 +63,7 @@ const ReactNative = require("react-native");
 for (const name of PRELOADED_REACT_NATIVE_EXPORTS) {
   void ReactNative[name];
 }
-require("react-native/Libraries/Renderer/shims/ReactNative");
+require("react-native/Libraries/Renderer/shims/ReactFabric");
 require("react-native/Libraries/ReactNative/ReactFabricPublicInstance/ReactFabricPublicInstance");
 
 // TanStack Query delivers notifications on `setTimeout(0)` by default, after

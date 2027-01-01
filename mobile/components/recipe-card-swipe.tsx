@@ -246,7 +246,7 @@ function confirmHaptic() {
 
 const styles = StyleSheet.create({
   reveal: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: radius.xl,
     borderCurve: "continuous",
     flexDirection: "row",

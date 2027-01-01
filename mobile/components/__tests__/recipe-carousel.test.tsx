@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
-import { act, fireEvent, render, within } from "@testing-library/react-native";
-import { State } from "react-native-gesture-handler";
+import { act, fireEvent, render as renderNative, within } from "@testing-library/react-native";
+import { GestureHandlerRootView, State } from "react-native-gesture-handler";
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -13,6 +13,10 @@ import RecipeCarousel, {
 
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
+
+function render(ui: React.ReactElement) {
+  return renderNative(ui, { wrapper: GestureHandlerRootView });
+}
 
 function recipe(id: string): RecipeCarouselItem {
   return {

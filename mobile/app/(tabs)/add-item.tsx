@@ -1,8 +1,8 @@
 import { View } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useIsFocused } from "@react-navigation/native";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
+import { useIsFocused } from "expo-router/react-navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
 import SegmentedControl from "@/components/SegmentedControl";

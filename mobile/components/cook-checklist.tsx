@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CookAddItem from "@/components/cook-add-item";
@@ -43,8 +43,8 @@ export default function CookChecklist({ onBack, onConfirmed }: CookChecklistProp
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const checklist = useCookChecklist({ onConfirmed });
-  const scrollRef = useRef<ScrollView>(null);
-  const addItemRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const addItemRef = useRef<ViewInstance>(null);
   const keyboard = useScrollAboveKeyboard(scrollRef, addItemRef, KEYBOARD_GAP);
   const footerPadding = insets.bottom + FOOTER_BOTTOM_GAP;
   const ingredients = checklist.cook?.recipe.ingredients ?? [];

@@ -1,7 +1,7 @@
 import { ReactNode, Ref, useRef } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { useRouter } from "expo-router";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "@/lib/toast";
@@ -39,8 +39,8 @@ export default function ProfileScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useProfile();
   const deleteAccount = useDeleteAccount();
-  const scrollRef = useRef<ScrollView>(null);
-  const basicsCardRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const basicsCardRef = useRef<ViewInstance>(null);
   const basicsKeyboard = useScrollAboveKeyboard(
     scrollRef,
     basicsCardRef,
@@ -248,7 +248,7 @@ function Section({
 }: {
   title: string;
   subtitle?: string;
-  cardRef?: Ref<View>;
+  cardRef?: Ref<ViewInstance>;
   cardTestID?: string;
   children: ReactNode;
 }) {

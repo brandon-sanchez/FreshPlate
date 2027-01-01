@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Tabs } from "expo-router";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router/react-navigation";
 import GlassTabBar from "@/components/glass-tab-bar";
 
 /**

@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import RecipeActionButton from "@/components/recipe-action-button";
@@ -133,7 +134,7 @@ export default function RecipePreferenceFlow({
   const activeStep = useRef(0);
   const contentProgress = useRef(new Animated.Value(1)).current;
   const transition = useRef<Animated.CompositeAnimation | null>(null);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const current = RECIPE_PREFERENCE_STEPS[stepIndex];
 
   useEffect(
