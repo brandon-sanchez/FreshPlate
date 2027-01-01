@@ -32,7 +32,7 @@ export { ErrorBoundary } from "expo-router";
 
 /** Keeps the tab group beneath any screen a deep link opens, so it can go back. */
 export const unstable_settings = {
-  initialRouteName: "(tabs)",
+  anchor: "(tabs)",
 };
 
 // Keep the splash screen visible until fonts are loaded.

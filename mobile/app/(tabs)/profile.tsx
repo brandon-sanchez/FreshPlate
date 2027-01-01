@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ApiError } from "@/lib/api";
+import { RETRY_HINT } from "@/lib/lotRpc";
 import Toast from "@/lib/toast";
 import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
 import { useTheme } from "@/hooks/useTheme";
@@ -61,11 +63,11 @@ export default function ProfileScreen() {
         onPress: async () => {
           try {
             await signOut();
-          } catch (err) {
+          } catch {
             Toast.show({
               type: "error",
               text1: "Sign out failed",
-              text2: err instanceof Error ? err.message : "Try again.",
+              text2: RETRY_HINT,
             });
           }
         },
@@ -88,7 +90,7 @@ export default function ProfileScreen() {
                 Toast.show({
                   type: "error",
                   text1: "Couldn't delete account",
-                  text2: err instanceof Error ? err.message : "Try again.",
+                  text2: err instanceof ApiError ? err.message : RETRY_HINT,
                 }),
             }),
         },

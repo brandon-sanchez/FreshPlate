@@ -12,8 +12,12 @@ jest.mock("react-native-gesture-handler", () => {
   const React = require("react");
   const { Pressable } = require("react-native");
   const actual = jest.requireActual("react-native-gesture-handler");
-  function RectButton({ enabled, underlayColor, activeOpacity, ...props }) {
-    return React.createElement(Pressable, { disabled: enabled === false, ...props });
+  function RectButton({ enabled, underlayColor, activeOpacity, onPress, ...props }) {
+    return React.createElement(Pressable, {
+      ...props,
+      disabled: enabled === false,
+      onPress: () => onPress?.(true),
+    });
   }
   return { ...actual, RectButton };
 });

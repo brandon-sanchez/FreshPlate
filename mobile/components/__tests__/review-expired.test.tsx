@@ -41,8 +41,8 @@ jest.mock("@react-native-community/datetimepicker", () => {
   const { View } = jest.requireActual("react-native");
   return {
     __esModule: true,
-    default: ({ onChange, testID }: { onChange: (e: unknown, d: Date) => void; testID: string }) => {
-      mockPickerChange.current = (date: Date) => onChange({ type: "set" }, date);
+    default: ({ onValueChange, testID }: { onValueChange: (e: unknown, d: Date) => void; testID: string }) => {
+      mockPickerChange.current = (date: Date) => onValueChange({}, date);
       return <View testID={testID} />;
     },
     DateTimePickerAndroid: { open: jest.fn() },
