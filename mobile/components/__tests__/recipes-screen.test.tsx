@@ -132,7 +132,7 @@ type JsonNode = {
   children: (JsonNode | string)[] | null;
 };
 
-function renderState({ inventory, feed, pressText }: ScreenState) {
+async function renderState({ inventory, feed, pressText }: ScreenState) {
   mockInventory.current = { ...stockedInventory, ...inventory } as Inventory;
   mockFeed.current = { ...idleFeed, ...feed };
   mockSaved.current = {
@@ -147,7 +147,7 @@ function renderState({ inventory, feed, pressText }: ScreenState) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <SafeAreaProvider
         initialMetrics={{
@@ -159,7 +159,7 @@ function renderState({ inventory, feed, pressText }: ScreenState) {
       </SafeAreaProvider>
     </QueryClientProvider>,
   );
-  if (pressText) fireEvent.press(screen.getByText(pressText));
+  if (pressText) await fireEvent.press(screen.getByText(pressText));
   return screen.toJSON() as JsonNode | JsonNode[] | null;
 }
 
@@ -212,9 +212,9 @@ function topSpacing(node: JsonNode): number {
 describe("RecipesScreen header", () => {
   it.each(Object.entries(states))(
     "pins the same header to the top while %s",
-    (_name, state) => {
+    async (_name, state) => {
       const path = pathTo(
-        renderState(state),
+        await renderState(state),
         (node) => node.props.testID === "recipes-header",
       );
       const header = path.at(-1);

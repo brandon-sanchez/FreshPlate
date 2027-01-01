@@ -8,8 +8,8 @@ const announce = jest.mocked(AccessibilityInfo.announceForAccessibilityWithOptio
 
 beforeEach(() => announce.mockClear());
 
-it("announces the error title and message when it appears", () => {
-  render(<ErrorState title="Couldn't load your fridge" message="Check your connection." />);
+it("announces the error title and message when it appears", async () => {
+  await render(<ErrorState title="Couldn't load your fridge" message="Check your connection." />);
 
   expect(announce).toHaveBeenCalledTimes(1);
   expect(announce).toHaveBeenCalledWith(
@@ -18,23 +18,23 @@ it("announces the error title and message when it appears", () => {
   );
 });
 
-it("announces again when the error changes", () => {
-  const { rerender } = render(<ErrorState title="Couldn't save" message="Try again." />);
-  rerender(<ErrorState title="Couldn't delete" message="Try again." />);
+it("announces again when the error changes", async () => {
+  const { rerender } = await render(<ErrorState title="Couldn't save" message="Try again." />);
+  await rerender(<ErrorState title="Couldn't delete" message="Try again." />);
 
   expect(announce).toHaveBeenLastCalledWith("Error. Couldn't delete. Try again.", { queue: true });
   expect(announce).toHaveBeenCalledTimes(2);
 });
 
-it("shows no eyebrow label above the error title", () => {
-  render(<ErrorState title="Couldn't load your fridge" />);
+it("shows no eyebrow label above the error title", async () => {
+  await render(<ErrorState title="Couldn't load your fridge" />);
 
   expect(screen.queryByText(/^error$/i)).toBeNull();
   expect(screen.getByRole("header", { name: "Couldn't load your fridge" })).toBeOnTheScreen();
 });
 
-it("hides the empty-state icon from screen readers", () => {
-  render(
+it("hides the empty-state icon from screen readers", async () => {
+  await render(
     <EmptyState
       icon={
         <EmptyStateIcon>
@@ -49,14 +49,14 @@ it("hides the empty-state icon from screen readers", () => {
   expect(screen.getByRole("header", { name: "Nothing saved yet" })).toBeOnTheScreen();
 });
 
-it("reads the loading label as one progress element", () => {
-  render(<LoadingState label="Looking up barcode" />);
+it("reads the loading label as one progress element", async () => {
+  await render(<LoadingState label="Looking up barcode" />);
 
   expect(screen.getByRole("progressbar", { name: "Looking up barcode" })).toBeOnTheScreen();
 });
 
-it("names an unlabeled spinner Loading", () => {
-  render(<LoadingState />);
+it("names an unlabeled spinner Loading", async () => {
+  await render(<LoadingState />);
 
   expect(screen.getByRole("progressbar", { name: "Loading" })).toBeOnTheScreen();
 });

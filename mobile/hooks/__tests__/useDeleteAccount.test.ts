@@ -52,7 +52,7 @@ describe("useDeleteAccount", () => {
 
   it("deletes the account, forgets it on the device and signs out locally", async () => {
     mockApiFetch.mockResolvedValue(null);
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 
@@ -70,7 +70,7 @@ describe("useDeleteAccount", () => {
     mockApiFetch.mockResolvedValue(null);
     mockSignOut.mockRejectedValue(new Error("storage unavailable"));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 
@@ -83,7 +83,7 @@ describe("useDeleteAccount", () => {
     mockApiFetch.mockRejectedValue(
       new ApiError(503, "Account deletion is unavailable", "ACCOUNT_DELETE_UNAVAILABLE"),
     );
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 

@@ -17,14 +17,14 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 34 }),
 }));
 
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await cleanup();
   jest.restoreAllMocks();
 });
 
 it.each(["ios", "android"] as const)(
   "clears the %s navigation bar while typing and restores it when the keyboard closes",
-  (platform) => {
+  async (platform) => {
     jest.replaceProperty(Platform, "OS", platform);
     const listeners = new Map<string, (event: KeyboardEvent) => void>();
     const addListener = Keyboard.addListener.bind(Keyboard);
@@ -43,31 +43,31 @@ it.each(["ios", "android"] as const)(
       descriptors: { recipes: { options: { title: "Recipes" } } },
       navigation: { emit: jest.fn(), navigate: jest.fn() },
     } as unknown as BottomTabBarProps;
-    const view = render(<GlassTabBar {...props} />);
+    const view = await render(<GlassTabBar {...props} />);
     expect(view.getByTestId("glass-tab-bar")).toBeTruthy();
     const event: KeyboardEvent = {
       duration: 0,
       easing: "keyboard",
       endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 344 },
     };
-    act(() =>
+    await act(() =>
       listeners.get(
         platform === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       )?.(event),
     );
     expect(view.queryByTestId("glass-tab-bar")).toBeNull();
-    act(() =>
+    await act(() =>
       listeners.get(
         platform === "ios" ? "keyboardWillHide" : "keyboardDidHide",
       )?.(event),
     );
     expect(view.getByTestId("glass-tab-bar")).toBeTruthy();
-    view.unmount();
+    await view.unmount();
     for (const remove of removals) expect(remove).toHaveBeenCalledTimes(1);
   },
 );
 
-it("tells the navigator how much of the screen it covers, so content can clear it", () => {
+it("tells the navigator how much of the screen it covers, so content can clear it", async () => {
   const onHeightChange = jest.fn();
   const props = {
     state: { index: 0, routes: [{ key: "recipes", name: "recipes" }] },
@@ -75,7 +75,7 @@ it("tells the navigator how much of the screen it covers, so content can clear i
     navigation: { emit: jest.fn(), navigate: jest.fn() },
   } as unknown as BottomTabBarProps;
 
-  render(
+  await render(
     <BottomTabBarHeightCallbackContext.Provider value={onHeightChange}>
       <GlassTabBar {...props} />
     </BottomTabBarHeightCallbackContext.Provider>,

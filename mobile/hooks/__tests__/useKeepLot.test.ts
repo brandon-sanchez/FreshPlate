@@ -41,7 +41,7 @@ describe("useKeepLot", () => {
   it("gives a live batch its new date and says until when", async () => {
     mockUpdate.mockResolvedValue({ data: [{ id: "lot-1" }], error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useKeepLot(), { wrapper });
+    const { result } = await renderHook(() => useKeepLot(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk", expirationDate: "2026-11-20" });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -66,7 +66,7 @@ describe("useKeepLot", () => {
   it("says another phone changed the batch when it is no longer live", async () => {
     mockUpdate.mockResolvedValue({ data: [], error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useKeepLot(), { wrapper });
+    const { result } = await renderHook(() => useKeepLot(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk", expirationDate: "2026-11-20" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -80,7 +80,7 @@ describe("useKeepLot", () => {
 
   it("blames the connection when the update fails", async () => {
     mockUpdate.mockResolvedValue({ data: null, error: { message: "Network request failed" } });
-    const { result } = renderHook(() => useKeepLot(), { wrapper });
+    const { result } = await renderHook(() => useKeepLot(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk", expirationDate: "2026-11-20" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));

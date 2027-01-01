@@ -44,16 +44,16 @@ function apples(overrides: Partial<InventoryItem> = {}): InventoryItem {
   };
 }
 
-function renderControl(lot: InventoryItem) {
+async function renderControl(lot: InventoryItem) {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: 0 }, mutations: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <CutLotControl lot={lot} onCut={onCut} />
     </QueryClientProvider>,
   );
-  fireEvent.press(screen.getByRole("button", { name: "Cut up or open part" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up or open part" }));
 }
 
 beforeEach(() => {
@@ -63,9 +63,9 @@ beforeEach(() => {
   (Toast.show as jest.Mock).mockReset();
 });
 
-it("starts collapsed and expands in place", () => {
+it("starts collapsed and expands in place", async () => {
   const client = new QueryClient();
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <CutLotControl lot={apples()} onCut={onCut} />
     </QueryClientProvider>,
@@ -75,18 +75,18 @@ it("starts collapsed and expands in place", () => {
   expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
   expect(screen.queryByLabelText("Amount to cut up, in apple")).toBeNull();
 
-  fireEvent.press(toggle);
+  await fireEvent.press(toggle);
 
   expect(screen.getByLabelText("Amount to cut up, in apple")).toBeTruthy();
   expect(screen.getByText("Use within")).toBeTruthy();
 });
 
 it("cuts the typed amount with a shorter date and reports it", async () => {
-  renderControl(apples());
+  await renderControl(apples());
 
-  fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "1");
-  fireEvent.press(screen.getByText("3 days"));
-  fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "1");
+  await fireEvent.press(screen.getByText("3 days"));
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
 
   await waitFor(() => expect(onCut).toHaveBeenCalled());
   expect(mockRpc).toHaveBeenCalledWith("cut_lot", {
@@ -101,25 +101,25 @@ it("cuts the typed amount with a shorter date and reports it", async () => {
 });
 
 it("keeps the batch's date unless a shorter one is picked", async () => {
-  renderControl(apples());
+  await renderControl(apples());
 
-  fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "2");
-  fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "2");
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
 
   await waitFor(() => expect(onCut).toHaveBeenCalled());
   expect(mockRpc.mock.calls[0][1]).toMatchObject({ p_quantity: 2, p_expiration_date: null });
 });
 
-it("offers only dates sooner than the batch's", () => {
-  renderControl(apples({ expiration_date: dateInDays(2) }));
+it("offers only dates sooner than the batch's", async () => {
+  await renderControl(apples({ expiration_date: dateInDays(2) }));
 
   expect(screen.getByText("Same date")).toBeTruthy();
   expect(screen.getByText("1 day")).toBeTruthy();
   expect(screen.queryByText("3 days")).toBeNull();
 });
 
-it("offers no date for an undated batch", () => {
-  renderControl(apples({ expiration_date: null }));
+it("offers no date for an undated batch", async () => {
+  await renderControl(apples({ expiration_date: null }));
 
   expect(screen.getByText("No date")).toBeTruthy();
   expect(screen.getByText("5 days")).toBeTruthy();
@@ -129,32 +129,32 @@ it.each([
   ["more than the batch holds", "6"],
   ["a fraction of a whole-units food", "1.5"],
   ["nothing", "0"],
-])("does not cut %s", (_, typed) => {
-  renderControl(apples());
+])("does not cut %s", async (_, typed) => {
+  await renderControl(apples());
 
-  fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), typed);
-  fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), typed);
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
 it("cuts part of a measured batch by weight or volume", async () => {
-  renderControl(
+  await renderControl(
     apples({ name: "Juice", unit: "ml", quantity: 1000, whole_units_only: false }),
   );
 
-  fireEvent.changeText(screen.getByLabelText("Amount to cut up, in ml"), "250,5");
-  fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount to cut up, in ml"), "250,5");
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
 
   await waitFor(() => expect(onCut).toHaveBeenCalled());
   expect(mockRpc.mock.calls[0][1]).toMatchObject({ p_quantity: 250.5 });
 });
 
 it("says the batch was opened when the whole amount is cut", async () => {
-  renderControl(apples());
+  await renderControl(apples());
 
-  fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "5");
-  fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount to cut up, in apple"), "5");
+  await fireEvent.press(screen.getByRole("button", { name: "Cut up" }));
 
   await waitFor(() => expect(onCut).toHaveBeenCalled());
   expect(Toast.show).toHaveBeenCalledWith(

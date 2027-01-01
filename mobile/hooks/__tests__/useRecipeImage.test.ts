@@ -52,7 +52,7 @@ afterEach(() => {
 it("shares one request between every view of a recipe", async () => {
   mockFetchRecipeImage.mockResolvedValue(ready());
   const { wrapper } = setup();
-  const { result } = renderHook(
+  const { result } = await renderHook(
     () => [useRecipeImage("r1"), useRecipeImage("r1")],
     { wrapper },
   );
@@ -64,7 +64,7 @@ it("shares one request between every view of a recipe", async () => {
 
 it("makes no request while disabled", async () => {
   const { wrapper } = setup();
-  const { result } = renderHook(
+  const { result } = await renderHook(
     () => useRecipeImage("r1", { enabled: false }),
     {
       wrapper,
@@ -81,7 +81,7 @@ it("polls while another request generates the image", async () => {
     .mockResolvedValueOnce(pending)
     .mockResolvedValueOnce(ready());
   const { wrapper } = setup();
-  const { result } = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const { result } = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(result.current.data?.status).toBe("pending"));
   await act(async () => {
     jest.advanceTimersByTime(5_000);
@@ -95,10 +95,10 @@ it("signs a fresh URL for a new view once the old one is about to expire", async
     .mockResolvedValueOnce(ready(30_000))
     .mockResolvedValueOnce(ready());
   const { wrapper } = setup();
-  const first = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const first = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(first.result.current.data?.status).toBe("ready"));
-  first.unmount();
-  const second = renderHook(() => useRecipeImage("r1"), { wrapper });
+  await first.unmount();
+  const second = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(second.result.current.isFetching).toBe(false));
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(2);
 });
@@ -106,10 +106,10 @@ it("signs a fresh URL for a new view once the old one is about to expire", async
 it("reuses a signed URL that is still valid", async () => {
   mockFetchRecipeImage.mockResolvedValue(ready());
   const { wrapper } = setup();
-  const first = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const first = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(first.result.current.data?.status).toBe("ready"));
-  first.unmount();
-  const second = renderHook(() => useRecipeImage("r1"), { wrapper });
+  await first.unmount();
+  const second = await renderHook(() => useRecipeImage("r1"), { wrapper });
   expect(second.result.current.data?.status).toBe("ready");
   await act(async () => {});
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
@@ -120,7 +120,7 @@ it("does not retry a recipe the caller cannot see", async () => {
     new ApiError(404, "Image subject not found", "IMAGE_SUBJECT_NOT_FOUND"),
   );
   const { wrapper } = setup();
-  const { result } = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const { result } = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
 });
@@ -132,7 +132,7 @@ it("retries a server error once", async () => {
     )
     .mockResolvedValueOnce(ready());
   const { wrapper } = setup();
-  const { result } = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const { result } = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(result.current.data?.status).toBe("ready"));
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(2);
 });
@@ -144,19 +144,19 @@ it("keeps an unavailable result for 15 minutes", async () => {
     reason: "budget_exhausted",
   });
   const { wrapper } = setup();
-  const first = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const first = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() =>
     expect(first.result.current.data?.status).toBe("unavailable"),
   );
-  first.unmount();
+  await first.unmount();
   const now = Date.now();
   const clock = jest.spyOn(Date, "now").mockReturnValue(now + 14 * 60_000);
-  const second = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const second = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await act(async () => {});
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
-  second.unmount();
+  await second.unmount();
   clock.mockReturnValue(now + 16 * 60_000);
-  const third = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const third = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(mockFetchRecipeImage).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(third.result.current.isFetching).toBe(false));
   clock.mockRestore();
@@ -169,12 +169,12 @@ it("asks again about a minute after a photo that missed the feed's deadline", as
   client.setQueryData(["recipe-image", "r1"], late);
   const now = Date.now();
   const clock = jest.spyOn(Date, "now").mockReturnValue(now + 30_000);
-  const first = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const first = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await act(async () => {});
   expect(mockFetchRecipeImage).not.toHaveBeenCalled();
-  first.unmount();
+  await first.unmount();
   clock.mockReturnValue(now + 61_000);
-  const second = renderHook(() => useRecipeImage("r1"), { wrapper });
+  const second = await renderHook(() => useRecipeImage("r1"), { wrapper });
   await waitFor(() => expect(second.result.current.data?.status).toBe("ready"));
   expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
   clock.mockRestore();

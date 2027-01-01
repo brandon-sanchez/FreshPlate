@@ -86,7 +86,7 @@ beforeEach(() => {
 
 it("shows the recipe photo in the hero", async () => {
   mockFetchRecipeImage.mockResolvedValue(readyPhoto);
-  const screen = render(
+  const screen = await render(
     <RecipeDetail
       recipe={recipe}
       isSaved={false}
@@ -103,10 +103,10 @@ it("shows the recipe photo in the hero", async () => {
   expect(mockFetchRecipeImage.mock.calls[0][0]).toBe(recipe.recipe_id);
 });
 
-it("renders the selected snapshot and sends its identity to the shared save action", () => {
+it("renders the selected snapshot and sends its identity to the shared save action", async () => {
   const onToggleSave = jest.fn();
   const onClose = jest.fn();
-  const screen = render(
+  const screen = await render(
     <RecipeDetail
       recipe={recipe}
       isSaved={false}
@@ -130,16 +130,16 @@ it("renders the selected snapshot and sends its identity to the shared save acti
     "Sauté and serve.",
   );
   expect(screen.queryByText(recipe.recipe_id)).toBeNull();
-  fireEvent.press(
+  await fireEvent.press(
     screen.getByLabelText("Save Spinach skillet to household cookbook"),
   );
   expect(onToggleSave).toHaveBeenCalledWith(recipe, false);
-  fireEvent.press(screen.getByLabelText("Close recipe details"));
+  await fireEvent.press(screen.getByLabelText("Close recipe details"));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-it("marks an ingredient with no food as a kitchen basic", () => {
-  const screen = render(
+it("marks an ingredient with no food as a kitchen basic", async () => {
+  const screen = await render(
     <RecipeDetail
       recipe={recipe}
       isSaved={false}
@@ -161,8 +161,8 @@ it("marks an ingredient with no food as a kitchen basic", () => {
   );
 });
 
-it("shows Time, then Serves, each value above its label, and no Match", () => {
-  const screen = render(
+it("shows Time, then Serves, each value above its label, and no Match", async () => {
+  const screen = await render(
     <RecipeDetail
       recipe={recipe}
       isSaved={false}
@@ -180,7 +180,7 @@ it("shows Time, then Serves, each value above its label, and no Match", () => {
   expect(screen.getByLabelText("Serves 2")).toBeTruthy();
 });
 
-it("uses updated saved state and blocks a second toggle while saving", () => {
+it("uses updated saved state and blocks a second toggle while saving", async () => {
   const onToggleSave = jest.fn();
   const props = {
     ...cookProps,
@@ -189,15 +189,15 @@ it("uses updated saved state and blocks a second toggle while saving", () => {
     onClose: jest.fn(),
     isSaved: true,
   };
-  const screen = render(<RecipeDetail {...props} isSavePending />, { wrapper });
-  fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
+  const screen = await render(<RecipeDetail {...props} isSavePending />, { wrapper });
+  await fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
   expect(onToggleSave).not.toHaveBeenCalled();
-  screen.rerender(<RecipeDetail {...props} isSavePending={false} />);
-  fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
+  await screen.rerender(<RecipeDetail {...props} isSavePending={false} />);
+  await fireEvent.press(screen.getByLabelText("Remove Spinach skillet from saved recipes"));
   expect(onToggleSave).toHaveBeenCalledWith(recipe, true);
 });
 
-it("gives long ingredients the full row when text is enlarged", () => {
+it("gives long ingredients the full row when text is enlarged", async () => {
   const original = Dimensions.get("window");
   const dimensions = { width: 390, height: 844, scale: 3, fontScale: 1 };
   Dimensions.set({ window: dimensions, screen: dimensions });
@@ -208,7 +208,7 @@ it("gives long ingredients the full row when text is enlarged", () => {
       recipe.ingredients[1],
     ],
   };
-  const screen = render(
+  const screen = await render(
     <RecipeDetail
       recipe={selected}
       isSaved={false}
@@ -221,7 +221,7 @@ it("gives long ingredients the full row when text is enlarged", () => {
   );
   expect(screen.getByTestId("recipe-detail-ingredient-column-0")).toBeTruthy();
   expect(screen.getByTestId("recipe-detail-ingredient-column-1")).toBeTruthy();
-  act(() =>
+  await act(() =>
     Dimensions.set({
       window: { ...dimensions, fontScale: 2 },
       screen: dimensions,
@@ -229,11 +229,11 @@ it("gives long ingredients the full row when text is enlarged", () => {
   );
   expect(screen.queryByTestId("recipe-detail-ingredient-column-1")).toBeNull();
   expect(screen.getByTestId("recipe-detail-ingredient-0")).toBeTruthy();
-  screen.unmount();
+  await screen.unmount();
   Dimensions.set({ window: original, screen: original });
 });
 
-it("pins Cook this until the recipe is the active cook, then Done cooking", () => {
+it("pins Cook this until the recipe is the active cook, then Done cooking", async () => {
   const onCook = jest.fn();
   const onDoneCooking = jest.fn();
   const props = {
@@ -246,26 +246,26 @@ it("pins Cook this until the recipe is the active cook, then Done cooking", () =
     onCook,
     onDoneCooking,
   };
-  const screen = render(<RecipeDetail {...props} cooking={false} />, {
+  const screen = await render(<RecipeDetail {...props} cooking={false} />, {
     wrapper,
   });
-  fireEvent.press(screen.getByText("Cook this"));
+  await fireEvent.press(screen.getByText("Cook this"));
   expect(onCook).toHaveBeenCalledWith(recipe);
   expect(screen.queryByText("Done cooking")).toBeNull();
 
-  screen.rerender(<RecipeDetail {...props} cooking />);
-  fireEvent.press(screen.getByText("Done cooking"));
+  await screen.rerender(<RecipeDetail {...props} cooking />);
+  await fireEvent.press(screen.getByText("Done cooking"));
   expect(onDoneCooking).toHaveBeenCalledTimes(1);
   expect(onCook).toHaveBeenCalledTimes(1);
 
-  screen.rerender(<RecipeDetail {...props} cooking cookPending />);
-  fireEvent.press(screen.getByText("Done cooking"));
+  await screen.rerender(<RecipeDetail {...props} cooking cookPending />);
+  await fireEvent.press(screen.getByText("Done cooking"));
   expect(onDoneCooking).toHaveBeenCalledTimes(1);
 });
 
 it("shows each ingredient's photo, keeping a placeholder for one with no food", async () => {
   mockFetchFoodImage.mockImplementation(readyFoodPhoto);
-  const screen = render(
+  const screen = await render(
     <RecipeDetail
       recipe={recipe}
       isSaved={false}
