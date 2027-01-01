@@ -308,6 +308,21 @@ it("waits for the refetch, then glows where the just-added food lands", async ()
   expect(glowOpacityOf("Butter")).toBe(0.5);
 });
 
+it("opens the just-added food's section in the saved grouping when that loads after the foods", async () => {
+  const savedView = JSON.stringify({ groupBy: "Urgency" });
+  jest.mocked(AsyncStorage.getItem).mockImplementationOnce(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return savedView;
+  });
+  mockLots.current = [lotRow("butter-1", "Butter", inDays(30))];
+  mockParams.setState({ added: "butter-1" });
+  await openInventory();
+  await advanceInSteps(750);
+
+  expect(screen.getByRole("button", { name: "Fresh, 1 item", expanded: true })).toBeTruthy();
+  expect(glowOpacityOf("Butter")).toBe(0.5);
+});
+
 it.each([
   [3500, 0.5],
   [4100, 0],

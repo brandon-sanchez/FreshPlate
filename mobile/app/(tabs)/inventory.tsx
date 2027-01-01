@@ -91,8 +91,7 @@ export default function InventoryScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const reducedMotion = useReducedMotion();
   const inventory = useInventoryItems();
-  const view = useInventoryView();
-  const { groupBy, sortBy, setGroupBy, setSortBy } = view;
+  const { groupBy, sortBy, hydrated, setGroupBy, setSortBy } = useInventoryView();
 
   const { added } = useLocalSearchParams<{ added?: string }>();
   const seenRows = useSeenKeys<FoodRow>((row) => row.foodId);
@@ -185,7 +184,7 @@ export default function InventoryScreen() {
 
   useEffect(() => {
     const lot = awaitedLot.current;
-    if (!lot || inventory.isFetching) return;
+    if (!lot || !hydrated || inventory.isFetching) return;
     const section = sections.find((s) => s.data.some((row) => holdsLot(row, lot.id)));
     if (!section) return;
     awaitedLot.current = null;
@@ -193,7 +192,7 @@ export default function InventoryScreen() {
     if (waitLeft <= 0) return;
     setOpenGroups((g) => (g[section.key] === false ? { ...g, [section.key]: true } : g));
     useNewItemGlowStore.getState().play(lot.id, waitLeft);
-  }, [added, inventory.isFetching, sections]);
+  }, [added, hydrated, inventory.isFetching, sections]);
 
   const activeFilterCount = countActiveFilters(filters);
   const allRows = useMemo(() => stackLots(items), [items]);
@@ -303,7 +302,7 @@ export default function InventoryScreen() {
     [tabBarHeight],
   );
 
-  if (inventory.isPending || !view.hydrated) {
+  if (inventory.isPending || !hydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <LoadingState label="Loading your fridge…" />
