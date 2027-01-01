@@ -105,6 +105,17 @@ describe("adding", () => {
   });
 });
 
+it("refuses a name that matches another only once it is capitalized", () => {
+  const withFlour = listOf(addBasic(LIST, { id: "flour", name: "Flour", groupId: "warm" }));
+  const list = listOf(addGroup(withFlour, { id: "flours", name: "Flours" }));
+  const duplicate = { ok: false, refusal: "duplicate" };
+
+  expect(addBasic(list, { id: "new", name: "\uFB02our", groupId: "warm" })).toEqual(duplicate);
+  expect(renameBasic(list, "cumin", "\uFB02our")).toEqual(duplicate);
+  expect(addGroup(list, { id: "new", name: "\uFB02ours" })).toEqual(duplicate);
+  expect(renameGroup(list, "herbs", "\uFB02ours")).toEqual(duplicate);
+});
+
 describe("items", () => {
   it("ticks and unticks one item", () => {
     const list = setOnHand(LIST, "paprika", true);

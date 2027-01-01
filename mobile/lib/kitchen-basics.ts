@@ -237,8 +237,9 @@ function refuseName(
   taken: readonly { id: string; name: string }[],
   ownId?: string,
 ): Refusal | null {
-  const key = foodNameKey(name);
-  if (key === "" || cleanName(name).length > MAX_NAME_LENGTH) return "invalid-name";
+  const stored = cleanName(name);
+  const key = foodNameKey(stored);
+  if (key === "" || stored.length > MAX_NAME_LENGTH) return "invalid-name";
   return taken.some((t) => t.id !== ownId && foodNameKey(t.name) === key) ? "duplicate" : null;
 }
 
