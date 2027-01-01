@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { RecipePressable } from "@/components/recipe-motion";
 import { useTheme } from "@/hooks/useTheme";
+import { TAB_ROLE } from "@/lib/accessibility";
 import { TAB_SPRING } from "@/lib/motion";
 import { fontSize, radius } from "@/constants/theme";
 
@@ -27,7 +28,8 @@ type SegmentedControlProps<T extends string> = {
   onSelect: (option: T) => void;
   /**
    * How screen readers announce the segments: `radio` (the default) for a
-   * form choice, `tab` when the segments switch between views of one list.
+   * form choice, `tab` when the segments switch between views of one list
+   * (see {@link TAB_ROLE}).
    */
   role?: "radio" | "tab";
 };
@@ -110,7 +112,7 @@ function SegmentedControl<T extends string>({
           <RecipePressable
             key={option}
             onPress={() => onSelect(option)}
-            accessibilityRole={role}
+            accessibilityRole={role === "tab" ? TAB_ROLE : "radio"}
             accessibilityLabel={option}
             accessibilityState={role === "tab" ? { selected: isSelected } : { checked: isSelected }}
             style={{

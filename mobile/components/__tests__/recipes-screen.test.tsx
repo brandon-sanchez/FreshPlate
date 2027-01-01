@@ -230,8 +230,47 @@ describe("RecipesScreen header", () => {
       const siblings = childrenOf(path[path.length - 2]);
       const tabs = siblings[siblings.indexOf(header) + 1];
       expect(
-        pathTo(tabs, (node) => node.props.accessibilityRole === "tab"),
+        pathTo(tabs, (node) => node.props.accessibilityLabel === "For you recipes"),
       ).not.toEqual([]);
     },
   );
+});
+
+describe("RecipesScreen for screen readers", () => {
+  it("reads the prompt as one heading with a space at the line break", () => {
+    renderState(states["idle prompt"]);
+
+    expect(screen.getByRole("header", { name: "Recipes" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("header", { name: "What sounds good today?" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("names the ask button", () => {
+    renderState(states["idle prompt"]);
+
+    expect(
+      screen.getByRole("button", { name: "Ask me questions first" }),
+    ).toHaveProp("accessibilityLabel", "Ask me questions first");
+  });
+
+  it("names the feed's ask button", () => {
+    renderState(states["ready feed"]);
+
+    expect(screen.getByRole("button", { name: "Ask me questions" })).toHaveProp(
+      "accessibilityLabel",
+      "Ask me questions",
+    );
+  });
+
+  it("reads For you and Saved as buttons with a selected state on iOS", () => {
+    renderState(states["idle prompt"]);
+
+    expect(
+      screen.getByRole("button", { name: "For you recipes", selected: true }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Saved recipes", selected: false }),
+    ).toBeOnTheScreen();
+  });
 });
