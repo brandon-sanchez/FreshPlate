@@ -150,6 +150,7 @@ It stops only the API and Metro process groups that `launch.sh` started, and shu
 - **Hosted API URL.** When `mobile/.env` points the app at the hosted API, the app never calls the local server on `:8000`. To test a backend change, point it at this Mac and launch again.
 - **LAN API URL.** `mobile/.env` can point the app at the Mac's LAN IP. After a network change the doctor flags it. Fix the IP and restart Metro (cleanup, launch), because Expo inlines env values at bundle time.
 - **Expo Go version.** Expo Go must stay on 58.x to match SDK 58. Other simulators on this Mac have Expo Go 57 and no signed-in session.
+- **Links from a closed app.** On iOS, a deep link that starts Expo Go 58 opens Home instead of the linked screen. Open the app first, then run `route.sh`.
 - **Ports taken by another project.** Another project on this Mac also uses `:8000` and `:8081`. `launch.sh` refuses to reuse or stop a server that doesn't run from this checkout. Pick free ports for the whole run instead, for example `export API_PORT=8010 METRO_PORT=8091` before `launch.sh`, and keep the same exports for every helper until `cleanup.sh`.
 - **Android differences.** `screenrecord` stops by itself after 3 minutes, so keep clips short. The emulator shows Android's own back button and system bars, and the app's dark theme follows `cmd uimode night` after Expo Go restarts. Apple sign-in doesn't exist on Android; the login screen offers Google only.
 - **Code edits.** Metro hot-reloads JS edits. For changes to `.env`, `app.json` or native config, cleanup and launch again.
