@@ -81,6 +81,11 @@ const URGENCY_SECTIONS: { key: Urgency; label: string; tone?: FoodSection["tone"
   { key: "fresh", label: "Fresh" },
 ];
 
+/** True when the batch `lotId` is one of the row's stacked lots. */
+export function holdsLot(row: FoodRow, lotId: string): boolean {
+  return row.lots.some((lot) => lot.id === lotId);
+}
+
 /**
  * Stacks lots into one row per food, sorted by urgency (soonest `days` first,
  * undated last), then by name.

@@ -1,13 +1,4 @@
-import { useEffect } from "react";
 import { Platform, Text, View } from "react-native";
-import Animated, {
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
 import { card, fontSize, getUrgency } from "@/constants/theme";
 import { RecipePressable } from "@/components/recipe-motion";
@@ -31,8 +22,6 @@ type InventoryRowProps = {
   row: FoodRow;
   /** Called with `row` on tap. Without it the row is not pressable. */
   onPress?: (row: FoodRow) => void;
-  /** When true, the row pulses with the accent color once to draw the eye. */
-  highlight?: boolean;
   /**
    * Whether to request the food's photo. The first request may start a paid
    * generation, so pass `false` for a row that is not on screen yet; the
@@ -61,12 +50,7 @@ const ANDROID_CARD =
  * amount with batch count and locations, and an urgency bar and label driven
  * by `row.days`. The category icon stands in until the photo loads.
  */
-function InventoryRow({
-  row,
-  onPress,
-  highlight,
-  photoEnabled,
-}: InventoryRowProps) {
+function InventoryRow({ row, onPress, photoEnabled }: InventoryRowProps) {
   const { colors, fonts } = useTheme();
   const subUnit = useFoodSubUnits()[row.foodId] ?? null;
   const { days } = row;
@@ -79,26 +63,6 @@ function InventoryRow({
         : days <= 1
           ? colors.warn
           : colors.textMuted;
-
-  // Highlight pulse: ramp in 200ms, hold 600ms, ramp out 700ms — total ~1.5s.
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    if (!highlight) return;
-    pulse.value = 0;
-    pulse.value = withSequence(
-      withTiming(1, { duration: 200 }),
-      withDelay(600, withTiming(0, { duration: 700 })),
-    );
-  }, [highlight, pulse]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      pulse.value,
-      [0, 1],
-      [colors.surface, colors.accentSoft],
-    ),
-    transform: [{ scale: 1 + pulse.value * 0.012 }],
-  }));
 
   // A JS Pressable rather than a gesture-handler RectButton: inside
   // LotOutcomeSwipe, the swipeable's tap gesture keeps a RectButton's onPress
@@ -113,17 +77,15 @@ function InventoryRow({
       android_ripple={{ color: colors.border, foreground: true }}
       style={ANDROID_CARD && { ...ANDROID_CARD, backgroundColor: colors.surface }}
     >
-      <Animated.View
-        style={[
-          {
-            borderRadius: card.borderRadius,
-            shadowColor: card.shadowColor,
-            shadowOffset: card.shadowOffset,
-            shadowOpacity: card.shadowOpacity,
-            shadowRadius: card.shadowRadius,
-          },
-          animatedStyle,
-        ]}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: card.borderRadius,
+          shadowColor: card.shadowColor,
+          shadowOffset: card.shadowOffset,
+          shadowOpacity: card.shadowOpacity,
+          shadowRadius: card.shadowRadius,
+        }}
       >
         <View style={ROW_CONTENT_STYLE}>
           <FoodPhoto
@@ -173,7 +135,7 @@ function InventoryRow({
             </Text>
           ) : null}
         </View>
-      </Animated.View>
+      </View>
     </RecipePressable>
   );
 }
