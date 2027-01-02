@@ -25,9 +25,10 @@ const recipe = { recipe_id: "r1" } as RecipeSuggestion;
 const store = () => useRecipeWaitStore.getState();
 
 async function endWith(ending: WaitEnding) {
-  await renderHook(() => useWaitCue());
+  const { rerender } = await renderHook(() => useWaitCue());
   await act(() => store().begin({ startedAt: Date.now(), steps: [] }));
   await act(() => store().end(store().wait!.startedAt, ending));
+  return rerender;
 }
 const pass = (seconds: number) =>
   act(() => jest.advanceTimersByTime(seconds * 1000));
@@ -36,7 +37,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockReducedMotion.current = false;
-  store().clear();
+  useRecipeWaitStore.setState({ wait: null });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -79,6 +80,15 @@ describe("useWaitCue", () => {
     mockReducedMotion.current = true;
     await endWith({ kind: "served", at: 1, recipe });
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't play again when Reduce Motion is turned on afterward", async () => {
+    const rerender = await endWith({ kind: "served", at: 1, recipe });
+    await pass(10);
+    mockReducedMotion.current = true;
+    await rerender({});
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 
   it("respects silent mode and leaves music playing", async () => {
