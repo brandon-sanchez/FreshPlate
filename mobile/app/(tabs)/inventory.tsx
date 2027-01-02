@@ -272,17 +272,24 @@ export default function InventoryScreen() {
     ),
     [noMatches, canClear, changeFilters, query, highlightRestored, revealUsedUpFooter],
   );
-  const refreshing = inventory.isFetching && !inventory.isPending;
   const { refetch } = inventory;
+  // UIRefreshControl keeps spinning when a refresh starts from code while its
+  // screen is hidden, so the spinner follows only pulls, not background refetches.
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshFromPull = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
   const refreshControl = useMemo(
     () => (
       <RefreshControl
         refreshing={refreshing}
-        onRefresh={() => void refetch()}
+        onRefresh={refreshFromPull}
         tintColor={colors.accent}
       />
     ),
-    [refreshing, refetch, colors.accent],
+    [refreshing, refreshFromPull, colors.accent],
   );
   const shownGroup = pendingGroup ?? groupBy;
   const totalCount = allRows.length;
