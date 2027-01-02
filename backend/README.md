@@ -15,7 +15,9 @@ cp .env.example .env
 
 In `.env`, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and `GEMINI_API_KEY`. Projects that still use legacy Supabase keys can set `SUPABASE_SERVICE_ROLE_KEY` instead of `SUPABASE_SECRET_KEY`.
 
-Keep `SUPABASE_SECRET_KEY` in the backend environment only. Never put it in the mobile app or in an `EXPO_PUBLIC_` variable. The backend uses it for the recipe feed functions, which only the service role can call.
+Keep `SUPABASE_SECRET_KEY` in the backend environment only. Never put it in the mobile app or in an `EXPO_PUBLIC_` variable. The backend uses it for work that members can't do themselves, such as storing recipe feeds and generated photos and deleting an account.
+
+To generate recipe and food photos, add `OPENAI_API_KEY` and `IMAGE_GENERATION_ENABLED=true`. OpenAI bills each photo.
 
 To send traces to LangSmith, also set the optional `LANGSMITH_` variables in `.env`.
 
