@@ -16,10 +16,6 @@ import { useAuthStore } from "@/stores/auth";
 
 const SORRY_CHEF_SHOWS_FOR_MS = 520;
 
-function wasCanceled(error: unknown) {
-  return (error as { code?: string } | null)?.code === "ERR_REQUEST_CANCELED";
-}
-
 function wayToFix(error: unknown) {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
   return message.includes("network") || message.includes("fetch")
@@ -67,8 +63,7 @@ export default function LoginScreen() {
       await (provider === "apple" ? signInWithApple() : signInWithGoogle());
       setBusy(null);
     } catch (error) {
-      if (wasCanceled(error)) setBusy(null);
-      else apologize(wayToFix(error));
+      apologize(wayToFix(error));
     }
   };
 

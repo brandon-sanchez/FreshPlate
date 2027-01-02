@@ -36,8 +36,17 @@ type AuthState = {
   householdId: string | null;
   isLoading: boolean;
   initialize: () => void;
-  signInWithGoogle: () => Promise<void>;
-  signInWithApple: () => Promise<void>;
+  /**
+   * Signs in with Google in a browser. Resolves to `true` once the session
+   * and household are in the store, or `false` when someone closes the
+   * browser. Rejects when signing in or loading the household fails.
+   */
+  signInWithGoogle: () => Promise<boolean>;
+  /**
+   * Signs in with Apple's own sheet, and saves the name Apple shares the
+   * first time. Resolves and rejects like `signInWithGoogle`.
+   */
+  signInWithApple: () => Promise<boolean>;
   /**
    * Signs out. `"global"`, the default, also revokes the user's sessions on
    * other devices; `"local"` only forgets this device's session.
@@ -84,6 +93,56 @@ async function loadHouseholdId(userId: string): Promise<string | null> {
   return data?.household_id ?? null;
 }
 
+const SIGNED_OUT = {
+  session: null,
+  user: null,
+  householdId: null,
+  isLoading: false,
+} as const;
+
+async function enterHouseholdOrSignOut(session: Session) {
+  try {
+    const householdId = await loadHouseholdId(session.user.id);
+    if (householdId === null) throw new Error("The account has no household");
+    useAuthStore.setState({
+      session,
+      user: session.user,
+      householdId,
+      isLoading: false,
+    });
+  } catch (error) {
+    useAuthStore.setState(SIGNED_OUT);
+    await supabase.auth.signOut();
+    throw error;
+  }
+}
+
+async function followSession(session: Session | null) {
+  if (!session?.user) {
+    useAuthStore.setState(SIGNED_OUT);
+    return;
+  }
+  try {
+    await enterHouseholdOrSignOut(session);
+  } catch (error) {
+    console.error("Failed to load household:", error);
+  }
+}
+
+async function askApple() {
+  try {
+    return await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_REQUEST_CANCELED") return null;
+    throw error;
+  }
+}
+
 let initialized = false;
 
 /**
@@ -92,7 +151,7 @@ let initialized = false;
  * household is missing or fails to load. `isLoading` stays `true` until the
  * first session check settles.
  */
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>(() => ({
   session: null,
   user: null,
   householdId: null,
@@ -102,78 +161,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (initialized) return;
     initialized = true;
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) {
-        set({ session: null, user: null, householdId: null, isLoading: false });
-        return;
-      }
-      try {
-        const hh = await loadHouseholdId(session.user.id);
-        if (hh === null) {
-          set({
-            session: null,
-            user: null,
-            householdId: null,
-            isLoading: false,
-          });
-          await supabase.auth.signOut();
-          return;
-        } else {
-          set({
-            session,
-            user: session.user,
-            householdId: hh,
-            isLoading: false,
-          });
-        }
-      } catch (_err) {
-        console.error("Failed to load household:", _err);
-        set({ session: null, user: null, householdId: null, isLoading: false });
-        await supabase.auth.signOut();
-      }
-    });
+    void supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => followSession(session));
 
     supabase.auth.onAuthStateChange((_event, session) => {
-      (async () => {
-        if (!session?.user) {
-          set({
-            session: null,
-            user: null,
-            householdId: null,
-            isLoading: false,
-          });
-          return;
-        }
-        try {
-          const hh = await loadHouseholdId(session.user.id);
-          if (hh === null) {
-            set({
-              session: null,
-              user: null,
-              householdId: null,
-              isLoading: false,
-            });
-            await supabase.auth.signOut();
-            return;
-          } else {
-            set({
-              session,
-              user: session.user,
-              householdId: hh,
-              isLoading: false,
-            });
-          }
-        } catch (_err) {
-          console.error("Failed to refetch household:", _err);
-          set({
-            session: null,
-            user: null,
-            householdId: null,
-            isLoading: false,
-          });
-          await supabase.auth.signOut();
-        }
-      })();
+      void followSession(session);
     });
   },
 
@@ -214,25 +207,25 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
     });
 
-    if (!redirectUrl) return;
+    if (!redirectUrl) return false;
 
     const tokens = extractSessionFromUrl(redirectUrl);
-    if (!tokens) return;
+    if (!tokens) return false;
 
-    const { error: sessionError } = await supabase.auth.setSession(tokens);
+    const { data: entered, error: sessionError } =
+      await supabase.auth.setSession(tokens);
     if (sessionError) throw sessionError;
+    if (!entered.session) throw new Error("No session for the Google account");
+    await enterHouseholdOrSignOut(entered.session);
+    return true;
   },
 
   //  Apple Sign-In
   signInWithApple: async () => {
     // Uses a native iOS dialog — no browser needed.
     // The login screen hides this button on Android since it's iOS-only.
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-    });
+    const credential = await askApple();
+    if (!credential) return false;
 
     if (!credential.identityToken) {
       throw new Error("No identity token from Apple");
@@ -262,6 +255,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         console.warn("Failed to persist Apple display_name:", err);
       }
     }
+    await enterHouseholdOrSignOut(data.session);
+    return true;
   },
 
   signOut: async (scope) => {
