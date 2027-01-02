@@ -12,6 +12,7 @@ from app.ai.agents.kitchen_basics import KitchenBasics
 from app.models.recipes import RecipeSuggestion
 from app.services.recipe_feed_store import (
     RecipeFeedSession,
+    RecipeFeedStoreError,
     SupabaseRecipeFeedStore,
 )
 
@@ -122,6 +123,58 @@ async def test_store_uses_scoped_reads_and_backend_only_atomic_writes() -> None:
     assert client.calls[3]["url"].endswith("/rpc/claim_recipe_feed_refill")
     assert client.calls[4]["url"].endswith("/rpc/finalize_recipe_feed_refill")
     assert client.calls[4]["json"]["p_claim_id"] == str(claim_id)
+
+
+def _store(client: FakeHttpClient) -> SupabaseRecipeFeedStore:
+    return SupabaseRecipeFeedStore(
+        "user-jwt",
+        url="https://project.supabase.co",
+        publishable_key="publishable-key",
+        secret_key="backend-secret",
+        http_client=client,
+    )
+
+
+@pytest.mark.asyncio
+async def test_store_writes_a_recipes_steps_with_the_backend_key() -> None:
+    session_id = UUID("00000000-0000-0000-0000-000000000020")
+    user_id = "00000000-0000-0000-0000-000000000001"
+    first_stored = _recipe("Stored first")
+    client = FakeHttpClient(
+        [
+            httpx.Response(
+                200, json=[{"recipe": first_stored.model_dump(mode="json")}]
+            ),
+            httpx.Response(200, json=[]),
+        ]
+    )
+    store = _store(client)
+
+    stored = await store.set_recipe_steps(user_id, session_id, _recipe())
+    missing = await store.set_recipe_steps(user_id, session_id, _recipe())
+
+    assert (stored, missing) == (first_stored, None)
+    call = client.calls[0]
+    assert call["url"].endswith("/rpc/set_recipe_feed_item_steps")
+    assert call["headers"]["apikey"] == "backend-secret"
+    assert "Authorization" not in call["headers"]
+    assert call["json"] == {
+        "p_user_id": user_id,
+        "p_session_id": str(session_id),
+        "p_recipe": _recipe().model_dump(mode="json"),
+    }
+
+
+@pytest.mark.asyncio
+async def test_store_rejects_a_stored_recipe_it_cannot_read() -> None:
+    client = FakeHttpClient([httpx.Response(200, json=[{"recipe": {"title": 1}}])])
+
+    with pytest.raises(RecipeFeedStoreError):
+        await _store(client).set_recipe_steps(
+            "00000000-0000-0000-0000-000000000001",
+            UUID("00000000-0000-0000-0000-000000000020"),
+            _recipe(),
+        )
 
 
 @pytest.mark.asyncio
