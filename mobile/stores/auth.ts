@@ -1,13 +1,11 @@
 import { create } from "zustand";
+import { Platform } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
+import { authCallbackUrl, isAuthCallback } from "@/lib/authCallback";
 import { supabase } from "@/lib/supabase";
-
-// Where Supabase redirects after OAuth login completes.
-// Must match what's registered in: Supabase Dashboard → Auth → URL Configuration.
-const REDIRECT_URL = "freshplate://auth/callback";
 
 /**
  * Extracts session tokens from an OAuth callback URL.
@@ -181,10 +179,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   // Google OAuth Flow
   signInWithGoogle: async () => {
+    const callbackUrl = authCallbackUrl();
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: REDIRECT_URL,
+        redirectTo: callbackUrl,
         skipBrowserRedirect: true,
       },
     });
@@ -192,14 +191,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (error) throw error;
     if (!data.url) throw new Error("No OAuth URL returned");
 
-    /*
-     * Race openAuthSessionAsync against a Linking listener.
-     *
-     * The system sometimes intercepts the redirect to `freshplate://auth/callback`
-     * before openAuthSessionAsync resolves — the browser sheet dismisses but the
-     * promise hangs forever. The Linking listener catches that deep link as a
-     * fallback so the auth flow always completes.
-     */
     const redirectUrl = await new Promise<string | null>((resolve) => {
       let settled = false;
 
@@ -207,15 +198,16 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (settled) return;
         settled = true;
         subscription.remove();
-        WebBrowser.dismissAuthSession();
+        // Android has no auth session to dismiss, and expo-web-browser throws there.
+        if (Platform.OS !== "android") WebBrowser.dismissAuthSession();
         resolve(url);
       };
 
       const subscription = Linking.addEventListener("url", ({ url }) => {
-        if (url.startsWith(REDIRECT_URL)) finish(url);
+        if (isAuthCallback(url)) finish(url);
       });
 
-      WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URL).then((result) => {
+      WebBrowser.openAuthSessionAsync(data.url, callbackUrl).then((result) => {
         finish(result.type === "success" ? result.url : null);
       });
     });
