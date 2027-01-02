@@ -39,7 +39,8 @@ export const KITCHEN_COLORS = {
 } as const;
 
 const DESIGN_PHONE = { width: 390, height: 844 } as const;
-const COUNTER_TOP = 475;
+/** How far below the scene's top the counter starts, in design points. */
+export const COUNTER_TOP = 475;
 const COUNTER_EDGE = 54;
 /** Where the chef's drawing grid starts in the design, and its size there. */
 export const CHEF_GRID = { x: 84, y: 226, scale: 0.53 } as const;
@@ -116,7 +117,19 @@ export const Layer = memo(function Layer({ drawing, scale, style }: LayerProps) 
 
 type PartProps = { pose: SharedValue<ChefPose>; scale: number };
 
-function Face({ pose, scale, face }: PartProps & { face: ChefFace }) {
+/** The parts of a {@link ChefPose} that move the chef's body. */
+export type BodyPose = Pick<
+  ChefPose,
+  "face" | "bob" | "rise" | "eyesOpen" | "hatTilt"
+>;
+
+type BodyProps = {
+  pose: Pick<SharedValue<BodyPose>, "get">;
+  /** Points per unit of the chef's drawing grid. */
+  scale: number;
+};
+
+function Face({ pose, scale, face }: BodyProps & { face: ChefFace }) {
   const { features, eyes } = CHEF_FACES[face];
   const shown = useAnimatedStyle(() => ({
     opacity: pose.get().face === face ? 1 : 0,
@@ -138,7 +151,8 @@ function Face({ pose, scale, face }: PartProps & { face: ChefFace }) {
 
 const FACES = Object.keys(CHEF_FACES) as ChefFace[];
 
-function Body({ pose, scale }: PartProps) {
+/** Draws the chef without arms. Its 0,0 point is the corner of the chef's drawing grid. */
+export function Body({ pose, scale }: BodyProps) {
   const body = useAnimatedStyle(() => {
     const { bob, rise } = pose.get();
     const squash = bob * 0.0016;
@@ -446,7 +460,59 @@ const Tiles = memo(function Tiles({ frame }: { frame: SceneFrame }) {
   );
 });
 
-function Counter({ frame }: { frame: SceneFrame }) {
+type KitchenWallProps = {
+  /** The clock that sways the hanging tools, in seconds. */
+  seconds: SharedValue<number>;
+  frame: SceneFrame;
+  /** How far the shelf moves up from its usual place, in design points. */
+  shelfRise?: number;
+  /** Leaves out the tools and the shelf. */
+  bare?: boolean;
+};
+
+/** Draws the tiled wall with its hanging tools and shelf. */
+export function KitchenWall({
+  seconds,
+  frame,
+  shelfRise = 0,
+  bare = false,
+}: KitchenWallProps) {
+  const { scale, top, width } = frame;
+  return (
+    <>
+      <Tiles frame={frame} />
+      {!bare && (
+        <>
+          <View style={[styles.origin, { left: 0, top }]}>
+            <Layer drawing={RAIL} scale={scale} />
+            {HANGING_TOOLS.map((tool) => (
+              <HangingTool
+                key={tool.x}
+                seconds={seconds}
+                scale={scale}
+                tool={tool}
+              />
+            ))}
+          </View>
+          <View
+            style={[styles.origin, { left: width, top: top - shelfRise * scale }]}
+          >
+            <Layer drawing={SHELF} scale={scale} />
+          </View>
+        </>
+      )}
+    </>
+  );
+}
+
+type CounterProps = {
+  frame: SceneFrame;
+  /** The height of the counter's edge in design points, outlines included. */
+  edge?: number;
+};
+
+/** Draws the counter from its top down to the bottom of the view. */
+export function Counter({ frame, edge = COUNTER_EDGE }: CounterProps) {
   const { scale, top } = frame;
   return (
     <View
@@ -457,7 +523,7 @@ function Counter({ frame }: { frame: SceneFrame }) {
     >
       <View
         style={{
-          height: (COUNTER_EDGE - 6) * scale,
+          height: (edge - 6) * scale,
           backgroundColor: KITCHEN_COLORS.counterEdge,
           borderBottomWidth: 6 * scale,
           borderColor: CHEF_INK,
@@ -512,21 +578,7 @@ export default function KitchenScene({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Tiles frame={frame} />
-      <View style={[styles.origin, { left: 0, top: frame.top }]}>
-        <Layer drawing={RAIL} scale={frame.scale} />
-        {HANGING_TOOLS.map((tool) => (
-          <HangingTool
-            key={tool.x}
-            seconds={seconds}
-            scale={frame.scale}
-            tool={tool}
-          />
-        ))}
-      </View>
-      <View style={[styles.origin, { left: frame.width, top: frame.top }]}>
-        <Layer drawing={SHELF} scale={frame.scale} />
-      </View>
+      <KitchenWall seconds={seconds} frame={frame} />
       <View style={[styles.origin, chefPlace]}>
         <Body {...part} />
       </View>
