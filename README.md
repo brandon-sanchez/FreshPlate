@@ -126,7 +126,8 @@ You need Python 3.11, Node 22, the Supabase CLI, a Supabase project, and a Gemin
 	```
 
 3. In `mobile/.env`, set your Supabase URL and publishable key. Set `EXPO_PUBLIC_API_URL` to the address of the API.
-4. Start the app in the iOS simulator:
+4. In your Supabase project's Auth settings, turn on the Google provider. Add `exp://<metro host>:<port>/--/auth/callback` to the redirect URLs, with the address that Expo prints when it starts. Without that entry, Supabase doesn't send Google sign-in back to the app.
+5. Start the app in the iOS simulator:
 
 	```sh
 	npm run ios
