@@ -8,9 +8,10 @@ const LONGEST_STEP_MS = 50;
  * stall, such as the app going to the background, pauses it.
  *
  * @param stillAt - Holds the clock at this second, or `null` to let it run.
+ * @param from - The second a running clock starts at.
  */
-export function useSceneClock(stillAt: number | null) {
-  const seconds = useSharedValue(stillAt ?? 0);
+export function useSceneClock(stillAt: number | null, from = 0) {
+  const seconds = useSharedValue(stillAt ?? from);
   const frames = useFrameCallback(({ timeSincePreviousFrame }) => {
     const step = Math.min(timeSincePreviousFrame ?? 0, LONGEST_STEP_MS);
     seconds.set(seconds.get() + step / 1000);

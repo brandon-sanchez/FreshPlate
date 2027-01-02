@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/auth";
 
@@ -9,6 +9,22 @@ export type Profile = {
   avatar_url: string | null;
 };
 
+/** Returns the query for a user's `profiles` row, to load it before a screen needs it. */
+export function profileQuery(userId: string) {
+  return queryOptions({
+    queryKey: ["profile", userId],
+    queryFn: async (): Promise<Profile | null> => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url")
+        .eq("id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 /**
  * Returns the signed-in user's `profiles` row, or `null` when there is none,
  * under the query key `['profile', userId]`. Reads the user from
@@ -17,19 +33,7 @@ export type Profile = {
 export function useProfile() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
 
-  return useQuery({
-    queryKey: ["profile", userId],
-    enabled: !!userId,
-    queryFn: async (): Promise<Profile | null> => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_url")
-        .eq("id", userId!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  return useQuery({ ...profileQuery(userId ?? ""), enabled: !!userId });
 }
 
 /**

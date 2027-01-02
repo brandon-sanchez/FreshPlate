@@ -6,14 +6,18 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useQueryClient } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import SignInPage, {
   type SignInProvider,
 } from "@/components/sign-in/sign-in-page";
+import { profileQuery } from "@/hooks/useProfile";
 import { useSceneClock } from "@/hooks/useSceneClock";
 import { APOLOGY_S, WELCOME_STILL_S } from "@/lib/welcome-motion";
 import { useAuthStore } from "@/stores/auth";
+import { useSignInOpeningStore } from "@/stores/signInOpening";
 
+const LONGEST_NAME_WAIT_MS = 1500;
 const SORRY_CHEF_SHOWS_FOR_MS = 520;
 
 function wayToFix(error: unknown) {
@@ -34,6 +38,7 @@ export default function LoginScreen() {
   const sorry = useSharedValue(0);
   const [busy, setBusy] = useState<SignInProvider | null>(null);
   const alertTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const queryClient = useQueryClient();
   const signInWithApple = useAuthStore((s) => s.signInWithApple);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
 
@@ -57,12 +62,33 @@ export default function LoginScreen() {
     );
   };
 
+  const openHome = async (provider: SignInProvider) => {
+    const userId = useAuthStore.getState().user?.id;
+    if (userId) {
+      await Promise.race([
+        queryClient.prefetchQuery(profileQuery(userId)),
+        new Promise((resolve) => setTimeout(resolve, LONGEST_NAME_WAIT_MS)),
+      ]);
+    }
+    useSignInOpeningStore.setState({
+      isSigningIn: false,
+      opening: reducedMotion ? null : { provider, pageSeconds: seconds.get() },
+    });
+  };
+
   const signIn = async (provider: SignInProvider) => {
+    const stop = () => useSignInOpeningStore.setState({ isSigningIn: false });
     setBusy(provider);
+    useSignInOpeningStore.setState({ isSigningIn: true });
     try {
-      await (provider === "apple" ? signInWithApple() : signInWithGoogle());
+      if (await (provider === "apple" ? signInWithApple() : signInWithGoogle())) {
+        await openHome(provider);
+        return;
+      }
+      stop();
       setBusy(null);
     } catch (error) {
+      stop();
       apologize(wayToFix(error));
     }
   };

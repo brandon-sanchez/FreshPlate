@@ -4,7 +4,7 @@ import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import "react-native-reanimated";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { useColorScheme } from "react-native";
 import { useAuthStore } from "@/stores/auth";
@@ -18,6 +18,8 @@ import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
 import { tabBarTop } from "@/components/glass-tab-bar";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
 import { bindRecipeWaitAuthLifecycle } from "@/stores/recipeWait";
+import SignInOpeningStage from "@/components/sign-in/sign-in-opening";
+import { useSignInOpeningStore } from "@/stores/signInOpening";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +97,10 @@ function RootLayoutNav() {
   const session = useAuthStore((s) => s.session);
   const isLoading = useAuthStore((s) => s.isLoading);
   const initialize = useAuthStore((s) => s.initialize);
+  const isLeavingSignIn = useSignInOpeningStore(
+    (s) => s.isSigningIn || s.opening !== null,
+  );
+  const reducedMotion = useReducedMotion();
 
   // On app start: check for a saved session and set up the auth listener.
   useEffect(() => {
@@ -111,11 +117,11 @@ function RootLayoutNav() {
     if (!session && !inAuthGroup) {
       // Not logged in + not on login screen → send to login
       router.replace("/(auth)/login");
-    } else if (session && inAuthGroup) {
+    } else if (session && inAuthGroup && !isLeavingSignIn) {
       // Logged in + still on login screen → send to main app
       router.replace("/(tabs)");
     }
-  }, [session, isLoading, segments, router]);
+  }, [session, isLoading, isLeavingSignIn, segments, router]);
 
   // ThemeProvider gives all child screens access to light/dark theme colors.
   // Stack defines the available screen groups for navigation.
@@ -124,34 +130,42 @@ function RootLayoutNav() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider value={navigationTheme(scheme)}>
-            <Stack screenOptions={stackHeaderOptions(scheme)}>
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="item/[id]"
-                options={{ title: "Batch" }}
-              />
-              <Stack.Screen
-                name="food/[id]"
-                options={{ title: "" }}
-              />
-              <Stack.Screen
-                name="review-expired"
-                options={{ title: "Review expired" }}
-              />
-              <Stack.Screen
-                name="set-name"
-                options={{ headerShown: false, presentation: "modal" }}
-              />
-              <Stack.Screen
-                name="cook"
-                options={{ headerShown: false, presentation: "fullScreenModal" }}
-              />
-              <Stack.Screen
-                name="scan-review"
-                options={{ title: "Review item", headerBackTitle: "Scan" }}
-              />
-            </Stack>
+            <SignInOpeningStage>
+              <Stack screenOptions={stackHeaderOptions(scheme)}>
+                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="(tabs)"
+                  options={{
+                    headerShown: false,
+                    animation: reducedMotion ? "fade" : "none",
+                  }}
+                />
+                <Stack.Screen
+                  name="item/[id]"
+                  options={{ title: "Batch" }}
+                />
+                <Stack.Screen
+                  name="food/[id]"
+                  options={{ title: "" }}
+                />
+                <Stack.Screen
+                  name="review-expired"
+                  options={{ title: "Review expired" }}
+                />
+                <Stack.Screen
+                  name="set-name"
+                  options={{ headerShown: false, presentation: "modal" }}
+                />
+                <Stack.Screen
+                  name="cook"
+                  options={{ headerShown: false, presentation: "fullScreenModal" }}
+                />
+                <Stack.Screen
+                  name="scan-review"
+                  options={{ title: "Review item", headerBackTitle: "Scan" }}
+                />
+              </Stack>
+            </SignInOpeningStage>
           </ThemeProvider>
           <SafeAreaToast />
         </QueryClientProvider>

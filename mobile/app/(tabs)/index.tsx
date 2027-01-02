@@ -1,6 +1,7 @@
 import ActiveCookBanner from "@/components/active-cook-banner";
 import type { QueryStatus } from "@tanstack/react-query";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
@@ -11,6 +12,7 @@ import { firstNameFromMetadata, useAuthStore } from "@/stores/auth";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useHomeLayout } from "@/hooks/useHomeLayout";
 import { useHomeData } from "@/components/home/home-data";
+import { useOpeningRise } from "@/components/sign-in/sign-in-opening";
 import HomePrompt from "@/components/home/home-prompt";
 import HomeRows from "@/components/home/home-rows";
 import HomeListSkeleton from "@/components/home-list-skeleton";
@@ -39,6 +41,8 @@ export default function HomeScreen() {
     firstNameFromProfile(profile.data?.display_name) ??
     firstNameFromMetadata(user);
   const greeting = greetingFor(new Date().getHours());
+  const greetingRise = useOpeningRise("greetingRises");
+  const nameRise = useOpeningRise("nameRises");
 
   return (
     <ScrollView
@@ -62,21 +66,26 @@ export default function HomeScreen() {
         }}
       >
         <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontFamily: fonts.body,
-              fontSize: fontSize.callout,
-              letterSpacing: 0.2,
-              color: colors.textMuted,
-            }}
+          <Animated.Text
+            style={[
+              {
+                fontFamily: fonts.body,
+                fontSize: fontSize.callout,
+                letterSpacing: 0.2,
+                color: colors.textMuted,
+              },
+              greetingRise,
+            ]}
           >
             Good {greeting},
-          </Text>
-          <NameLine
-            name={resolvedName}
-            status={profile.status}
-            onSetName={() => router.push("/set-name")}
-          />
+          </Animated.Text>
+          <Animated.View style={nameRise}>
+            <NameLine
+              name={resolvedName}
+              status={profile.status}
+              onSetName={() => router.push("/set-name")}
+            />
+          </Animated.View>
         </View>
         <Pressable
           onPress={() => router.push("/(tabs)/profile")}
