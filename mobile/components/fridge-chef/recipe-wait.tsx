@@ -26,8 +26,9 @@ import KitchenScene, {
   counterFrontTop,
   fitScene,
 } from "@/components/fridge-chef/kitchen-scene";
+import { DEFAULT_PHOTO, measurePhotoFrame } from "@/components/fridge-chef/photo-frame";
 import Serving from "@/components/fridge-chef/serving";
-import { fontSize, lineHeight, radius } from "@/constants/theme";
+import { fontSize, lineHeight } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { useWaitClock } from "@/hooks/useWaitClock";
@@ -37,9 +38,9 @@ import {
   PLATE,
   SERVE_S,
   nextServeAt,
-  type PhotoFrame,
 } from "@/lib/serve-motion";
 import { dishOf, planWait, type WaitInput } from "@/lib/wait-plan";
+import { useRecipeWaitStore } from "@/stores/recipeWait";
 import type { RecipeSuggestion } from "@/types/recipes";
 
 type RecipeWaitProps = Pick<WaitInput, "preferences" | "foods" | "again"> & {
@@ -70,8 +71,9 @@ const RETRY_STARTS_AT_S = 0.42;
  * card. When making them fails, the thrown food never comes back down and the
  * cook can try again. The wait is planned once, when this mounts.
  *
- * With Reduce Motion on, or with the tab out of sight, the recipes take over
- * at once, and a failed try shows only its last moment.
+ * It shares the wait through `useRecipeWaitStore`, which the small chef on the
+ * other tabs shows. With Reduce Motion on, or with the tab out of sight, the
+ * recipes take over at once, and a failed try shows only its last moment.
  */
 export default function RecipeWait({
   preferences,
@@ -97,77 +99,89 @@ export default function RecipeWait({
   });
   const [steps] = useState(() => planWait({ preferences, foods, again }));
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [heldToss, setHeldToss] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const { seconds, tosses } = useWaitClock({
     startedAt,
     running: focused,
     reducedMotion,
   });
-  const { title, text, pan } =
-    steps[Math.min(heldToss ?? tosses, steps.length - 1)];
+  const ending = useRecipeWaitStore(({ wait }) =>
+    wait?.startedAt === startedAt ? wait.ending : null,
+  );
+  const shownToss = ending ? tossesBy(ending.at) : tosses;
+  const { title, text, pan } = steps[Math.min(shownToss, steps.length - 1)];
   const frame = useMemo(() => fitScene(size.width, size.height), [size]);
   const endsAt = useSharedValue(Infinity);
   const finish = useDerivedValue(() => seconds.get() - endsAt.get());
-  const photo = useSharedValue<PhotoFrame>({
-    x: 24,
-    y: 236,
-    width: 342,
-    height: 136,
-    corner: radius.xl,
-  });
+  const photo = useSharedValue(DEFAULT_PHOTO);
 
   useEffect(() => {
     if (focused) AccessibilityInfo.announceForAccessibility(title);
   }, [focused, title]);
 
-  const measurePhoto = useEffectEvent(() => {
-    photoRef?.current?.measureInWindow((x, y, width, height) => {
-      if (width === 0) return;
-      photo.set({
-        x: (x - frame.left) / frame.scale,
-        y: (y - frame.top) / frame.scale,
-        width: width / frame.scale,
-        height: height / frame.scale,
-        corner: radius.xl / frame.scale,
-      });
-    });
-  });
-  const finishWait = useEffectEvent(onServed);
-  const recipeId = served?.recipe_id;
-  const plays = focused && !reducedMotion;
-
+  const measurePhoto = useEffectEvent(() =>
+    measurePhotoFrame(photoRef, frame, (place) => photo.set(place)),
+  );
+  const { begin, end, clear, abandon, setKitchenShown } =
+    useRecipeWaitStore.getState();
   useEffect(() => {
-    if (recipeId === undefined) return;
-    AccessibilityInfo.announceForAccessibility("Your recipes are ready");
+    begin({ startedAt, steps });
+    return () => abandon(startedAt);
+  }, [abandon, begin, startedAt, steps]);
+
+  const endWait = useEffectEvent(() => {
+    const at = nextServeAt((Date.now() - startedAt) / 1000);
+    if (served) end(startedAt, { kind: "served", at, recipe: served, photoRef });
+    else {
+      end(startedAt, {
+        kind: "failed",
+        at,
+        retry: onRetry,
+        alreadyShown: failedFromStart,
+      });
+    }
+  });
+  const recipeId = served?.recipe_id;
+  useEffect(() => {
+    if (recipeId !== undefined || failed) endWait();
+  }, [recipeId, failed]);
+
+  const handOver = useEffectEvent(() => {
+    const smallChefHandsOver = !focused;
+    if (!smallChefHandsOver) clear();
+    onServed();
+  });
+  const plays = focused && !reducedMotion;
+  useEffect(() => {
+    if (!ending) return;
+    const isOver =
+      reducedMotion || (ending.kind === "failed" && ending.alreadyShown);
+    endsAt.set(isOver ? -ENDING_OVER_S : ending.at);
+    if (ending.kind === "failed") return;
     if (!plays) {
-      finishWait();
+      handOver();
       return;
     }
     const now = (Date.now() - startedAt) / 1000;
-    const start = nextServeAt(now);
-    setHeldToss(tossesBy(start));
-    endsAt.set(start);
     const after = (finishSeconds: number, run: () => void) =>
-      setTimeout(run, (start - now + finishSeconds) * 1000);
+      setTimeout(run, (ending.at - now + finishSeconds) * 1000);
     const timers = [
       after(CARD_SETTLED_S, measurePhoto),
       after(SERVE_S.grows, () => setRevealed(true)),
-      after(SERVE_S.done, finishWait),
+      after(SERVE_S.done, handOver),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [plays, recipeId, endsAt, startedAt]);
-
-  const startFailing = useEffectEvent(() => {
-    if (heldToss !== null && plays) return;
-    const now = (Date.now() - startedAt) / 1000;
-    const start = plays && !failedFromStart ? nextServeAt(now) : -ENDING_OVER_S;
-    endsAt.set(start);
-    setHeldToss(tossesBy(Math.max(start, 0)));
-  });
+  }, [ending, endsAt, plays, reducedMotion, startedAt]);
   useEffect(() => {
-    if (failed) startFailing();
-  }, [failed, plays]);
+    if (ending?.kind === "served") {
+      AccessibilityInfo.announceForAccessibility("Your recipes are ready");
+    }
+  }, [ending]);
+
+  useEffect(() => {
+    setKitchenShown(focused && !revealed);
+    return () => setKitchenShown(false);
+  }, [focused, revealed, setKitchenShown]);
 
   const leaving = useAnimatedStyle(() => {
     if (failed) return { opacity: 1, transform: [{ scale: 1 }] };
@@ -254,7 +268,7 @@ export default function RecipeWait({
           </Animated.View>
         )}
       </Animated.View>
-      {served && heldToss !== null && (
+      {served && ending && (
         <Serving
           finish={finish}
           frame={frame}
