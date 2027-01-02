@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react-native";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { fonts, fontSize } from "@/constants/theme";
 
-it("renders the title as a header in the display face", () => {
-  render(<ScreenHeader title="Inventory" />);
+it("renders the title as a header in the display face", async () => {
+  await render(<ScreenHeader title="Inventory" />);
 
   expect(screen.getByRole("header", { name: "Inventory" })).toHaveStyle({
     fontFamily: fonts.display,
@@ -12,8 +12,8 @@ it("renders the title as a header in the display face", () => {
   });
 });
 
-it("renders the accessory and the content below", () => {
-  render(
+it("renders the accessory and the content below", async () => {
+  await render(
     <ScreenHeader title="Recipes" accessory={<Text>Filter</Text>}>
       <Text>33 items</Text>
     </ScreenHeader>,

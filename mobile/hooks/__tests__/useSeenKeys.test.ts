@@ -8,17 +8,17 @@ function token(foodId: string): ViewToken<Row> {
   return { item: { foodId }, key: foodId, index: 0, isViewable: true };
 }
 
-it("remembers every row that has been on screen", () => {
-  const { result } = renderHook(() => useSeenKeys<Row>((row) => row.foodId));
+it("remembers every row that has been on screen", async () => {
+  const { result } = await renderHook(() => useSeenKeys<Row>((row) => row.foodId));
   expect(result.current.seen.size).toBe(0);
 
-  act(() =>
+  await act(() =>
     result.current.listProps.onViewableItemsChanged({
       viewableItems: [token("a"), token("b")],
       changed: [],
     }),
   );
-  act(() =>
+  await act(() =>
     result.current.listProps.onViewableItemsChanged({
       viewableItems: [token("c")],
       changed: [],
@@ -28,9 +28,9 @@ it("remembers every row that has been on screen", () => {
   expect([...result.current.seen]).toEqual(["a", "b", "c"]);
 });
 
-it("keeps the same set, so the list skips a re-render, when no new row comes on screen", () => {
-  const { result } = renderHook(() => useSeenKeys<Row>((row) => row.foodId));
-  act(() =>
+it("keeps the same set, so the list skips a re-render, when no new row comes on screen", async () => {
+  const { result } = await renderHook(() => useSeenKeys<Row>((row) => row.foodId));
+  await act(() =>
     result.current.listProps.onViewableItemsChanged({
       viewableItems: [token("a")],
       changed: [],
@@ -38,7 +38,7 @@ it("keeps the same set, so the list skips a re-render, when no new row comes on 
   );
   const before = result.current.seen;
 
-  act(() =>
+  await act(() =>
     result.current.listProps.onViewableItemsChanged({
       viewableItems: [token("a")],
       changed: [],
@@ -48,9 +48,9 @@ it("keeps the same set, so the list skips a re-render, when no new row comes on 
   expect(result.current.seen).toBe(before);
 });
 
-it("skips section headers", () => {
-  const { result } = renderHook(() => useSeenKeys<Row>((row) => row.foodId));
-  act(() =>
+it("skips section headers", async () => {
+  const { result } = await renderHook(() => useSeenKeys<Row>((row) => row.foodId));
+  await act(() =>
     result.current.listProps.onViewableItemsChanged({
       viewableItems: [{ ...token("header"), index: null }, token("a")],
       changed: [],

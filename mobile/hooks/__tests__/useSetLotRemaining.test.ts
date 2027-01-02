@@ -19,7 +19,7 @@ import { useSetLotRemaining } from "@/hooks/useSetLotRemaining";
 const showToast = Toast.show as jest.Mock;
 const lot = { id: "lot-1", updated_at: "2026-11-09T10:00:00.123456+00:00", name: "Milk" };
 
-function setup() {
+async function setup() {
   const client = new QueryClient({
     // gcTime: 0 stops cache GC timers from keeping the Jest worker alive.
     defaultOptions: { mutations: { retry: false, gcTime: 0 } },
@@ -27,7 +27,7 @@ function setup() {
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client }, children);
-  const { result } = renderHook(() => useSetLotRemaining(), { wrapper });
+  const { result } = await renderHook(() => useSetLotRemaining(), { wrapper });
   return { result, invalidate };
 }
 
@@ -38,9 +38,9 @@ beforeEach(() => {
 
 it("sets a fill level with the batch's last-read version and refreshes the inventory", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result, invalidate } = setup();
+  const { result, invalidate } = await setup();
 
-  act(() => result.current.mutate({ lot, remaining: { fraction: 0.5 } }));
+  await act(() => result.current.mutate({ lot, remaining: { fraction: 0.5 } }));
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(mockRpc).toHaveBeenCalledWith("set_lot_remaining", {
@@ -56,9 +56,9 @@ it("sets a fill level with the batch's last-read version and refreshes the inven
 
 it("sets an exact amount", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result } = setup();
+  const { result } = await setup();
 
-  act(() => result.current.mutate({ lot, remaining: { quantity: 320 } }));
+  await act(() => result.current.mutate({ lot, remaining: { quantity: 320 } }));
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(mockRpc).toHaveBeenCalledWith(
@@ -71,9 +71,9 @@ it.each(["STALE", "LOT_NOT_LIVE", "FULL_SIZE_UNKNOWN"])(
   "says another phone changed the batch when the database answers %s, and refreshes",
   async (code) => {
     mockRpc.mockResolvedValue({ error: { message: code } });
-    const { result, invalidate } = setup();
+    const { result, invalidate } = await setup();
 
-    act(() => result.current.mutate({ lot, remaining: { fraction: 0.25 } }));
+    await act(() => result.current.mutate({ lot, remaining: { fraction: 0.25 } }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(showToast).toHaveBeenCalledWith(
@@ -85,9 +85,9 @@ it.each(["STALE", "LOT_NOT_LIVE", "FULL_SIZE_UNKNOWN"])(
 
 it("blames the connection for any other failure", async () => {
   mockRpc.mockResolvedValue({ error: { message: "Failed to fetch" } });
-  const { result } = setup();
+  const { result } = await setup();
 
-  act(() => result.current.mutate({ lot, remaining: { fraction: 1 } }));
+  await act(() => result.current.mutate({ lot, remaining: { fraction: 1 } }));
 
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(showToast).toHaveBeenCalledWith(

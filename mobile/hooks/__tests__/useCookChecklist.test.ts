@@ -116,7 +116,7 @@ async function setup() {
   const onConfirmed = jest.fn();
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client }, children);
-  const hook = renderHook(() => useCookChecklist({ onConfirmed }), { wrapper });
+  const hook = await renderHook(() => useCookChecklist({ onConfirmed }), { wrapper });
   await waitFor(() => expect(hook.result.current.status).toBe("ready"));
   await waitFor(() => expect(hook.result.current.addable).toHaveLength(1));
   return { ...hook, invalidate, onConfirmed };
@@ -177,7 +177,7 @@ it("deducts the confirmed amounts, refreshes the inventory and ends the cook", a
   respond([planWith(6)], () => ({ data: { cook_event_id: "event-1" } }));
   const { result, invalidate, onConfirmed } = await setup();
 
-  act(() => result.current.setAmount("eggs", 2));
+  await act(() => result.current.setAmount("eggs", 2));
   await act(() => result.current.confirm());
 
   const [path, init] = mockApiFetch.mock.calls[1];
@@ -213,7 +213,7 @@ it("reloads stock and marks the changed lines when another cook got there first"
     throw new ApiError(409, "Some ingredients changed", "STOCK_CHANGED");
   });
   const { result } = await setup();
-  act(() =>
+  await act(() =>
     result.current.addFood({
       foodId: "rice",
       name: "Basmati rice",
@@ -235,7 +235,7 @@ it("reloads stock and marks the changed lines when another cook got there first"
   ]);
   expect(useActiveCookStore.getState().activeCook?.recipe.recipe_id).toBe("r1");
 
-  act(() => result.current.setAmount("eggs", 2));
+  await act(() => result.current.setAmount("eggs", 2));
   expect(result.current.lines[0].changed).toBeNull();
 });
 
@@ -273,12 +273,12 @@ it("adds and removes foods the recipe didn't list", async () => {
   respond([planWith(6)], () => ({}));
   const { result } = await setup();
 
-  act(() => result.current.addFood(result.current.addable[0]));
+  await act(() => result.current.addFood(result.current.addable[0]));
   expect(result.current.lines.map((l) => [l.foodId, l.amount])).toEqual([
     ["eggs", 3],
     ["rice", 5],
   ]);
 
-  act(() => result.current.removeFood("rice"));
+  await act(() => result.current.removeFood("rice"));
   expect(result.current.lines.map((l) => l.foodId)).toEqual(["eggs"]);
 });

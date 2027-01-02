@@ -8,10 +8,10 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 
-it("explains the missing page and returns Home", () => {
-  render(<NotFoundScreen />);
+it("explains the missing page and returns Home", async () => {
+  await render(<NotFoundScreen />);
 
   expect(screen.getByText("This page doesn't exist")).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole("button", { name: "Go to Home" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Go to Home" }));
   expect(mockReplace).toHaveBeenCalledWith("/");
 });
