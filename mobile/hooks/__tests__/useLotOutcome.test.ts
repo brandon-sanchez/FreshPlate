@@ -37,9 +37,9 @@ beforeEach(() => {
 
 it("records a used-up food and offers to undo it", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
 
   await waitFor(() => expect(showToast).toHaveBeenCalled());
   expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -52,9 +52,9 @@ it("records a used-up food and offers to undo it", async () => {
 
 it("records every batch of a tossed food and undo restores the same batches", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["a", "b"], outcome: "tossed", name: "Milk" }, jest.fn()));
+  await act(() => result.current.record({ lotIds: ["a", "b"], outcome: "tossed", name: "Milk" }, jest.fn()));
   await waitFor(() => expect(showToast).toHaveBeenCalled());
   expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
     p_household_id: "household-1",
@@ -64,7 +64,7 @@ it("records every batch of a tossed food and undo restores the same batches", as
   const toast = lastToast();
   expect(toast).toMatchObject({ type: "undo", text1: "Milk tossed", text2: "2 batches" });
 
-  act(() => toast.props.onUndo());
+  await act(() => toast.props.onUndo());
 
   await waitFor(() => expect(lastToast()).toMatchObject({ type: "success", text1: "Restored" }));
   expect(mockRpc).toHaveBeenLastCalledWith("restore_lots", {
@@ -76,9 +76,9 @@ it("records every batch of a tossed food and undo restores the same batches", as
 it("blames the connection and lets the caller react when recording fails", async () => {
   mockRpc.mockResolvedValue({ error: { message: "Failed to fetch" } });
   const onError = jest.fn();
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, onError));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, onError));
 
   await waitFor(() => expect(onError).toHaveBeenCalled());
   expect(lastToast()).toMatchObject({
@@ -91,9 +91,9 @@ it("blames the connection and lets the caller react when recording fails", async
 it("says another phone changed the food when its batches are no longer live", async () => {
   mockRpc.mockResolvedValue({ error: { message: "LOT_NOT_LIVE" } });
   const onError = jest.fn();
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, onError));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, onError));
 
   await waitFor(() => expect(onError).toHaveBeenCalled());
   expect(lastToast()).toMatchObject({
@@ -106,11 +106,11 @@ it("says another phone changed the food when its batches are no longer live", as
 async function recordThenUndo(restoreError: { message: string }) {
   mockRpc.mockResolvedValueOnce({ error: null });
   mockRpc.mockResolvedValueOnce({ error: restoreError });
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "tossed", name: "Milk" }, jest.fn()));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "tossed", name: "Milk" }, jest.fn()));
   await waitFor(() => expect(showToast).toHaveBeenCalled());
-  act(() => lastToast().props.onUndo());
+  await act(() => lastToast().props.onUndo());
 }
 
 it("says the undo failed on a connection error", async () => {
@@ -139,12 +139,12 @@ it("says the undo failed because another phone changed the batches", async () =>
 
 it("undoes once however many times Undo is tapped", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
   await waitFor(() => expect(showToast).toHaveBeenCalled());
   const { onUndo } = lastToast().props;
-  act(() => {
+  await act(() => {
     onUndo();
     onUndo();
   });
@@ -155,13 +155,13 @@ it("undoes once however many times Undo is tapped", async () => {
 
 it("still undoes after the row that recorded the batches is gone", async () => {
   mockRpc.mockResolvedValue({ error: null });
-  const { result, unmount } = renderHook(() => useLotOutcome(), { wrapper });
+  const { result, unmount } = await renderHook(() => useLotOutcome(), { wrapper });
 
-  act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
+  await act(() => result.current.record({ lotIds: ["lot-1"], outcome: "used", name: "Milk" }, jest.fn()));
   await waitFor(() => expect(showToast).toHaveBeenCalled());
   const { onUndo } = lastToast().props;
-  unmount();
-  act(() => onUndo());
+  await unmount();
+  await act(() => onUndo());
 
   await waitFor(() => expect(lastToast()).toMatchObject({ type: "success", text1: "Restored" }));
   expect(mockRpc).toHaveBeenLastCalledWith("restore_lots", {

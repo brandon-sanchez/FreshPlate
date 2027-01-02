@@ -83,7 +83,7 @@ describe("useAddItem", () => {
 
   it("adds a counted batch through add_lot with its each label and no package", async () => {
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate({
       ...validInput,
       amount: { stockBase: "each", eachLabel: "bag", quantity: 2 },
@@ -136,7 +136,7 @@ describe("useAddItem", () => {
       },
     ],
   ])("adds %s as a measured lot", async (_, amount, args) => {
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate({ ...validInput, name: "Milk", amount });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -149,7 +149,7 @@ describe("useAddItem", () => {
 
   it("reports a merge into an existing lot", async () => {
     rpcResolves(true);
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate(validInput);
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -161,7 +161,7 @@ describe("useAddItem", () => {
     ["Food 7c1e is stored as ml", "ml"],
   ])("reads the tracked unit from %j", async (details, trackedUnit) => {
     rpcFailsWith("STOCK_BASE_MISMATCH", details);
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate(validInput);
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -173,7 +173,7 @@ describe("useAddItem", () => {
 
   it("surfaces other RPC errors unchanged", async () => {
     rpcFailsWith("Quantity must be finite and positive", null);
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate(validInput);
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -186,7 +186,7 @@ describe("useAddItem", () => {
   it("adds into an existing container through add_to_lot", async () => {
     mockRpc.mockResolvedValue({ data: null, error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate({
       ...validInput,
       name: "Horchata",
@@ -210,7 +210,7 @@ describe("useAddItem", () => {
 
   it("reads the tracked unit when a container's food is tracked in another unit", async () => {
     rpcFailsWith("STOCK_BASE_MISMATCH", "Food 7c1e is stored as ml");
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate({ ...validInput, into_lot_id: "lot-jug" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -219,7 +219,7 @@ describe("useAddItem", () => {
 
   it("says the container changed elsewhere when it is no longer live", async () => {
     rpcFailsWith("LOT_NOT_LIVE", null);
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate({ ...validInput, into_lot_id: "lot-jug" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -234,7 +234,7 @@ describe("useAddItem", () => {
       householdId: null,
     });
 
-    const { result } = renderHook(() => useAddItem(), { wrapper });
+    const { result } = await renderHook(() => useAddItem(), { wrapper });
     result.current.mutate(validInput);
 
     await waitFor(() => expect(result.current.isError).toBe(true));

@@ -12,6 +12,7 @@ import { imageQueryPolicy } from "@/lib/image-query";
  * placeholder.
  *
  * @param recipeId - The recipe snapshot's `recipe_id`.
+ * @param options - Query options.
  * @param options.enabled - `false` defers the request, for example for feed
  * cards the user has not reached yet, since the first request may start a
  * paid generation. Defaults to `true`.

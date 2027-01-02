@@ -158,6 +158,12 @@ def _validated_embedding(query_embedding: Sequence[float]) -> list[float]:
 
 
 def validate_search_options(limit: int, match_threshold: float) -> None:
+    """Check the options shared by every recipe search.
+
+    Raises:
+        ValueError: When ``limit`` is not an integer from 1 to
+            `MAX_MATCH_LIMIT`, or ``match_threshold`` is outside -1 to 1.
+    """
     if not isinstance(limit, int) or isinstance(limit, bool):
         raise ValueError("Search limit must be an integer")
     if not 1 <= limit <= MAX_MATCH_LIMIT:

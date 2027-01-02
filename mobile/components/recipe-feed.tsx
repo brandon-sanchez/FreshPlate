@@ -3,7 +3,7 @@ import {
   FlatList,
   View,
   useWindowDimensions,
-  type ViewToken,
+  type ListViewToken,
 } from "react-native";
 import type { ReactNode } from "react";
 import Animated, { Easing, LinearTransition } from "react-native-reanimated";
@@ -139,7 +139,7 @@ export default function RecipeFeed({
     onNearEndRef.current = onNearEnd;
   }, [recipes, onNearEnd]);
   const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const indexes = viewableItems
         .map((item) => item.index)
         .filter((index): index is number => index !== null);
@@ -341,7 +341,7 @@ export default function RecipeFeed({
             data={recipes}
             keyExtractor={(recipe) => recipe.recipe_id}
             renderItem={renderItem}
-            ListFooterComponent={footer}
+            ListFooterComponent={footer ?? undefined}
             extraData={revealedIds}
             itemLayoutAnimation={
               reducedMotion ? undefined : replacementTransition

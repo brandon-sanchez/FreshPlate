@@ -3,7 +3,7 @@ import { Animated, Keyboard, Platform, StyleSheet, Text, View } from "react-nati
 import {
   BottomTabBarHeightCallbackContext,
   type BottomTabBarProps,
-} from "@react-navigation/bottom-tabs";
+} from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
 import GlassSurface from "@/components/glass-surface";
@@ -59,7 +59,8 @@ function iconForRoute(name: string) {
 export default function GlassTabBar({
   state,
   descriptors,
-  navigation,
+  emitter,
+  navigateToTab,
 }: BottomTabBarProps) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
@@ -149,16 +150,16 @@ export default function GlassTabBar({
               accessibilityState={{ selected }}
               testID={"tab-" + route.name}
               onPress={() => {
-                const event = navigation.emit({
+                const event = emitter.emit({
                   type: "tabPress",
                   target: route.key,
                   canPreventDefault: true,
                 });
                 if (!selected && !event.defaultPrevented)
-                  navigation.navigate(route.name, route.params);
+                  navigateToTab(route.key);
               }}
               onLongPress={() =>
-                navigation.emit({ type: "tabLongPress", target: route.key })
+                emitter.emit({ type: "tabLongPress", target: route.key })
               }
               style={{
                 flex: 1,

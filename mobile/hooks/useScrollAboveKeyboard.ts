@@ -1,5 +1,5 @@
 import { RefObject, useEffect, useRef } from "react";
-import { Keyboard, Platform, ScrollView, View } from "react-native";
+import { Keyboard, Platform, type ScrollViewInstance, type ViewInstance } from "react-native";
 
 /**
  * Keeps a view inside a scroll view `gap` points above the iOS keyboard while
@@ -21,8 +21,8 @@ import { Keyboard, Platform, ScrollView, View } from "react-native";
  * @param gap - Space between the view's bottom edge and the keyboard, in points.
  */
 export function useScrollAboveKeyboard(
-  scrollRef: RefObject<ScrollView | null>,
-  targetRef: RefObject<View | null>,
+  scrollRef: RefObject<ScrollViewInstance | null>,
+  targetRef: RefObject<ViewInstance | null>,
   gap: number,
 ) {
   const focused = useRef(false);

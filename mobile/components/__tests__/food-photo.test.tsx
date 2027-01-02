@@ -41,7 +41,7 @@ const findPhoto = () =>
 
 it("shows the thumbnail, hidden from screen readers beside the food's name", async () => {
   mockFetchFoodImage.mockResolvedValue(ready);
-  renderPhoto();
+  await renderPhoto();
   const photo = await findPhoto();
   expect(photo.props.source).toEqual([
     expect.objectContaining({ uri: ready.url, cacheKey: "ingredient:tomato" }),
@@ -59,7 +59,7 @@ it.each(["disabled", "budget_exhausted", "failed"] as const)(
       expires_at: null,
       reason,
     });
-    renderPhoto();
+    await renderPhoto();
     expect(
       await screen.findByTestId("food-photo-placeholder", {
         includeHiddenElements: true,
@@ -71,16 +71,16 @@ it.each(["disabled", "budget_exhausted", "failed"] as const)(
   },
 );
 
-it("shows the loading placeholder while the thumbnail is generated", () => {
+it("shows the loading placeholder while the thumbnail is generated", async () => {
   mockFetchFoodImage.mockReturnValue(new Promise(() => {}));
-  renderPhoto();
+  await renderPhoto();
   expect(
     screen.getByTestId("food-photo-loading", { includeHiddenElements: true }),
   ).toBeTruthy();
 });
 
 it("keeps the placeholder for an ingredient with no food", async () => {
-  renderPhoto({ foodId: null });
+  await renderPhoto({ foodId: null });
   await act(async () => {});
   expect(
     screen.getByTestId("food-photo-placeholder", {
@@ -92,7 +92,7 @@ it("keeps the placeholder for an ingredient with no food", async () => {
 
 it("asks for no thumbnail while disabled", async () => {
   mockFetchFoodImage.mockResolvedValue(ready);
-  renderPhoto({ enabled: false });
+  await renderPhoto({ enabled: false });
   await act(async () => {});
   expect(mockFetchFoodImage).not.toHaveBeenCalled();
   expect(
@@ -105,13 +105,13 @@ it("asks for no thumbnail while disabled", async () => {
 it("re-signs once when the image cannot load, then keeps the placeholder", async () => {
   const resigned = { ...ready, url: "https://storage.test/tomato.webp?token=2" };
   mockFetchFoodImage.mockResolvedValueOnce(ready).mockResolvedValue(resigned);
-  renderPhoto();
-  fireEvent(await findPhoto(), "error", { nativeEvent: { error: "403" } });
+  await renderPhoto();
+  await fireEvent(await findPhoto(), "error", { nativeEvent: { error: "403" } });
   const retried = await findPhoto();
   expect(retried.props.source).toEqual([
     expect.objectContaining({ uri: resigned.url }),
   ]);
-  fireEvent(retried, "error", { nativeEvent: { error: "404" } });
+  await fireEvent(retried, "error", { nativeEvent: { error: "404" } });
   expect(
     screen.queryByTestId("food-photo-image", { includeHiddenElements: true }),
   ).toBeNull();

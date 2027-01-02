@@ -11,8 +11,8 @@ jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 
 import LoginScreen from "@/app/(auth)/login";
 
-it("fades the Google button in as one layer", () => {
-  render(<LoginScreen />);
+it("fades the Google button in as one layer", async () => {
+  await render(<LoginScreen />);
 
   let fading = screen.getByRole("button", { name: "Continue with Google" }).parent;
   while (

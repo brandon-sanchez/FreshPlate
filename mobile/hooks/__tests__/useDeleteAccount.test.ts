@@ -38,8 +38,11 @@ async function deviceKeys() {
 
 describe("useDeleteAccount", () => {
   beforeEach(async () => {
-    // gcTime: 0 stops cache GC timers from keeping the Jest worker alive.
-    client = new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: 0 } } });
+    // TanStack Query schedules no garbage-collection timer for an infinite
+    // gcTime; a finite one would keep the Jest process alive after the run.
+    client = new QueryClient({
+      defaultOptions: { queries: { gcTime: Infinity }, mutations: { retry: false, gcTime: 0 } },
+    });
     client.setQueryData(["inventory", "h1"], [{ id: "lot-1" }]);
     jest.clearAllMocks();
     await AsyncStorage.clear();
@@ -49,7 +52,7 @@ describe("useDeleteAccount", () => {
 
   it("deletes the account, forgets it on the device and signs out locally", async () => {
     mockApiFetch.mockResolvedValue(null);
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 
@@ -67,7 +70,7 @@ describe("useDeleteAccount", () => {
     mockApiFetch.mockResolvedValue(null);
     mockSignOut.mockRejectedValue(new Error("storage unavailable"));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 
@@ -80,7 +83,7 @@ describe("useDeleteAccount", () => {
     mockApiFetch.mockRejectedValue(
       new ApiError(503, "Account deletion is unavailable", "ACCOUNT_DELETE_UNAVAILABLE"),
     );
-    const { result } = renderHook(() => useDeleteAccount(), { wrapper });
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper });
 
     result.current.mutate();
 

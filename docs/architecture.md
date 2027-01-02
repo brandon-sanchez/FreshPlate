@@ -58,6 +58,7 @@ The backend registers these routes in `backend/app/main.py`. Every route except 
 | `POST /api/cook/confirm` | Deducts the ingredients used in a cook |
 | `POST /api/images/recipes/{recipe_id}` | Returns a recipe's photo, generating it on the first request for a feed recipe |
 | `POST /api/images/foods/{food_id}` | Returns a food's thumbnail, generating it on the first request |
+| `POST /api/images/basics/{basic_id}` | Returns a kitchen basic's thumbnail, generating it on the first request |
 
 Errors share one shape: `{"error": "...", "code": "ERROR_CODE"}`.
 
@@ -71,11 +72,12 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `foods` | A food in one household. Foods are archived, never deleted, and a merged food points at the food it was merged into. |
 | `lots` | One batch of a food. A batch that runs out gets `depleted_at` and a `depleted_reason` of `used`, `tossed`, or `corrected`. It is never deleted. |
 | `food_units` | A household's own unit word for one food, such as 1 clove = 0.1 head. |
-| `food_profiles`, `food_profile_aliases` | Shared reference facts, such as density and grams per item, from USDA FoodData Central plus language-model estimates where USDA has gaps. Aliases let "Basmati rice" and "White rice" share the rice profile. |
+| `food_profiles`, `food_profile_aliases` | Shared reference facts, such as density, grams per item and calories per 100 g, from USDA FoodData Central plus language-model estimates where USDA has gaps. Aliases let "Basmati rice" and "White rice" share the rice profile. |
 | `food_stock` (view) | One row per live food with its unexpired total as `available`, its expired amount, soonest expiry, and lot count. Expired lots never count toward `available`. |
 | `food_facts` (view) | One row per food with everything the backend unit converter needs. |
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |
-| `kitchen_basics` | A staple the household always has, such as salt or olive oil, up to 30 per household. A household starts with salt, black pepper, neutral oil, olive oil, and water. |
+| `kitchen_basic_groups` | One named group on a household's list of kitchen basics, such as "Dried herbs", up to 30 per household. |
+| `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. Recipes may use only the ones on hand. The list starts with salt, black pepper, neutral oil, olive oil, and water. |
 | `cook_events` | One confirmed cook, with what was drawn from each lot. Only `cook_recipe_v2` writes it. |
 | `saved_recipes` | A recipe a member saved. Members write it directly. |
 | `recipe_feed_sessions`, `recipe_feed_items` | A feed session's state and its stored recipes, in feed order. Only the backend writes them. |
@@ -83,6 +85,8 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `image_assets`, `image_generation_months`, `image_generation_user_months` | The image ledger: one row per generated image, and the monthly spend in total and per user. |
 
 Members may edit a lot's other fields directly, but a plain update can't change a lot's amount. Every amount change goes through a `SECURITY DEFINER` function that checks household membership: `add_lot`, `add_to_lot`, `set_lot_remaining`, `deplete_lots`, `restore_lots`, `cut_lot`, `combine_lots`, `restore_used_up_lot`, and `cook_recipe_v2`. Each one takes a per-food advisory lock, in sorted food ID order, before it touches a lot. Two phones changing the same foods wait for each other instead of deadlocking.
+
+Members tick a kitchen basic by updating its `on_hand` column. Every other change to the list goes through `arrange_kitchen_basics`, which saves all groups and basics at once. It refuses a save based on an older `households.kitchen_basics_revision`, so one phone can't overwrite another's changes.
 
 The app reads the inventory as lots joined with `food_stock`. TanStack Query caches it under `['inventory', householdId]`, and each write invalidates that key. While the query loads, Home shows skeleton rows shaped like its sections. If the query fails, Home shows an error with a retry button rather than empty counts.
 
@@ -135,7 +139,7 @@ Feed refills run a second graph, `build_recipe_generation_graph`, with two nodes
 
 ### Each node has one job
 
-1. **`analyze_inventory`** gets one line per food, which the API reads from the `food_stock` and `food_facts` views as the caller. Each line has the food's unexpired total, its batch count, its next expiry date, and its unit facts. The node drops foods with nothing left. It lists the units the converter can turn into a number for each food, such as `head, clove, g` for garlic. Foods that expire within five days go first and carry a flag, so the prompt can favor food that is about to go bad. The node also drops any kitchen basic the household tracks as a food. It uses no model.
+1. **`analyze_inventory`** gets one line per food, which the API reads from the `food_stock` and `food_facts` views as the caller. Each line has the food's unexpired total, its batch count, its next expiry date, and its unit facts. The node drops foods with nothing left. When the cook picks Vegan, Vegetarian, Gluten-free, or Keto, it also drops the foods and kitchen basics that diet leaves out, so the retrieval query, the directions, and the prompt never name them. `backend/app/ai/agents/diet.py` decides from each food's name, then from its category when the name doesn't settle it. The node then lists the units the converter can turn into a number for each food, such as `head, clove, g` for garlic. Foods that expire within five days go first and carry a flag, so the prompt can favor food that is about to go bad. The node also drops any kitchen basic the household tracks as a food. It uses no model.
 2. **`retrieve_recipes`** joins up to 30 food names into one query, embeds it with `gemini-embedding-001` at 768 dimensions, and calls the `match_recipe_embeddings` function. That function searches an HNSW cosine index over the Food.com recipes in `recipe_embeddings`. A single batch retrieves 5 recipes. A feed session retrieves 30, five for each of the six batches a session may generate.
 3. **`write_recipes`** calls `generate_recipes`, which makes one `gemini-3.6-flash` call per recipe, five by default, and sends them all at once. A model writes the recipes of one call one after another, so separate calls finish much sooner than one call for the whole batch. Each recipe then goes through its review, which the next section describes.
 
@@ -161,7 +165,7 @@ Each recipe reads like a cookbook page: a short headnote, active and total time,
 
 `review_recipe` in `backend/app/ai/agents/meal_quality.py` reviews one recipe in three stages and stops at the first rejection:
 
-1. **Stock checks in `check_quality`.** Every ingredient must map to a listed food or carry a kitchen basic's label. The title, headnote, and steps may name only seasonings the ingredient list supplies, so a headnote never promises spices the recipe doesn't use (`unlisted_flavors` in `backend/app/ai/agents/flavor_claims.py`). The converter turns each amount into the food's stock base, and the recipe fails only when the exact amounts for a food add up to more than the household has. Estimated and unconvertible amounts pass, because the cook confirms them at the checklist. Code then tidies the recipe: it strips step numbers the model copied, orders ingredients by the step that first uses them, and drops a spoken amount written as a decimal.
+1. **Stock checks in `check_quality`.** Every ingredient must map to a listed food or carry a kitchen basic's label. The title, headnote, and steps may name only seasonings the ingredient list supplies, so a headnote never promises spices the recipe doesn't use (`unlisted_flavors` in `backend/app/ai/agents/flavor_claims.py`). A kitchen basic written as a food that breaks the cook's diet, such as "Chicken stock" on the water's label, fails the recipe. A household food may go by any name, so "Pasta" is fine for gluten-free penne, because `analyze_inventory` already matched that food to the diet. The converter turns each amount into the food's stock base, and the recipe fails only when the exact amounts for a food add up to more than the household has. Estimated and unconvertible amounts pass, because the cook confirms them at the checklist. Code then tidies the recipe: it strips step numbers the model copied, orders ingredients by the step that first uses them, and drops a spoken amount written as a decimal.
 2. **Portion checks in `meal_portion_issue`, for meals only.** A meal whose foods weigh under 40 g per serving, not counting condiments, drinks, and kitchen basics, has no main component and fails as `wrong_dish`. A meal with under 100 g of food per serving, basics included, fails as `insufficient`. When any ingredient's weight is unknown, these checks pass the recipe on. When the cook wrote free text, a failure here goes on to the judge, because only the judge can tell a named side dish such as "apple salad" from an occasion such as "date night". The failure stands unless the judge confirms a named dish and `NAMED_DISH_WINS` is true.
 3. **The meal judge, `assess_meals_v6`.** It makes one Gemini call per recipe. The judge answers a checklist: the main component, any foods it names that the kitchen doesn't have, whether most people would eat it on its own as the requested dish, whether the portions are realistic, and whether the steps make sense. It also says whether the cook's free text names a dish and whether the recipe is that dish. Code rejects a recipe that isn't the named dish as `wrong_dish`. Code, not the model, turns the first failed answer into `unsupported_ingredient`, `wrong_dish`, `insufficient`, or `incoherent`.
 
@@ -206,7 +210,7 @@ sequenceDiagram
 	participant G as Pipeline
 
 	App->>API: POST /api/recipes/sessions (household_id, preferences)
-	API->>DB: Read food_stock, food_facts, kitchen_basics as the user
+	API->>DB: Read food_stock, food_facts, kitchen_basics on hand as the user
 	API->>G: Full pipeline, 5 recipes, retrieve 30 docs
 	G-->>API: Kept recipes, photos of the first 3
 	API->>DB: create_recipe_feed_session (every kept recipe)
@@ -229,7 +233,7 @@ sequenceDiagram
 
 The design has five parts:
 
-- **The first batch does the expensive work once.** `POST /api/recipes/sessions` runs the full pipeline and retrieves 30 grounding recipes, enough for all six batches a session may generate. The session stores the analysis, the kitchen basics, and the retrieved recipes. Each refill takes the next five retrieved recipes and runs only the `write_recipes` step.
+- **The first batch does the expensive work once.** `POST /api/recipes/sessions` runs the full pipeline and retrieves 30 grounding recipes, enough for all six batches a session may generate. The session stores the analysis, the kitchen basics on hand, and the retrieved recipes. Each refill takes the next five retrieved recipes and runs only the `write_recipes` step.
 - **The first cards come back before the batch is done.** Each recipe's photo starts as soon as its review keeps it, for the first three kept recipes. The request answers once those three photos finish, and recipes still being written are dropped. The other kept recipes are stored without photos, and the page request that returns them makes their photos first. Lambda freezes an instance once it answers, so no work runs after a response.
 - **A lease makes each refill run once.** Two page requests can reach the end of the stored recipes at the same moment. `claim_recipe_feed_refill` grants one of them a 45-second lease. The other waits for that refill and returns the same recipes, so a cursor always maps to the same recipe IDs. If the owner fails, it releases the lease. If it crashes, the lease expires. Only the backend can call these functions, with the Supabase secret key.
 - **The app pays only for cards the cook moves toward.** `mobile/hooks/useRecipeFeed.ts` asks for the next page when fewer than 4 unseen cards remain. Until the cook first scrolls, steers, or dismisses a card, the card on screen counts as unseen, so a first batch of four or five cards buys no page before anyone moves. On a five-card batch, the first swipe starts the next batch. Once the cook scrolls, the hook measures how fast they move through cards and how long a page takes, and raises the reserve to match, up to 20 cards. **More like this** asks for the next page at once. If the cook still reaches the end, a skeleton card holds the place until the page arrives.
@@ -282,7 +286,7 @@ After a confirm, the cook screen shows **Nice plate** with **Save this recipe** 
 
 The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image-2` at low quality: 1536x1024 for a recipe and 1024x1024 for a food. Generation is off until `IMAGE_GENERATION_ENABLED` is true and an OpenAI key is set. With generation off, a request returns a placeholder result.
 
-- **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one.
+- **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one. A kitchen basic uses the key of a food with its name.
 - **Spend is reserved before any provider call.** `claim_image_asset` reserves $0.012 per attempt against a global monthly cap of $10 and a per-user monthly cap of $2, both for recipes and foods combined. The backend then settles the claim with the stored image or releases it. A release refunds the reservation only when OpenAI didn't bill the attempt: it returned an error response, or the backend never called it.
 - **Requests never retry the provider.** A failed image is attempted again only by a later request, after a 15-minute cooldown, and at most twice in total.
 - **Only the caller's feed recipes start a generation.** The backend writes feed recipes, so it trusts their content. Saved recipes, which members write directly, get the matching feed photo or a placeholder.

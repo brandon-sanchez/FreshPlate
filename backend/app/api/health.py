@@ -1,3 +1,5 @@
+"""Liveness endpoint for deploy checks and uptime monitoring."""
+
 from fastapi import APIRouter
 
 router = APIRouter()

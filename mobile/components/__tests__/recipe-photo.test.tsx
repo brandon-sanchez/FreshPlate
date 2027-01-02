@@ -54,7 +54,7 @@ beforeEach(() => mockFetchRecipeImage.mockReset());
 
 it("shows the photo with a description", async () => {
   mockFetchRecipeImage.mockResolvedValue(ready);
-  renderPhoto();
+  await renderPhoto();
   const photo = await screen.findByLabelText("Photo of Spinach skillet");
   expect(photo.props.source).toEqual([
     expect.objectContaining({ uri: ready.url, cacheKey: "recipe:abc" }),
@@ -65,7 +65,7 @@ it.each(["disabled", "budget_exhausted", "failed"] as const)(
   "shows the placeholder when the photo is unavailable (%s)",
   async (reason) => {
     mockFetchRecipeImage.mockResolvedValue(unavailable(reason));
-    renderPhoto();
+    await renderPhoto();
     expect(
       await screen.findByTestId("recipe-photo-placeholder", {
         includeHiddenElements: true,
@@ -77,7 +77,7 @@ it.each(["disabled", "budget_exhausted", "failed"] as const)(
 
 it("shows the loading placeholder while the photo is generated", async () => {
   mockFetchRecipeImage.mockReturnValue(new Promise(() => {}));
-  renderPhoto();
+  await renderPhoto();
   expect(
     screen.getByTestId("recipe-photo-loading", { includeHiddenElements: true }),
   ).toBeTruthy();
@@ -86,7 +86,7 @@ it("shows the loading placeholder while the photo is generated", async () => {
 
 it("shows the placeholder when the request fails", async () => {
   mockFetchRecipeImage.mockRejectedValue(new Error("Network request failed"));
-  renderPhoto();
+  await renderPhoto();
   expect(
     await screen.findByTestId("recipe-photo-placeholder", {
       includeHiddenElements: true,
@@ -103,8 +103,8 @@ it("shows the placeholder when the request fails", async () => {
 it("re-signs once when the image cannot load, then keeps the placeholder", async () => {
   const resigned = { ...ready, url: "https://storage.test/abc.webp?token=2" };
   mockFetchRecipeImage.mockResolvedValueOnce(ready).mockResolvedValue(resigned);
-  renderPhoto();
-  fireEvent(
+  await renderPhoto();
+  await fireEvent(
     await screen.findByLabelText("Photo of Spinach skillet"),
     "error",
     { nativeEvent: { error: "403" } },
@@ -115,7 +115,7 @@ it("re-signs once when the image cannot load, then keeps the placeholder", async
   expect(retried.props.source).toEqual([
     expect.objectContaining({ uri: resigned.url }),
   ]);
-  fireEvent(retried, "error", { nativeEvent: { error: "404" } });
+  await fireEvent(retried, "error", { nativeEvent: { error: "404" } });
   expect(screen.queryByLabelText(/Photo of/)).toBeNull();
   expect(
     screen.getByTestId("recipe-photo-placeholder", {
@@ -128,7 +128,7 @@ it("re-signs once when the image cannot load, then keeps the placeholder", async
 
 it("waits to request the photo until enabled", async () => {
   mockFetchRecipeImage.mockResolvedValue(ready);
-  const view = renderPhoto({ enabled: false });
+  const view = await renderPhoto({ enabled: false });
   await act(async () => {});
   expect(mockFetchRecipeImage).not.toHaveBeenCalled();
   expect(
@@ -136,5 +136,5 @@ it("waits to request the photo until enabled", async () => {
       includeHiddenElements: true,
     }),
   ).toBeTruthy();
-  view.unmount();
+  await view.unmount();
 });

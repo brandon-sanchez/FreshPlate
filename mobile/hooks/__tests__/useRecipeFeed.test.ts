@@ -1,9 +1,10 @@
 import React from "react";
 import {
+  notifyManager,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { act, cleanupAsync, renderHook, waitFor } from "@testing-library/react-native";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react-native";
 import type { ImageResult } from "@/types/images";
 import type {
   RequestedDish,
@@ -113,8 +114,12 @@ describe("useRecipeFeed", () => {
     mockLoadImage.mockResolvedValue({ release: jest.fn() });
   });
 
+  const deliverNotificationsOnTimeout = () =>
+    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+
   afterEach(async () => {
-    await cleanupAsync();
+    notifyManager.setScheduler(queueMicrotask);
+    await cleanup();
     for (const queryClient of queryClients) {
       for (const mutation of queryClient.getMutationCache().getAll()) mutation.destroy();
       queryClient.clear();
@@ -129,15 +134,15 @@ describe("useRecipeFeed", () => {
     mockCreateSession.mockResolvedValueOnce(page(batch(0), "5", true));
     let finish: ((value: RecipeFeedResponse) => void) | undefined;
     mockFetchPage.mockImplementation(() => new Promise<RecipeFeedResponse>((resolve) => { finish = resolve; }));
-    const { result, unmount } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result, unmount } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(5));
-    act(() => result.current.maybePrefetch(2));
+    await act(() => result.current.maybePrefetch(2));
     await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
     finish?.(page(batch(5), "10", true));
     await waitFor(() => expect(result.current.recipes).toHaveLength(10));
     expect(mockFetchPage).toHaveBeenCalledTimes(1);
-    unmount();
+    await unmount();
   });
 
   describe("reserve", () => {
@@ -151,10 +156,10 @@ describe("useRecipeFeed", () => {
         page(head, `${head.length}`, true, readyCount),
       );
       mockFetchPage.mockImplementation(() => new Promise<RecipeFeedResponse>(() => {}));
-      const hook = renderHook(() => useRecipeFeed(), { wrapper });
-      act(() => hook.result.current.start(request));
+      const hook = await renderHook(() => useRecipeFeed(), { wrapper });
+      await act(() => hook.result.current.start(request));
       await waitFor(() => expect(hook.result.current.recipes).toHaveLength(head.length));
-      act(() => hook.result.current.maybePrefetch(0));
+      await act(() => hook.result.current.maybePrefetch(0));
       return hook;
     }
 
@@ -178,7 +183,7 @@ describe("useRecipeFeed", () => {
       const { result } = await startWith(cards(1, 5));
       expect(mockFetchPage).not.toHaveBeenCalled();
 
-      act(() => result.current.maybePrefetch(1));
+      await act(() => result.current.maybePrefetch(1));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
       expect(mockFetchPage.mock.calls[0][0].cursor).toBe("5");
@@ -189,16 +194,16 @@ describe("useRecipeFeed", () => {
       mockFetchPage
         .mockResolvedValueOnce(page(cards(4, 1), "4", true, 4))
         .mockImplementation(() => new Promise<RecipeFeedResponse>(() => {}));
-      const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-      act(() => result.current.start(request));
+      const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+      await act(() => result.current.start(request));
       await waitFor(() => expect(result.current.recipes).toHaveLength(4));
-      act(() => result.current.maybePrefetch(0));
+      await act(() => result.current.maybePrefetch(0));
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
       expect(mockFetchPage).toHaveBeenCalledTimes(1);
 
-      act(() => result.current.maybePrefetch(1));
+      await act(() => result.current.maybePrefetch(1));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(2));
       expect(mockFetchPage.mock.calls[1][0].cursor).toBe("4");
@@ -207,13 +212,14 @@ describe("useRecipeFeed", () => {
     it("starts the next page when discarding leaves three unseen cards", async () => {
       const { result } = await startWith(cards(1, 5));
 
-      act(() => result.current.dismiss(["recipe-5"]));
+      await act(() => result.current.dismiss(["recipe-5"]));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
     });
   });
 
   it("keeps refilling an unseen reserve after a fast scroll without another scroll event", async () => {
+    deliverNotificationsOnTimeout();
     const batch = (start: number, count: number) =>
       Array.from({ length: count }, (_, index) =>
         recipe(`recipe-${start + index}`, `Dish ${start + index}`),
@@ -222,12 +228,12 @@ describe("useRecipeFeed", () => {
     mockFetchPage
       .mockResolvedValueOnce(page(batch(11, 5), "15", true))
       .mockResolvedValueOnce(page(batch(16, 5), null, false));
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(10));
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
 
-    act(() => result.current.maybePrefetch(9));
+    await act(() => result.current.maybePrefetch(9));
 
     await waitFor(() => expect(result.current.recipes).toHaveLength(20));
     expect(mockFetchPage).toHaveBeenCalledTimes(2);
@@ -243,10 +249,10 @@ describe("useRecipeFeed", () => {
     mockFetchPage.mockImplementation(() => new Promise<RecipeFeedResponse>((resolve) => {
       finish = resolve;
     }));
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(10));
-    act(() => {
+    await act(() => {
       for (let index = 0; index < 30; index++) result.current.maybePrefetch(9);
     });
     await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
@@ -270,13 +276,13 @@ describe("useRecipeFeed", () => {
         signals.push(signal);
         return new Promise<RecipeFeedResponse>((resolve) => { finish = resolve; });
       });
-      const { result, unmount } = renderHook(() => useRecipeFeed(), { wrapper });
+      const { result, unmount } = await renderHook(() => useRecipeFeed(), { wrapper });
       try {
-        act(() => result.current.start(request));
+        await act(() => result.current.start(request));
         await waitFor(() => expect(result.current.recipes).toHaveLength(5));
         for (let run = 2; run <= 6; run++) {
           now += 500;
-          act(() => {
+          await act(() => {
             for (let event = 0; event < 20; event++) {
               result.current.maybePrefetch(result.current.recipes.length - 1);
             }
@@ -294,7 +300,7 @@ describe("useRecipeFeed", () => {
         expect(result.current.prefetchError).toBeNull();
         expect(mockFetchPage).toHaveBeenCalledTimes(5);
       } finally {
-        unmount();
+        await unmount();
         clock.mockRestore();
       }
     },
@@ -328,9 +334,9 @@ describe("useRecipeFeed", () => {
       ),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
 
-    act(() => result.current.start(request));
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
     expect(mockCreateSession).toHaveBeenCalledWith(
@@ -339,7 +345,7 @@ describe("useRecipeFeed", () => {
     );
     expect(result.current.recipes.length).toBeGreaterThanOrEqual(8);
 
-    act(() => result.current.maybePrefetch(4));
+    await act(() => result.current.maybePrefetch(4));
     await waitFor(() => expect(result.current.recipes).toHaveLength(10));
 
     expect(mockFetchPage).toHaveBeenCalledWith(
@@ -373,13 +379,13 @@ describe("useRecipeFeed", () => {
         }),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
 
-    act(() => result.current.start(request));
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current.recipes).toHaveLength(3);
     expect(result.current.isPrefetching).toBe(true);
-    act(() => result.current.maybePrefetch(2));
+    await act(() => result.current.maybePrefetch(2));
     expect(result.current.recipes).toHaveLength(3);
     expect(result.current.isPrefetching).toBe(true);
     expect(mockFetchPage).toHaveBeenCalledTimes(1);
@@ -404,9 +410,9 @@ describe("useRecipeFeed", () => {
       page([recipe("recipe-1", "Spinach Pasta")], null, false),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
 
-    act(() => result.current.start(request));
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(1));
 
     expect(mockFetchPage).toHaveBeenCalledWith(
@@ -426,11 +432,11 @@ describe("useRecipeFeed", () => {
       .mockResolvedValueOnce(page([], "1", true))
       .mockResolvedValueOnce(page([recipe("recipe-2", "Spinach Soup")], null, false));
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
     await waitFor(() => expect(result.current.recipes).toHaveLength(2));
 
     expect(mockFetchPage).toHaveBeenCalledTimes(2);
@@ -446,9 +452,9 @@ describe("useRecipeFeed", () => {
         }),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
 
-    act(() => result.current.start(request));
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.isBootstrapping).toBe(true));
     expect(result.current.recipes).toHaveLength(0);
 
@@ -468,30 +474,30 @@ describe("useRecipeFeed", () => {
         page([recipe("recipe-2", "Spinach Soup")], null, false),
       );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
     await waitFor(() => expect(result.current.prefetchError).not.toBeNull());
     // The failed page was fetched twice: the scroll event plus one silent
     // automatic retry (locked refill-failure contract).
     expect(mockFetchPage).toHaveBeenCalledTimes(2);
 
     // Repeated scroll events never refire a page that already failed twice.
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
     await Promise.resolve();
     expect(mockFetchPage).toHaveBeenCalledTimes(2);
 
-    act(() => result.current.retryPrefetch());
+    await act(() => result.current.retryPrefetch());
     await waitFor(() => expect(result.current.recipes).toHaveLength(2));
     expect(mockFetchPage).toHaveBeenCalledTimes(3);
   });
 
   it("reports the dish the session asked for", async () => {
     mockCreateSession.mockResolvedValueOnce(page([], null, false, 0, "dessert"));
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
 
     await waitFor(() => expect(result.current.isExhausted).toBe(true));
     expect(result.current.ending).toEqual({ kind: "empty", dish: "dessert" });
@@ -501,12 +507,12 @@ describe("useRecipeFeed", () => {
     mockCreateSession.mockResolvedValueOnce(
       page([recipe("a", "Dish A"), recipe("b", "Dish B")], null, false),
     );
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(2));
 
     expect(result.current.ending).toEqual({ kind: "showing" });
-    act(() => result.current.dismiss(["a", "b"]));
+    await act(() => result.current.dismiss(["a", "b"]));
 
     expect(result.current.recipes).toHaveLength(0);
     expect(result.current.ending).toEqual({ kind: "dismissed" });
@@ -520,11 +526,11 @@ describe("useRecipeFeed", () => {
       new ApiError(503, "AI service unavailable", "AI_UNAVAILABLE"),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
     await waitFor(() => expect(result.current.prefetchError).not.toBeNull());
     expect(mockFetchPage).toHaveBeenCalledTimes(1);
   });
@@ -534,8 +540,8 @@ describe("useRecipeFeed", () => {
       new ApiError(503, "AI service unavailable", "AI_UNAVAILABLE"),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(mockCreateSession).toHaveBeenCalledTimes(1);
   });
@@ -555,8 +561,8 @@ describe("useRecipeFeed", () => {
       page([{ ...recipe("recipe-3", "Salad"), image: photo("recipe-3") }], null, false),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(3));
 
     const images = (id: string) =>
@@ -581,8 +587,8 @@ describe("useRecipeFeed", () => {
       }),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() =>
       expect(mockLoadImage).toHaveBeenCalledWith({
         uri: photo("recipe-3").url,
@@ -615,8 +621,8 @@ describe("useRecipeFeed", () => {
         .mockRejectedValueOnce(new Error("download failed"))
         .mockReturnValueOnce(new Promise(() => undefined));
 
-      const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-      act(() => result.current.start(request));
+      const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+      await act(() => result.current.start(request));
       await waitFor(() => expect(mockLoadImage).toHaveBeenCalledTimes(2));
       await act(async () => jest.advanceTimersByTime(2_900));
       expect(result.current.status).toBe("loading");
@@ -637,11 +643,11 @@ describe("useRecipeFeed", () => {
       ),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(2));
 
-    act(() => result.current.dismiss(["recipe-1"]));
+    await act(() => result.current.dismiss(["recipe-1"]));
     await waitFor(() =>
       expect(result.current.recipes.map((item) => item.title)).toEqual(["Soup"]),
     );
@@ -661,13 +667,13 @@ describe("useRecipeFeed", () => {
       ),
     );
 
-    const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-    act(() => result.current.start(request));
+    const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+    await act(() => result.current.start(request));
     await waitFor(() => expect(result.current.recipes).toHaveLength(3));
 
-    act(() => result.current.dismiss(["recipe-2"]));
+    await act(() => result.current.dismiss(["recipe-2"]));
     await waitFor(() => expect(result.current.recipes).toHaveLength(2));
-    act(() => result.current.restore(["recipe-2"]));
+    await act(() => result.current.restore(["recipe-2"]));
     await waitFor(() =>
       expect(result.current.recipes.map((item) => item.title)).toEqual([
         "Spinach Pasta",
@@ -697,8 +703,8 @@ describe("useRecipeFeed", () => {
 
     async function startFeed() {
       mockCreateSession.mockResolvedValueOnce(page([salmon, ...head], "10", true));
-      const hook = renderHook(() => useRecipeFeed(), { wrapper });
-      act(() => hook.result.current.start(request));
+      const hook = await renderHook(() => useRecipeFeed(), { wrapper });
+      await act(() => hook.result.current.start(request));
       await waitFor(() => expect(hook.result.current.recipes).toHaveLength(10));
       return hook;
     }
@@ -708,7 +714,7 @@ describe("useRecipeFeed", () => {
       const { result } = await startFeed();
       expect(mockFetchPage).not.toHaveBeenCalled();
 
-      act(() => result.current.steer("more", salmon));
+      await act(() => result.current.steer("more", salmon));
 
       await waitFor(() =>
         expect(mockFetchPage).toHaveBeenCalledWith(
@@ -725,8 +731,8 @@ describe("useRecipeFeed", () => {
       mockFetchPage.mockResolvedValueOnce(page([stewToo, salmonToo], null, false));
       const { result } = await startFeed();
 
-      act(() => result.current.steer("less", stew));
-      act(() => result.current.maybePrefetch(9));
+      await act(() => result.current.steer("less", stew));
+      await act(() => result.current.maybePrefetch(9));
 
       await waitFor(() => expect(result.current.isExhausted).toBe(true));
       expect(mockFetchPage).toHaveBeenCalledWith(
@@ -739,6 +745,7 @@ describe("useRecipeFeed", () => {
     });
 
     it("keeps only alike cards from a batch already loading when More like this is pressed", async () => {
+      deliverNotificationsOnTimeout();
       let finish: ((value: RecipeFeedResponse) => void) | undefined;
       mockFetchPage
         .mockImplementationOnce(
@@ -746,10 +753,10 @@ describe("useRecipeFeed", () => {
         )
         .mockReturnValue(new Promise(() => undefined));
       const { result } = await startFeed();
-      act(() => result.current.maybePrefetch(9));
+      await act(() => result.current.maybePrefetch(9));
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
 
-      act(() => result.current.steer("more", salmon));
+      await act(() => result.current.steer("more", salmon));
       await act(async () => finish?.(page([stewToo, salmonToo], "12", true)));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(2));
@@ -771,8 +778,8 @@ describe("useRecipeFeed", () => {
         .mockReturnValue(new Promise(() => undefined));
       const { result } = await startFeed();
 
-      act(() => result.current.steer("less", stew));
-      act(() => result.current.steer("more", stewToo));
+      await act(() => result.current.steer("less", stew));
+      await act(() => result.current.steer("more", stewToo));
 
       await waitFor(() =>
         expect(result.current.recipes.map((item) => item.recipe_id)).toContain(
@@ -790,9 +797,9 @@ describe("useRecipeFeed", () => {
         .mockReturnValue(new Promise(() => undefined));
       const { result } = await startFeed();
 
-      act(() => result.current.steer("more", salmon));
+      await act(() => result.current.steer("more", salmon));
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
-      act(() => result.current.steer("more", salmon));
+      await act(() => result.current.steer("more", salmon));
       await act(async () => finish?.(page([salmonToo], "11", true)));
 
       await waitFor(() =>
@@ -806,12 +813,12 @@ describe("useRecipeFeed", () => {
     it("keeps only cards alike to More like this from stored cards that answer it", async () => {
       mockCreateSession.mockResolvedValueOnce(page([salmon, ...head], "10", true, 12));
       mockFetchPage.mockResolvedValueOnce(page([stew, salmonToo], "12", true, 12));
-      const { result } = renderHook(() => useRecipeFeed(), { wrapper });
-      act(() => result.current.start(request));
+      const { result } = await renderHook(() => useRecipeFeed(), { wrapper });
+      await act(() => result.current.start(request));
       await waitFor(() => expect(result.current.recipes).toHaveLength(10));
       expect(mockFetchPage).not.toHaveBeenCalled();
 
-      act(() => result.current.steer("more", salmon));
+      await act(() => result.current.steer("more", salmon));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(result.current.recipes).toHaveLength(11));
@@ -821,12 +828,12 @@ describe("useRecipeFeed", () => {
     it("forgets steering when a new feed starts", async () => {
       mockFetchPage.mockResolvedValue(page([], null, false));
       const { result } = await startFeed();
-      act(() => result.current.steer("less", stew));
+      await act(() => result.current.steer("less", stew));
 
       mockCreateSession.mockResolvedValueOnce(page([salmon, ...head], "10", true));
-      act(() => result.current.start(request));
+      await act(() => result.current.start(request));
       await waitFor(() => expect(result.current.recipes).toHaveLength(10));
-      act(() => result.current.maybePrefetch(9));
+      await act(() => result.current.maybePrefetch(9));
 
       await waitFor(() => expect(mockFetchPage).toHaveBeenCalled());
       expect(mockFetchPage).toHaveBeenLastCalledWith(

@@ -14,7 +14,7 @@ jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
-jest.mock("@react-navigation/bottom-tabs", () => ({
+jest.mock("expo-router/js-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
 jest.mock("@/stores/auth", () => ({
@@ -33,6 +33,9 @@ jest.mock("@/hooks/useActiveCook", () => ({
 jest.mock("@/hooks/useProfile", () => ({
   useProfile: () => ({ data: null, status: "success" }),
   firstNameFromProfile: () => null,
+}));
+jest.mock("@/hooks/useHomeLayout", () => ({
+  useHomeLayout: () => ({ data: null, isLoading: false }),
 }));
 jest.mock("@/hooks/useSavedRecipes", () => ({
   useSavedRecipes: () => ({
@@ -114,14 +117,14 @@ function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 
-function askOnHome(text: string) {
-  render(
+async function askOnHome(text: string) {
+  await render(
     <Providers>
       <HomeScreen />
     </Providers>,
   );
-  fireEvent.changeText(screen.getByLabelText("What do you want to cook?"), text);
-  fireEvent.press(screen.getByLabelText("Generate recipes for this request"));
+  await fireEvent.changeText(screen.getByLabelText("What do you want to cook?"), text);
+  await fireEvent.press(screen.getByLabelText("Generate recipes for this request"));
 }
 
 function openRecipes() {
@@ -139,11 +142,11 @@ beforeEach(() => {
   mockFeed.current = idleFeed();
 });
 
-it("starts a recipe feed with the request typed on Home", () => {
-  askOnHome("  Something quick with chicken ");
+it("starts a recipe feed with the request typed on Home", async () => {
+  await askOnHome("  Something quick with chicken ");
 
   expect(mockPush).toHaveBeenCalledWith("/(tabs)/recipes");
-  openRecipes();
+  await openRecipes();
 
   expect(mockFeed.current.start).toHaveBeenCalledTimes(1);
   expect(mockFeed.current.start).toHaveBeenCalledWith({
@@ -152,19 +155,19 @@ it("starts a recipe feed with the request typed on Home", () => {
   });
 });
 
-it("clears Home's text box once the request is sent", () => {
-  askOnHome("Low effort dinner");
+it("clears Home's text box once the request is sent", async () => {
+  await askOnHome("Low effort dinner");
 
   expect(screen.getByLabelText("What do you want to cook?").props.value).toBe("");
 });
 
-it("generates the request once, however often Recipes renders again", () => {
-  askOnHome("Low effort dinner");
-  const recipes = openRecipes();
+it("generates the request once, however often Recipes renders again", async () => {
+  await askOnHome("Low effort dinner");
+  const recipes = await openRecipes();
   const start = mockFeed.current.start;
 
   mockFeed.current = idleFeed({ start, status: "loading" });
-  recipes.rerender(
+  await recipes.rerender(
     <Providers>
       <RecipesScreen />
     </Providers>,
@@ -173,11 +176,11 @@ it("generates the request once, however often Recipes renders again", () => {
   expect(start).toHaveBeenCalledTimes(1);
 });
 
-it("replaces a feed that is already showing with the Home request", () => {
+it("replaces a feed that is already showing with the Home request", async () => {
   mockFeed.current = idleFeed({ status: "ready" });
-  askOnHome("Use what's expiring");
+  await askOnHome("Use what's expiring");
 
-  openRecipes();
+  await openRecipes();
 
   expect(mockFeed.current.start).toHaveBeenCalledWith({
     household_id: "household-1",
@@ -185,15 +188,15 @@ it("replaces a feed that is already showing with the Home request", () => {
   });
 });
 
-it("waits for a stored feed to finish restoring before it generates", () => {
+it("waits for a stored feed to finish restoring before it generates", async () => {
   const start = jest.fn();
   mockFeed.current = idleFeed({ start, isRestoring: true });
-  askOnHome("Low effort dinner");
-  const recipes = openRecipes();
+  await askOnHome("Low effort dinner");
+  const recipes = await openRecipes();
   expect(start).not.toHaveBeenCalled();
 
   mockFeed.current = idleFeed({ start });
-  recipes.rerender(
+  await recipes.rerender(
     <Providers>
       <RecipesScreen />
     </Providers>,
@@ -202,23 +205,23 @@ it("waits for a stored feed to finish restoring before it generates", () => {
   expect(start).toHaveBeenCalledTimes(1);
 });
 
-it("drops the request when the kitchen has nothing to cook with", () => {
+it("drops the request when the kitchen has nothing to cook with", async () => {
   mockInventory.current = { ...stockedInventory, data: [] };
-  askOnHome("Low effort dinner");
+  await askOnHome("Low effort dinner");
 
-  openRecipes();
+  await openRecipes();
 
   expect(mockFeed.current.start).not.toHaveBeenCalled();
   expect(useRecipeRequestStore.getState().pending).toBeNull();
 });
 
-it("drops the request when the kitchen fails to load", () => {
+it("drops the request when the kitchen fails to load", async () => {
   mockInventory.current = { status: "error", isPending: false, isError: true, refetch: jest.fn() };
-  askOnHome("Low effort dinner");
-  const recipes = openRecipes();
+  await askOnHome("Low effort dinner");
+  const recipes = await openRecipes();
 
   mockInventory.current = stockedInventory;
-  recipes.rerender(
+  await recipes.rerender(
     <Providers>
       <RecipesScreen />
     </Providers>,
@@ -228,14 +231,14 @@ it("drops the request when the kitchen fails to load", () => {
   expect(useRecipeRequestStore.getState().pending).toBeNull();
 });
 
-it("sends nothing while the text box is blank", () => {
-  render(
+it("sends nothing while the text box is blank", async () => {
+  await render(
     <Providers>
       <HomeScreen />
     </Providers>,
   );
 
-  fireEvent.press(screen.getByLabelText("Generate recipes for this request"));
+  await fireEvent.press(screen.getByLabelText("Generate recipes for this request"));
 
   expect(mockPush).not.toHaveBeenCalled();
 });
