@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
-import type { ViewToken } from "react-native";
+import type { ListViewToken } from "react-native";
 import { useSeenKeys } from "@/hooks/useSeenKeys";
 
 type Row = { foodId: string };
 
-function token(foodId: string): ViewToken<Row> {
+function token(foodId: string): ListViewToken {
   return { item: { foodId }, key: foodId, index: 0, isViewable: true };
 }
 
@@ -52,7 +52,7 @@ it("skips section headers", async () => {
   const { result } = await renderHook(() => useSeenKeys<Row>((row) => row.foodId));
   await act(() =>
     result.current.listProps.onViewableItemsChanged({
-      viewableItems: [{ ...token("header"), index: null }, token("a")],
+      viewableItems: [{ ...token("header"), index: null } as unknown as ListViewToken, token("a")],
       changed: [],
     }),
   );

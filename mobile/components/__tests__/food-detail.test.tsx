@@ -1,6 +1,7 @@
 import React from "react";
 import { swipeOpen } from "@/test-utils/swipe";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockLots = { current: [] as unknown[] };
@@ -45,8 +46,8 @@ jest.mock("@/lib/image-api", () => ({
 }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 const mockFocused = { current: true };
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
+jest.mock("expo-router/react-navigation", () => ({
+  ...jest.requireActual("expo-router/react-navigation"),
   useIsFocused: () => mockFocused.current,
 }));
 
@@ -96,7 +97,7 @@ async function renderScreen() {
       <FoodDetailScreen />
     </QueryClientProvider>
   );
-  const { rerender } = await render(tree());
+  const { rerender } = await render(tree(), { wrapper: GestureHandlerRootView });
   return { client, rerender: () => rerender(tree()) };
 }
 

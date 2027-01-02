@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: fontSize.callout, lineHeight: 22, textAlign: "center", flexShrink: 1 },
   activeLabel: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

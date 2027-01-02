@@ -21,7 +21,7 @@ XCRUN_LOG="$S/xcrun.log"
 mkdir -p "$REPO/.claude/skills/verify" "$S/bin" "$S/android/platform-tools" "$S/home/.expo/android-apk-cache"
 cp -R "$SCRIPTS" "$VERIFY"
 git -C "$REPO" init -q
-touch "$S/home/.expo/android-apk-cache/Expo-Go-54.0.8.apk"
+touch "$S/home/.expo/android-apk-cache/Expo-Go-58.0.7.apk"
 PIDS=()
 FAILED=0
 
@@ -37,7 +37,7 @@ echo "$*" >> "$XCRUN_LOG"
 XCRUN
 cat > "$S/bin/shasum" <<'SHASUM'
 #!/usr/bin/env bash
-echo "d72ed2cec15bf029c942d1cb70c933976ec83048e00d130bbfa6bad8cf22331a  ${*: -1}"
+echo "9bc02e54e7a5e55f8b1286dd0ee9dcfe184537343d55f1a290065f6d889b8e56  ${*: -1}"
 SHASUM
 cat > "$S/android/platform-tools/adb" <<'ADB'
 #!/usr/bin/env bash
@@ -141,7 +141,7 @@ expect "iOS cleanup stops the recorder when no run directory is left" stopped "$
 stop_all
 
 fresh android
-expect "device_start stops on an Expo Go that isn't 54" 1 "$(FAKE_EXPO_GO=57.0.0 android_device_start)"
+expect "device_start stops on an Expo Go that isn't 58" 1 "$(FAKE_EXPO_GO=57.0.0 android_device_start)"
 expect "device_start never uninstalls Expo Go" no "$(logged uninstall "$ADB_LOG")"
 
 fresh android
@@ -153,14 +153,14 @@ expect "device_start installed the cached APK" yes "$(logged "install $HOME/.exp
 
 fresh android
 lock_by "$REPO"
-FAKE_EXPO_GO=54.0.8 android_device_start >/dev/null
+FAKE_EXPO_GO=58.0.7 android_device_start >/dev/null
 cleanup_within 20 >/dev/null
 expect "cleanup removes the Metro forward its launch set" yes "$(logged "-s emulator-5584 reverse --remove tcp:18121" "$ADB_LOG")"
 expect "cleanup removes the API forward its launch set" yes "$(logged "reverse --remove tcp:18120" "$ADB_LOG")"
 
 fresh android
 lock_by "$REPO"
-FAKE_EXPO_GO=54.0.8 FAKE_REVERSE_LIST="emulator-5584 tcp:18121 tcp:18121" android_device_start >/dev/null
+FAKE_EXPO_GO=58.0.7 FAKE_REVERSE_LIST="emulator-5584 tcp:18121 tcp:18121" android_device_start >/dev/null
 cleanup_within 20 >/dev/null
 expect "cleanup keeps a Metro forward that existed before the launch" no "$(logged "reverse --remove tcp:18121" "$ADB_LOG")"
 expect "cleanup still removes the API forward its launch added" yes "$(logged "reverse --remove tcp:18120" "$ADB_LOG")"

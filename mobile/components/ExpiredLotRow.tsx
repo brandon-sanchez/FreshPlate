@@ -82,9 +82,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
         value: start,
         mode: "date",
         minimumDate: today,
-        onChange: (event, date) => {
-          if (event.type === "set" && date) keepUntil(toLocalIsoDate(date));
-        },
+        onValueChange: (_event, date) => keepUntil(toLocalIsoDate(date)),
       });
     } else {
       setExactDate(start);
@@ -174,7 +172,7 @@ export default function ExpiredLotRow({ batch, disabled = false }: ExpiredLotRow
                 minimumDate={today}
                 accentColor={colors.accent}
                 themeVariant={colorScheme === "dark" ? "dark" : "light"}
-                onChange={(_event, date) => date && setExactDate(date)}
+                onValueChange={(_event, date) => setExactDate(date)}
               />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <Chip

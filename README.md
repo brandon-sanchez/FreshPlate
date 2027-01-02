@@ -94,7 +94,7 @@ The recipe eval runs the same pipeline over 24 fixed kitchens. Code scorers chec
 
 | Layer | Tools |
 | --- | --- |
-| Mobile | Expo SDK 54, React Native 0.81, Expo Router, TanStack Query, Zustand, TypeScript |
+| Mobile | Expo SDK 58, React Native 0.88, Expo Router, TanStack Query, Zustand, TypeScript |
 | Backend | Python 3.11, FastAPI, Pydantic, LangGraph |
 | AI | Gemini `gemini-3.6-flash` for generation and judging, `gemini-embedding-001` for embeddings, OpenAI `gpt-image-2` for photos |
 | Data | Supabase Auth, Postgres with row-level security, pgvector with an HNSW index |

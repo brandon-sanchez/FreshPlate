@@ -222,13 +222,13 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   ringBase: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  ringLayer: { ...StyleSheet.absoluteFillObject },
+  ringLayer: { ...StyleSheet.absoluteFill },
   ringGlow: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: radius.pill,
     borderWidth: 12,
     borderColor: "transparent",
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   ringEdge: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: radius.pill,
     borderWidth: 3,
     borderColor: "transparent",
