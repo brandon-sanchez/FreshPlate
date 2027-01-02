@@ -8,6 +8,7 @@ import { scrollViews } from "@/test-utils/scroll-views";
 import { swipeOpen } from "@/test-utils/swipe";
 
 const mockLots = { current: [] as unknown[] };
+const mockLotsReady = { current: Promise.resolve() };
 const mockRpc = jest.fn();
 
 jest.mock("@/lib/supabase", () => ({
@@ -19,7 +20,8 @@ jest.mock("@/lib/supabase", () => ({
             select: () => ({
               eq: () => ({
                 is: () => ({
-                  order: () => Promise.resolve({ data: mockLots.current, error: null }),
+                  order: () =>
+                    mockLotsReady.current.then(() => ({ data: mockLots.current, error: null })),
                 }),
               }),
             }),
@@ -74,11 +76,11 @@ function lotRow(id: string, food: Food, days: number, storage_location: string, 
 const milk = { id: "food-milk", name: "Milk", stock_base: "ml", each_label: null };
 const eggs = { id: "food-eggs", name: "Eggs", stock_base: "each", each_label: "egg" };
 
-function renderScreen() {
+async function renderScreen() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
   });
-  return render(
+  await render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -91,6 +93,17 @@ function renderScreen() {
     </SafeAreaProvider>,
     { wrapper: GestureHandlerRootView },
   );
+  return client;
+}
+
+function holdLots() {
+  let release = () => {};
+  mockLotsReady.current = new Promise((resolve) => (release = resolve));
+  return release;
+}
+
+function pullSpinner() {
+  return scrollViews().find((list) => list.props.refreshControl)?.props.refreshControl.props;
 }
 
 async function chooseTab(name: string) {
@@ -113,6 +126,7 @@ beforeEach(async () => {
   mockRpc.mockReset();
   mockRpc.mockResolvedValue({ error: null });
   mockParams.current = {};
+  mockLotsReady.current = Promise.resolve();
   mockLots.current = [
     lotRow("eggs-1", eggs, -1, "fridge", 6),
     lotRow("milk-fridge", milk, 3, "fridge", 1000),
@@ -131,6 +145,32 @@ it("shows one row per food with its batches stacked, counting foods in the subti
 
   await fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 3 days"));
   expect(mockPush).toHaveBeenCalledWith("/food/food-milk");
+});
+
+it("leaves the pull-to-refresh spinner off when another screen refetches the inventory", async () => {
+  const client = await renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  const release = holdLots();
+
+  await act(() => void client.invalidateQueries({ queryKey: ["inventory"] }));
+  await waitFor(() => expect(client.isFetching({ queryKey: ["inventory"] })).toBe(1));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+  expect(pullSpinner().refreshing).toBe(false);
+  release();
+  await waitFor(() => expect(client.isFetching({ queryKey: ["inventory"] })).toBe(0));
+});
+
+it("spins from a pull until its refetch ends", async () => {
+  await renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  const release = holdLots();
+
+  await act(() => void pullSpinner().onRefresh());
+  await waitFor(() => expect(pullSpinner().refreshing).toBe(true));
+
+  release();
+  await waitFor(() => expect(pullSpinner().refreshing).toBe(false));
 });
 
 it("builds a row's swipe actions only once the row is dragged", async () => {
@@ -341,13 +381,13 @@ it("sorts the rows inside each section from the menu, flipping the direction on 
 });
 
 it("reopens with the grouping and sort chosen last time", async () => {
-  const first = await renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Category");
   await openMenu();
   await fireEvent.press(screen.getByRole("radio", { name: "Amount" }));
   await waitFor(async () => expect(await AsyncStorage.getItem("freshplate.inventory-view")).toContain("amount-desc"));
-  await first.unmount();
+  await screen.unmount();
 
   await renderScreen();
   await screen.findByText("2 items · 1 expired");
