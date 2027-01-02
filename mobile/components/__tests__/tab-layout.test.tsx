@@ -9,6 +9,7 @@ jest.mock("@/components/glass-surface", () => ({
   __esModule: true,
   default: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
+jest.mock("@/hooks/useWaitCue", () => ({ useWaitCue: () => {} }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 const tab = (name: string) =>

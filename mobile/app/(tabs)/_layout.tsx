@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
 import AwayChef from "@/components/fridge-chef/away-chef";
 import GlassTabBar from "@/components/glass-tab-bar";
+import { useWaitCue } from "@/hooks/useWaitCue";
 
 /**
  * Renders the Home, Inventory, Add item, Recipes and Profile tabs above the
@@ -11,6 +12,7 @@ import GlassTabBar from "@/components/glass-tab-bar";
  */
 export default function TabLayout() {
   const isFocused = useIsFocused();
+  useWaitCue();
 
   return (
     // iOS accepts taps on the tabs while a screen slides off them. Navigating
