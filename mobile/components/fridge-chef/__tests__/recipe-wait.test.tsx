@@ -5,15 +5,28 @@ const mockFocused = { current: true };
 jest.mock("expo-router/react-navigation", () => ({
   useIsFocused: () => mockFocused.current,
 }));
-jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
+const mockReducedMotion = { current: true };
+jest.mock("@/hooks/useReducedMotion", () => ({
+  useReducedMotion: () => mockReducedMotion.current,
+}));
+jest.mock("@/components/recipe-photo", () => "RecipePhoto");
 
 import RecipeWait from "@/components/fridge-chef/recipe-wait";
-import { tossPeakAt } from "@/lib/chef-motion";
+import { LOOP_S, tossPeakAt } from "@/lib/chef-motion";
+import { SERVE_S } from "@/lib/serve-motion";
+import type { RecipeSuggestion } from "@/types/recipes";
 
 const words = () => screen.getByRole("progressbar").props.accessibilityLabel;
 
+const onServed = jest.fn();
+const recipe = {
+  recipe_id: "r1",
+  title: "Lemon salmon",
+  ingredients: [{ name: "Salmon" }],
+} as RecipeSuggestion;
+
 async function renderWait() {
-  const wait = (
+  const wait = (served?: RecipeSuggestion) => (
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -24,11 +37,13 @@ async function renderWait() {
         preferences={{ meal: "Dinner" }}
         foods={[]}
         bottomInset={100}
+        served={served}
+        onServed={onServed}
       />
     </SafeAreaProvider>
   );
-  const { rerender } = await render(wait);
-  return () => rerender(wait);
+  const { rerender } = await render(wait());
+  return (served?: RecipeSuggestion) => rerender(wait(served));
 }
 
 const waitUntil = (seconds: number) =>
@@ -38,6 +53,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.spyOn(Math, "random").mockReturnValue(0);
   mockFocused.current = true;
+  mockReducedMotion.current = true;
+  onServed.mockClear();
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -70,5 +87,32 @@ describe("RecipeWait", () => {
     mockFocused.current = true;
     await refresh();
     expect(words()).toMatch(/^Still cooking/);
+  });
+
+  it("keeps the recipes back until the chef has served", async () => {
+    mockReducedMotion.current = false;
+    const refresh = await renderWait();
+    await waitUntil(LOOP_S);
+    await refresh(recipe);
+    await waitUntil(SERVE_S.grows);
+    expect(onServed).not.toHaveBeenCalled();
+    await waitUntil(LOOP_S);
+    expect(onServed).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives way at once when the cook leaves during the finish", async () => {
+    mockReducedMotion.current = false;
+    const refresh = await renderWait();
+    await waitUntil(LOOP_S);
+    await refresh(recipe);
+    mockFocused.current = false;
+    await refresh(recipe);
+    expect(onServed).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives way at once with Reduce Motion on", async () => {
+    const refresh = await renderWait();
+    await refresh(recipe);
+    expect(onServed).toHaveBeenCalledTimes(1);
   });
 });

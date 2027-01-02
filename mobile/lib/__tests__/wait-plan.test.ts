@@ -1,5 +1,6 @@
 import type { FoodRow } from "@/lib/foodRows";
-import { planWait, type WaitInput } from "@/lib/wait-plan";
+import { dishOf, planWait, type WaitInput } from "@/lib/wait-plan";
+import type { RecipeSuggestion } from "@/types/recipes";
 
 function food(name: string, days: number | null = 20, category = "Produce"): FoodRow {
   return {
@@ -124,5 +125,23 @@ describe("planWait pan", () => {
   it("holds greens instead of a pancake when the cook has a diet", () => {
     const foods = [food("Salmon", 3, "Meat & Seafood")];
     expect(pans({ foods, preferences: { diet: "Vegan" } })).not.toContain("pancake");
+  });
+});
+
+describe("dishOf", () => {
+  const recipe = (...names: string[]) =>
+    ({ ingredients: names.map((name) => ({ name })) }) as RecipeSuggestion;
+
+  it("plates the recipe's main food first", () => {
+    expect(dishOf(recipe("Lemons", "Olive oil", "Salmon fillets"))).toEqual([
+      "salmon",
+      "lemon",
+      "lemon",
+      "lemon",
+    ]);
+  });
+
+  it("returns null when no ingredient has a drawing", () => {
+    expect(dishOf(recipe("Olive oil", "Salt"))).toBeNull();
   });
 });
