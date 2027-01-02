@@ -5,9 +5,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { RefreshControl, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -20,6 +21,7 @@ import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { useInventoryView } from "@/hooks/useInventoryView";
 import { useListMotion } from "@/hooks/useListMotion";
 import { useRegroup } from "@/hooks/useRegroup";
+import { AddFoodButton, AddFoodChoices, type AddFoodChoice } from "@/components/add-food-menu";
 import InventoryViewControls from "@/components/InventoryViewControls";
 import InventorySectionHeader from "@/components/InventorySectionHeader";
 import InventoryListRow from "@/components/InventoryListRow";
@@ -29,13 +31,13 @@ import PinnedSectionList, {
 import {
   InventoryListHeader,
   NoMatches,
-  TopBar,
 } from "@/components/InventoryListHeader";
 import { useSeenKeys } from "@/hooks/useSeenKeys";
 import RecentlyUsedUp from "@/components/RecentlyUsedUp";
 import LoadingState from "@/components/LoadingState";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import {
   GROUP_BYS,
   type FoodRow,
@@ -78,11 +80,12 @@ const KEYBOARD_SCROLL_PROPS = {
 } as const;
 
 /**
- * Shows the household's foods with search, filters, grouping and sorting,
- * and a Recently used up section for bringing foods back.
+ * Shows the household's foods with search, filters, grouping and sorting, a
+ * Recently used up section for bringing foods back, and a button for adding
+ * food by barcode or by typing.
  */
 export default function InventoryScreen() {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
@@ -103,6 +106,18 @@ export default function InventoryScreen() {
     const t = setTimeout(() => setHighlightId(null), 1800);
     return () => clearTimeout(t);
   }, [added, router]);
+
+  const [adding, setAdding] = useState(false);
+  const closeAdd = useCallback(() => setAdding(false), []);
+  useFocusEffect(useCallback(() => closeAdd, [closeAdd]));
+  const addChoices: readonly AddFoodChoice[] = [
+    {
+      label: "Scan a barcode",
+      icon: "barcode",
+      onPress: () => router.push({ pathname: "/add-item", params: { mode: "scan" } }),
+    },
+    { label: "Type it in", icon: "pencil", onPress: () => router.push("/add-item") },
+  ];
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -306,61 +321,34 @@ export default function InventoryScreen() {
     [tabBarHeight],
   );
 
+  let content: ReactNode;
   if (inventory.isPending || !view.hydrated) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <LoadingState label="Loading your fridge…" />
-      </View>
-    );
-  }
-
-  if (inventory.isError) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ErrorState onRetry={() => inventory.refetch()} />
-      </View>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <View
-        style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}
+    content = <LoadingState label="Loading your fridge…" />;
+  } else if (inventory.isError) {
+    content = <ErrorState onRetry={() => inventory.refetch()} />;
+  } else if (items.length === 0) {
+    content = (
+      <ScrollView
+        ref={emptyScroll}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: tabBarHeight + 24 }}
+        {...KEYBOARD_SCROLL_PROPS}
       >
-        <ScrollView
-          ref={emptyScroll}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: tabBarHeight + 24 }}
-          {...KEYBOARD_SCROLL_PROPS}
-        >
-          <TopBar
-            title="Inventory"
-            subtitle="Nothing here yet"
-            colors={colors}
-            fonts={fonts}
-          />
-          <EmptyState
-            icon={
-              <FontAwesome name="archive" size={36} color={colors.textSubtle} />
-            }
-            title="Your fridge is empty"
-            message="Track what's in your fridge and pantry so you waste less and cook more."
-            ctaLabel="Add your first item"
-            onCtaPress={() => router.push("/(tabs)/add-item")}
-          />
-          <RecentlyUsedUp
-            search=""
-            onRestored={highlightRestored}
-            onExpand={scrollEmptyToEnd}
-          />
-        </ScrollView>
-      </View>
+        <EmptyState
+          icon={<FontAwesome name="archive" size={36} color={colors.textSubtle} />}
+          title="Your fridge is empty"
+          message="Track what's in your fridge and pantry so you waste less and cook more."
+          ctaLabel="Add your first item"
+          onCtaPress={() => router.push("/add-item")}
+        />
+        <RecentlyUsedUp
+          search=""
+          onRestored={highlightRestored}
+          onExpand={scrollEmptyToEnd}
+        />
+      </ScrollView>
     );
-  }
-
-  return (
-    <View
-      style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}
-    >
+  } else {
+    content = (
       <LayoutAnimationConfig skipEntering>
         <PinnedSectionList
           sections={listSections}
@@ -383,6 +371,26 @@ export default function InventoryScreen() {
           ListFooterComponent={listFooter}
         />
       </LayoutAnimationConfig>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      <ScreenHeader
+        title="Inventory"
+        accessory={<AddFoodButton open={adding} onPress={() => setAdding(!adding)} />}
+        style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}
+      />
+      <View style={{ flex: 1 }}>
+        <View
+          style={{ flex: 1 }}
+          accessibilityElementsHidden={adding}
+          importantForAccessibility={adding ? "no-hide-descendants" : "auto"}
+        >
+          {content}
+        </View>
+        {adding ? <AddFoodChoices choices={addChoices} onClose={closeAdd} /> : null}
+      </View>
     </View>
   );
 }
