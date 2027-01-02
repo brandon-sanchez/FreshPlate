@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({
+jest.mock("expo-router/js-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
 jest.mock("@/stores/auth", () => ({
@@ -158,6 +159,7 @@ async function renderState({ inventory, feed, pressText }: ScreenState) {
         <RecipesScreen />
       </SafeAreaProvider>
     </QueryClientProvider>,
+    { wrapper: GestureHandlerRootView },
   );
   if (pressText) await fireEvent.press(screen.getByText(pressText));
   return screen.toJSON() as JsonNode | JsonNode[] | null;

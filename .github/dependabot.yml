@@ -33,8 +33,7 @@ updates:
     schedule:
       interval: weekly
     # Each Expo SDK pins exact versions of these packages, and even a patch
-    # release outside that set can break the app (react-native 0.81.6 needs a
-    # newer React than SDK 54 ships). Update them only with
+    # release outside that set can break the app. Update them only with
     # `npx expo install --fix` or an SDK upgrade, never through Dependabot.
     ignore:
       # Each major release targets a newer React than the Expo SDK ships.
@@ -51,7 +50,6 @@ updates:
       - dependency-name: "@types/react"
       - dependency-name: "react-native*"
       - dependency-name: "@react-native-*/*"
-      - dependency-name: "@react-navigation/*"
       - dependency-name: jest
       - dependency-name: "@types/jest"
       - dependency-name: eslint

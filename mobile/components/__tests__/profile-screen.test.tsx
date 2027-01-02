@@ -4,7 +4,7 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
+jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 const mockAuth = {
   user: null as { email?: string } | null,
@@ -45,6 +45,8 @@ jest.mock("@/components/kitchen-basics-editor", () => {
 
 import { scrollViews } from "@/test-utils/scroll-views";
 import ProfileScreen from "@/app/(tabs)/profile";
+import { ApiError } from "@/lib/api";
+import Toast from "@/lib/toast";
 
 function renderProfile() {
   return render(
@@ -66,6 +68,29 @@ describe("ProfileScreen", () => {
     mockDeleteAccount.mutate.mockReset();
     mockDeleteAccount.isPending = false;
     mockProfile.data = undefined;
+  });
+
+  it.each([
+    [new TypeError("fetch failed: java.net.UnknownHostException"), "Check your connection and try again."],
+    [new ApiError(503, "Try again in a minute.", null), "Try again in a minute."],
+  ])("explains a failed account deletion in plain words", async (error, text2) => {
+    const toast = jest.spyOn(Toast, "show").mockImplementation(() => {});
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockDeleteAccount.mutate.mockImplementation((_input, { onError }) => onError(error));
+    const screen = await renderProfile();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    await act(() =>
+      alert.mock.calls[0][2]?.find((button) => button.text === "Delete account")?.onPress?.(),
+    );
+
+    expect(toast).toHaveBeenCalledWith({
+      type: "error",
+      text1: "Couldn't delete account",
+      text2,
+    });
+    alert.mockRestore();
+    toast.mockRestore();
   });
 
   it("shows the person's name and only a masked email", async () => {

@@ -36,8 +36,7 @@ const pressRecipesTab = () =>
   fireEvent.press(screen.getByTestId("tab-recipes", { includeHiddenElements: true }));
 
 it("ignores tab presses until the screen above the tabs is gone", async () => {
-  const app = renderApp();
-  await app;
+  const app = await renderApp();
   await act(() => router.push("/food/eggs"));
 
   await pressRecipesTab();

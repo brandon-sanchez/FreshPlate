@@ -9,7 +9,7 @@ import {
   type RenderResult,
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { State } from "react-native-gesture-handler";
+import { GestureHandlerRootView, State } from "react-native-gesture-handler";
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -63,7 +63,7 @@ function render(ui: React.ReactElement) {
             insets: { top: 44, right: 0, bottom: 34, left: 0 },
           }}
         >
-          {children}
+          <GestureHandlerRootView>{children}</GestureHandlerRootView>
         </SafeAreaProvider>
       </QueryClientProvider>
     ),

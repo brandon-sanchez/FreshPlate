@@ -4,7 +4,7 @@ import { act, cleanup, render } from "@testing-library/react-native";
 import {
   BottomTabBarHeightCallbackContext,
   type BottomTabBarProps,
-} from "@react-navigation/bottom-tabs";
+} from "expo-router/js-tabs";
 import GlassTabBar from "@/components/glass-tab-bar";
 
 jest.mock("@expo/vector-icons/Feather", () => () => null);

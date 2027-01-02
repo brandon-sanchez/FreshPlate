@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { ViewabilityConfig, ViewToken } from "react-native";
+import type { FlatListProps, ListViewToken } from "react-native";
 
 const VISIBLE_PERCENT = 15;
 
@@ -19,17 +19,17 @@ export function useSeenKeys<T>(keyOf: (item: T) => string) {
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
   const keyOfRef = useRef(keyOf);
   keyOfRef.current = keyOf;
-  const viewabilityConfig = useRef<ViewabilityConfig>({
+  const viewabilityConfig = useRef<FlatListProps<T>["viewabilityConfig"]>({
     itemVisiblePercentThreshold: VISIBLE_PERCENT,
   }).current;
   // The list reads this callback once, so it must keep its identity.
   const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[]; changed: ListViewToken[] }) => {
       setSeen((previous) => {
         const next = new Set(previous);
         // A SectionList reports its section headers and footers with a null index.
         for (const { item, index } of viewableItems) {
-          if (index !== null) next.add(keyOfRef.current(item));
+          if (index != null) next.add(keyOfRef.current(item));
         }
         return next.size === previous.size ? previous : next;
       });

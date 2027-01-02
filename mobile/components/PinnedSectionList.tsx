@@ -20,10 +20,10 @@ import {
   StyleSheet,
   type FlatListProps,
   type LayoutChangeEvent,
-  type ScrollView,
+  type ListViewToken,
+  type ScrollViewInstance,
   type StyleProp,
   type ViewStyle,
-  type ViewToken,
 } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
@@ -42,6 +42,8 @@ export type PinnedSection<RowT> = {
   /** The rows under the header, in order. */
   data: readonly RowT[];
 };
+
+type RowToken<ItemT> = ListViewToken & { item: ItemT };
 
 /**
  * Props for {@link PinnedSectionList}: the FlatList props it passes on,
@@ -75,8 +77,8 @@ export type PinnedSectionListProps<RowT, SectionT extends PinnedSection<RowT>> =
   keyExtractor: (row: RowT) => string;
   /** Called with the rows that come into or leave view. */
   onViewableItemsChanged?: (info: {
-    viewableItems: ViewToken<RowT>[];
-    changed: ViewToken<RowT>[];
+    viewableItems: RowToken<RowT>[];
+    changed: RowToken<RowT>[];
   }) => void;
   /** The content to pin, such as the list's controls. It sits after `ListHeaderComponent`. */
   pinned: ReactNode;
@@ -241,10 +243,10 @@ export default function PinnedSectionList<
 
   const reportViewableRows = useCallback(
     (info: {
-      viewableItems: ViewToken<Cell<RowT, SectionT>>[];
-      changed: ViewToken<Cell<RowT, SectionT>>[];
+      viewableItems: RowToken<Cell<RowT, SectionT>>[];
+      changed: RowToken<Cell<RowT, SectionT>>[];
     }) => {
-      const rowsOnly = (tokens: ViewToken<Cell<RowT, SectionT>>[]) =>
+      const rowsOnly = (tokens: RowToken<Cell<RowT, SectionT>>[]) =>
         tokens.flatMap((token) =>
           token.item.kind === "row"
             ? [{ ...token, item: token.item.row, index: token.item.index }]
@@ -274,7 +276,7 @@ export default function PinnedSectionList<
       // view's ref, typed loosely by React Native, scrolls by the laid-out
       // content size.
       scrollToEnd: () => {
-        const scroll = listRef.current?.getNativeScrollRef() as unknown as ScrollView | null;
+        const scroll = listRef.current?.getNativeScrollRef() as unknown as ScrollViewInstance | null;
         scroll?.scrollToEnd({ animated: true });
       },
     }),
