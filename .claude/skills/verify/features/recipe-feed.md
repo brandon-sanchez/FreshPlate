@@ -30,7 +30,7 @@ Preconditions:
 - One generation per run. Each one costs Gemini calls.
 
 - **Open.** Tap the Recipes tab. "Let's find something to cook" with "Generate from my fridge" and "Ask me questions first" shows. `shot.sh feed-start`.
-- **Generate.** Tap "Generate from my fridge". The loader ("Generating recipes") shows, then the first card. Usually 8–15 s, and the budget is 30 s. `shot.sh feed-loading`, then `shot.sh feed-first-card`.
+- **Generate.** Tap "Generate from my fridge". The fridge chef cooks under "Cooking up ideas", then the first card shows. Usually 8–15 s, and the budget is 30 s. `shot.sh feed-loading`, then `shot.sh feed-first-card`.
 - **API proof.** `grep -E 'POST /api/recipes/sessions' <api log>` (the log found in the preconditions) shows `POST /api/recipes/sessions` (and `/sessions/<id>/pages` on refill) with `200`.
 - **Grounding.** Every ingredient on the card's preview is in the inventory (compare with `db.py food_stock "household_id=eq.<id>&available=gt.0&select=name"`). Pantry staples are the only exception.
 - **Carousel.** Swipe up on the card (start mid-screen) or tap "Next recipe". The next card centers. `shot.sh feed-next`.

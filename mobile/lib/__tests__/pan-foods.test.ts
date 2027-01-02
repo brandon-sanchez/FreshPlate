@@ -1,4 +1,4 @@
-import { mentionOf, panFood } from "@/lib/pan-foods";
+import { isNamedIn, mentionOf, panFood } from "@/lib/pan-foods";
 
 describe("panFood", () => {
   it.each([
@@ -37,6 +37,7 @@ describe("panFood", () => {
     expect(panFood("Salmon", "Meat & Seafood", "Vegan")).toBeNull();
     expect(panFood("Tofu", "Produce", "Vegan")?.art).toBe("tofu");
     expect(panFood("Penne pasta", "Grains & Bread", "Gluten-free")).toBeNull();
+    expect(panFood("Egg noodles", "Grains & Bread", "Vegan")).toBeNull();
     expect(panFood("Salmon", "Meat & Seafood", "High protein")?.art).toBe("salmon");
   });
 });
@@ -50,5 +51,17 @@ describe("mentionOf", () => {
     expect(mentionOf("steak", "no meat tonight")).toBe("meat");
     expect(mentionOf("cheese", "dairy free please")).toBe("dairy");
     expect(mentionOf("egg", "dairy free please")).toBeNull();
+  });
+});
+
+describe("isNamedIn", () => {
+  it.each([
+    ["Frozen shrimp", "no shrimp please", true],
+    ["Apples", "allergic to apple", true],
+    ["Tomatoes", "one tomato", true],
+    ["Cranberries", "a cranberry", true],
+    ["Apples", "pineapple pizza", false],
+  ])("reads %s in %j as %s", (name, note, named) => {
+    expect(isNamedIn(name, note)).toBe(named);
   });
 });
