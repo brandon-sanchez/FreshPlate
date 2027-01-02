@@ -1,13 +1,33 @@
 import { easeInOut, mix, progress } from "@/lib/chef-motion";
 import { SERVE_S } from "@/lib/serve-motion";
 
-/** Widths in points of the circle, the finished plate, and the open labels. */
-export const AWAY_SIZE = {
-  circle: 80,
-  plate: 68,
-  label: 274,
-  failedLabel: 320,
+/** Widths in points of the circle and the finished plate. */
+export const AWAY_SIZE = { circle: 80, plate: 68 } as const;
+/** Space between a label's text and its rounded end, in points. */
+export const LABEL_END = 26;
+/** How far the labels' text grows with the phone's text size setting. */
+export const LARGEST_TEXT = 1.2;
+
+const LABELS = {
+  ready: { textStart: 80, textWidth: 166 },
+  failed: { textStart: 94, textWidth: 142 },
 } as const;
+
+/**
+ * Returns the open label's width and where its text sits, in points, so that
+ * the text stays clear of the rounded end at any text size.
+ *
+ * @param fontScale - The phone's text size setting, where 1 is the default.
+ */
+export function labelLayout(kind: keyof typeof LABELS, fontScale: number) {
+  const { textStart, textWidth } = LABELS[kind];
+  const scaled = textWidth * Math.min(Math.max(fontScale, 1), LARGEST_TEXT);
+  return {
+    textStart,
+    textWidth: scaled,
+    width: textStart + scaled + LABEL_END,
+  };
+}
 /** Space between the circle and the screen's right edge, in points. */
 export const AWAY_MARGIN = 16;
 
