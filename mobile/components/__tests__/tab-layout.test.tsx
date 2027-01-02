@@ -35,16 +35,16 @@ function renderApp() {
 const pressRecipesTab = () =>
   fireEvent.press(screen.getByTestId("tab-recipes", { includeHiddenElements: true }));
 
-it("ignores tab presses until the screen above the tabs is gone", () => {
-  const app = renderApp();
-  act(() => router.push("/food/eggs"));
+it("ignores tab presses until the screen above the tabs is gone", async () => {
+  const app = await renderApp();
+  await act(() => router.push("/food/eggs"));
 
-  pressRecipesTab();
+  await pressRecipesTab();
   expect(app.getPathname()).toBe("/food/eggs");
 
-  act(() => router.back());
+  await act(() => router.back());
   expect(app.getPathname()).toBe("/inventory");
 
-  pressRecipesTab();
+  await pressRecipesTab();
   expect(app.getPathname()).toBe("/recipes");
 });

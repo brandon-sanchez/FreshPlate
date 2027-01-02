@@ -5,6 +5,7 @@ import {
   Pressable,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -86,7 +87,7 @@ export default function InventoryViewControls({
 }: InventoryViewControlsProps) {
   const { colors, fonts } = useTheme();
   const reducedMotion = useReducedMotion();
-  const trigger = useRef<View>(null);
+  const trigger = useRef<ViewInstance>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [anchor, setAnchor] = useState<WindowRect | null>(null);
   const active = countActiveFilters(filters);

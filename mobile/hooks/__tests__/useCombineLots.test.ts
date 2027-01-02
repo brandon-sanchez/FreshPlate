@@ -18,7 +18,7 @@ import { useCombineLots } from "@/hooks/useCombineLots";
 
 const showToast = Toast.show as jest.Mock;
 
-function setup<T>(hook: () => T) {
+async function setup<T>(hook: () => T) {
   const client = new QueryClient({
     // gcTime: 0 stops cache GC timers from keeping the Jest worker alive.
     defaultOptions: { mutations: { retry: false, gcTime: 0 } },
@@ -26,7 +26,7 @@ function setup<T>(hook: () => T) {
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client }, children);
-  const { result } = renderHook(hook, { wrapper });
+  const { result } = await renderHook(hook, { wrapper });
   return { result, invalidate };
 }
 
@@ -38,9 +38,9 @@ beforeEach(() => {
 describe("useCombineLots", () => {
   it("pours the batches into the container batch and refreshes the inventory", async () => {
     mockRpc.mockResolvedValue({ error: null });
-    const { result, invalidate } = setup(useCombineLots);
+    const { result, invalidate } = await setup(useCombineLots);
 
-    act(() => result.current.mutate({ name: "Eggs", intoLotId: "lot-tray", lotIds: ["lot-carton", "lot-loose"] }));
+    await act(() => result.current.mutate({ name: "Eggs", intoLotId: "lot-tray", lotIds: ["lot-carton", "lot-loose"] }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockRpc).toHaveBeenCalledWith("combine_lots", {
@@ -53,9 +53,9 @@ describe("useCombineLots", () => {
 
   it("blames the connection for a failure other than a changed batch", async () => {
     mockRpc.mockResolvedValue({ error: { message: "Failed to fetch" } });
-    const { result } = setup(useCombineLots);
+    const { result } = await setup(useCombineLots);
 
-    act(() => result.current.mutate({ name: "Eggs", intoLotId: "a", lotIds: ["b"] }));
+    await act(() => result.current.mutate({ name: "Eggs", intoLotId: "a", lotIds: ["b"] }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(showToast).toHaveBeenCalledWith(

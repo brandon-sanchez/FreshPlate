@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useInventoryView } from "@/hooks/useInventoryView";
 
 async function openScreen() {
-  const view = renderHook(() => useInventoryView());
+  const view = await renderHook(() => useInventoryView());
   await waitFor(() => expect(view.result.current.hydrated).toBe(true));
   return view;
 }
@@ -21,7 +21,7 @@ it("opens grouped by location, soonest expiry first", async () => {
 
 it("restores the grouping and sort chosen on an earlier visit", async () => {
   const first = await openScreen();
-  act(() => {
+  await act(() => {
     first.result.current.setGroupBy("Category");
     first.result.current.setSortBy("name-desc");
   });
@@ -31,7 +31,7 @@ it("restores the grouping and sort chosen on an earlier visit", async () => {
       sortBy: "name-desc",
     }),
   );
-  first.unmount();
+  await first.unmount();
 
   const { result } = await openScreen();
 

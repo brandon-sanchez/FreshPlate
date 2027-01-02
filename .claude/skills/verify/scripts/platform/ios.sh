@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034
-# The simulator that has Expo Go 54 (matches Expo SDK 54) and Brandon's
+# The simulator that has Expo Go 58 (matches Expo SDK 58) and Brandon's
 # signed-in FreshPlate session. Sign-in is Google/Apple OAuth only, so a
 # different device starts signed out and cannot be driven past the login screen.
 VERIFY_UDID="${VERIFY_UDID:-60ACCFBE-1E1D-4C9B-A88E-497999D8DB5F}"
@@ -81,7 +81,7 @@ device_stop() {
   fi
 }
 
-# Reports through ok and bad whether the device is up with Expo Go 54.
+# Reports through ok and bad whether the device is up with Expo Go 58.
 doctor_device() {
   if xcrun simctl list devices | grep "$VERIFY_UDID" | grep -q Booted; then
     ok "simulator $VERIFY_UDID booted"
@@ -91,9 +91,9 @@ doctor_device() {
   local expo_go
   expo_go=$(xcrun simctl listapps "$VERIFY_UDID" 2>/dev/null | grep -A12 "\"$EXPO_GO_BUNDLE_ID\"" | sed -n 's/.*CFBundleVersion = "\(.*\)";/\1/p' | head -1)
   case "$expo_go" in
-    54.*) ok "Expo Go $expo_go (SDK 54)" ;;
+    58.*) ok "Expo Go $expo_go (SDK 58)" ;;
     "")   bad "Expo Go not installed on $VERIFY_UDID" ;;
-    *)    bad "Expo Go $expo_go does not match Expo SDK 54" ;;
+    *)    bad "Expo Go $expo_go does not match Expo SDK 58" ;;
   esac
 }
 

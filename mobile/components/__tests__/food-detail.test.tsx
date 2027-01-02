@@ -1,6 +1,7 @@
 import React from "react";
 import { swipeOpen } from "@/test-utils/swipe";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockLots = { current: [] as unknown[] };
@@ -45,8 +46,8 @@ jest.mock("@/lib/image-api", () => ({
 }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 const mockFocused = { current: true };
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
+jest.mock("expo-router/react-navigation", () => ({
+  ...jest.requireActual("expo-router/react-navigation"),
   useIsFocused: () => mockFocused.current,
 }));
 
@@ -87,7 +88,7 @@ function lotRow(
   };
 }
 
-function renderScreen() {
+async function renderScreen() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
   });
@@ -96,7 +97,7 @@ function renderScreen() {
       <FoodDetailScreen />
     </QueryClientProvider>
   );
-  const { rerender } = render(tree());
+  const { rerender } = await render(tree(), { wrapper: GestureHandlerRootView });
   return { client, rerender: () => rerender(tree()) };
 }
 
@@ -135,7 +136,7 @@ beforeEach(() => {
 });
 
 it("lists the food's batches in the order cooking draws them, tagging the next one", async () => {
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Milk")).toBeTruthy();
   expect(screen.getByText("Dairy · 1.5 L · 3 batches")).toBeTruthy();
@@ -161,7 +162,7 @@ it("shows the food's photo beside its name", async () => {
     expires_at: new Date(Date.now() + 3_600_000).toISOString(),
     reason: null,
   });
-  renderScreen();
+  await renderScreen();
 
   expect(
     await screen.findByTestId("food-photo-image", { includeHiddenElements: true }),
@@ -170,20 +171,20 @@ it("shows the food's photo beside its name", async () => {
 });
 
 it("opens the batch editor for a tapped batch", async () => {
-  renderScreen();
+  await renderScreen();
 
-  fireEvent.press(await screen.findByLabelText("1 L, Fridge, Expires in 2 days"));
+  await fireEvent.press(await screen.findByLabelText("1 L, Fridge, Expires in 2 days"));
 
   expect(mockPush).toHaveBeenCalledWith("/item/milk-sealed");
 });
 
 it("records a swiped batch on its own", async () => {
-  renderScreen();
+  await renderScreen();
   const card = await screen.findByLabelText("1 L, Fridge, Expires in 2 days");
   const row = screen.getAllByTestId("swipe-row").find((r) => within(r).queryByLabelText(card.props.accessibilityLabel));
   await swipeOpen("lot-swipe:milk-sealed");
 
-  fireEvent.press(within(row!).getByLabelText("Used up"));
+  await fireEvent.press(within(row!).getByLabelText("Used up"));
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -196,7 +197,7 @@ it("records a swiped batch on its own", async () => {
 
 it("goes back when the food's last batch goes away while open", async () => {
   mockLots.current = [lotRow("milk-last", 3)];
-  const { client } = renderScreen();
+  const { client } = await renderScreen();
   await screen.findByText("Milk");
 
   mockLots.current = [];
@@ -208,7 +209,7 @@ it("goes back when the food's last batch goes away while open", async () => {
 
 it("waits until it is shown again to go back when its last batch goes away behind another screen", async () => {
   mockLots.current = [lotRow("milk-last", 3)];
-  const { client, rerender } = renderScreen();
+  const { client, rerender } = await renderScreen();
   await screen.findByText("Milk");
 
   mockFocused.current = false;
@@ -218,7 +219,7 @@ it("waits until it is shown again to go back when its last batch goes away behin
   expect(mockBack).not.toHaveBeenCalled();
 
   mockFocused.current = true;
-  rerender();
+  await rerender();
 
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
   expect(screen.queryByText("Item not found")).toBeNull();
@@ -226,7 +227,7 @@ it("waits until it is shown again to go back when its last batch goes away behin
 
 it("shows no batch to use first when every batch has expired", async () => {
   mockLots.current = [lotRow("milk-old", -1)];
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Expired 1 day ago")).toBeTruthy();
   expect(screen.queryByText("Use first")).toBeNull();
@@ -234,26 +235,26 @@ it("shows no batch to use first when every batch has expired", async () => {
 
 it("says the item is not found for an unknown food", async () => {
   mockParams.current = { id: "food-gone" };
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Item not found")).toBeTruthy();
 });
 
 it("offers a retry when the inventory fails to load", async () => {
   mockError.current = { message: "network down" };
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Something went wrong")).toBeTruthy();
   expect(screen.queryByText("Item not found")).toBeNull();
 });
 
 it("combines the picked batches into the one cooking draws first", async () => {
-  renderScreen();
+  await renderScreen();
 
-  fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
-  fireEvent.press(screen.getByLabelText("1 L, Fridge, Expires in 2 days"));
-  fireEvent.press(screen.getByLabelText("500 ml, Freezer, Opened, Expires in 6 days, use first"));
-  fireEvent.press(screen.getByRole("button", { name: "Combine 2 batches" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
+  await fireEvent.press(screen.getByLabelText("1 L, Fridge, Expires in 2 days"));
+  await fireEvent.press(screen.getByLabelText("500 ml, Freezer, Opened, Expires in 6 days, use first"));
+  await fireEvent.press(screen.getByRole("button", { name: "Combine 2 batches" }));
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("combine_lots", {
@@ -267,14 +268,14 @@ it("combines the picked batches into the one cooking draws first", async () => {
 });
 
 it("checks the picked batches and says which one holds the mix", async () => {
-  renderScreen();
+  await renderScreen();
 
-  fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
   expect(screen.getByText("Pick 2 or more batches")).toBeTruthy();
 
   const sealed = screen.getByLabelText("1 L, Fridge, Expires in 2 days");
-  fireEvent.press(sealed);
-  fireEvent.press(screen.getByLabelText("500 ml, Freezer, Opened, Expires in 6 days, use first"));
+  await fireEvent.press(sealed);
+  await fireEvent.press(screen.getByLabelText("500 ml, Freezer, Opened, Expires in 6 days, use first"));
 
   expect(sealed.props.accessibilityRole).toBe("checkbox");
   expect(sealed.props.accessibilityState).toEqual({ checked: true });
@@ -286,12 +287,12 @@ it("checks the picked batches and says which one holds the mix", async () => {
 });
 
 it("needs two picked batches to combine, and cancels without changes", async () => {
-  renderScreen();
+  await renderScreen();
 
-  fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
-  fireEvent.press(screen.getByLabelText("1 L, Fridge, Expires in 2 days"));
-  fireEvent.press(screen.getByRole("button", { name: "Combine 1 batch" }));
-  fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Combine" }));
+  await fireEvent.press(screen.getByLabelText("1 L, Fridge, Expires in 2 days"));
+  await fireEvent.press(screen.getByRole("button", { name: "Combine 1 batch" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
 
   expect(mockRpc).not.toHaveBeenCalled();
   expect(screen.getAllByTestId("swipe-row")).toHaveLength(3);
@@ -299,7 +300,7 @@ it("needs two picked batches to combine, and cancels without changes", async () 
 
 it("offers no combine for a food with one batch", async () => {
   mockLots.current = [lotRow("milk-last", 3)];
-  renderScreen();
+  await renderScreen();
 
   await screen.findByText("Milk");
 

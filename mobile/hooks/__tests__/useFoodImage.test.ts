@@ -38,7 +38,7 @@ beforeEach(() => {
 it("shares one request between every view of a food", async () => {
   mockFetchFoodImage.mockResolvedValue(ready);
   const { wrapper } = setup();
-  const { result } = renderHook(
+  const { result } = await renderHook(
     () => [useFoodImage("food-1"), useFoodImage("food-1")],
     { wrapper },
   );
@@ -50,7 +50,7 @@ it("shares one request between every view of a food", async () => {
 
 it("makes no request while disabled", async () => {
   const { wrapper } = setup();
-  const { result } = renderHook(
+  const { result } = await renderHook(
     () => useFoodImage("food-1", { enabled: false }),
     { wrapper },
   );
@@ -61,7 +61,7 @@ it("makes no request while disabled", async () => {
 
 it("makes no request for an ingredient with no food", async () => {
   const { wrapper } = setup();
-  const { result } = renderHook(() => useFoodImage(null), { wrapper });
+  const { result } = await renderHook(() => useFoodImage(null), { wrapper });
   await act(async () => {});
   expect(result.current.fetchStatus).toBe("idle");
   expect(mockFetchFoodImage).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ it("does not retry a food the caller cannot see", async () => {
     new ApiError(404, "Image subject not found", "IMAGE_SUBJECT_NOT_FOUND"),
   );
   const { wrapper } = setup();
-  const { result } = renderHook(() => useFoodImage("food-1"), { wrapper });
+  const { result } = await renderHook(() => useFoodImage("food-1"), { wrapper });
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(mockFetchFoodImage).toHaveBeenCalledTimes(1);
 });
@@ -86,12 +86,12 @@ it("keeps an over-budget result instead of asking again", async () => {
     reason: "budget_exhausted",
   });
   const { wrapper } = setup();
-  const first = renderHook(() => useFoodImage("food-1"), { wrapper });
+  const first = await renderHook(() => useFoodImage("food-1"), { wrapper });
   await waitFor(() =>
     expect(first.result.current.data?.status).toBe("unavailable"),
   );
-  first.unmount();
-  renderHook(() => useFoodImage("food-1"), { wrapper });
+  await first.unmount();
+  await renderHook(() => useFoodImage("food-1"), { wrapper });
   await act(async () => {});
   expect(mockFetchFoodImage).toHaveBeenCalledTimes(1);
 });
@@ -99,7 +99,7 @@ it("keeps an over-budget result instead of asking again", async () => {
 it("keeps a stored-only lookup apart from a request that may generate", async () => {
   mockFetchFoodImage.mockResolvedValue({ ...ready, status: "unavailable", url: null, reason: "disabled" });
   const { wrapper } = setup();
-  const { result } = renderHook(
+  const { result } = await renderHook(
     () => [useFoodImage("food-1", { generate: false }), useFoodImage("food-1")],
     { wrapper },
   );
@@ -117,10 +117,10 @@ it("shows a photo on a stored-only view once another view generates it", async (
     ),
   );
   const { wrapper } = setup();
-  const home = renderHook(() => useFoodImage("food-1", { generate: false }), { wrapper });
+  const home = await renderHook(() => useFoodImage("food-1", { generate: false }), { wrapper });
   await waitFor(() => expect(home.result.current.data?.status).toBe("unavailable"));
 
-  renderHook(() => useFoodImage("food-1"), { wrapper });
+  await renderHook(() => useFoodImage("food-1"), { wrapper });
 
   await waitFor(() => expect(home.result.current.data?.status).toBe("ready"));
   expect(home.result.current.data?.url).toBe(ready.url);

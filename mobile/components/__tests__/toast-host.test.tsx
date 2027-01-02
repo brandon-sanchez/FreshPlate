@@ -9,8 +9,8 @@ jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
 beforeEach(() => jest.useFakeTimers());
 
-afterEach(() => {
-  act(() => Toast.hide());
+afterEach(async () => {
+  await act(() => Toast.hide());
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -19,23 +19,23 @@ function toastStyle() {
   return StyleSheet.flatten(screen.getByTestId("toast").props.style);
 }
 
-it("sits centred at the bottom, just above the tab bar", () => {
+it("sits centred at the bottom, just above the tab bar", async () => {
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 440, height: 956, scale: 3, fontScale: 1 });
-  render(<ToastHost bottomInset={118} />);
-  act(() => Toast.show({ type: "success", text1: "Saved" }));
+  await render(<ToastHost bottomInset={118} />);
+  await act(() => Toast.show({ type: "success", text1: "Saved" }));
   expect(screen.getByText("Saved")).toBeTruthy();
   expect(toastStyle()).toMatchObject({ left: 50, width: 340, bottom: 130 });
 });
 
-it("rides above the keyboard while it is open", () => {
+it("rides above the keyboard while it is open", async () => {
   const listeners = new Map<string, (event: KeyboardEvent) => void>();
   jest.spyOn(Keyboard, "addListener").mockImplementation((event, callback) => {
     listeners.set(event, callback);
     return { remove: jest.fn() } as never;
   });
-  render(<ToastHost bottomInset={118} />);
-  act(() => Toast.show({ type: "error", text1: "Couldn't save" }));
-  act(() =>
+  await render(<ToastHost bottomInset={118} />);
+  await act(() => Toast.show({ type: "error", text1: "Couldn't save" }));
+  await act(() =>
     listeners.get("keyboardWillShow")?.({
       duration: 0,
       easing: "keyboard",
@@ -45,28 +45,28 @@ it("rides above the keyboard while it is open", () => {
   expect(toastStyle()).toMatchObject({ bottom: 348 });
 });
 
-it("hides once its visibility time runs out", () => {
-  render(<ToastHost bottomInset={0} />);
-  act(() => Toast.show({ text1: "Deleted", visibilityTime: 1000 }));
+it("hides once its visibility time runs out", async () => {
+  await render(<ToastHost bottomInset={0} />);
+  await act(() => Toast.show({ text1: "Deleted", visibilityTime: 1000 }));
   expect(screen.getByTestId("toast").props.pointerEvents).toBe("box-none");
-  act(() => jest.advanceTimersByTime(1000));
+  await act(() => jest.advanceTimersByTime(1000));
   expect(screen.getByTestId("toast").props.pointerEvents).toBe("none");
 });
 
-it("replaces the toast on screen with a newer one", () => {
-  render(<ToastHost bottomInset={0} />);
-  act(() => Toast.show({ text1: "First" }));
-  act(() => Toast.show({ text1: "Second" }));
+it("replaces the toast on screen with a newer one", async () => {
+  await render(<ToastHost bottomInset={0} />);
+  await act(() => Toast.show({ text1: "First" }));
+  await act(() => Toast.show({ text1: "Second" }));
   expect(screen.queryByText("First")).toBeNull();
   expect(screen.getByText("Second")).toBeTruthy();
 });
 
-it("runs Undo once and hides the toast", () => {
+it("runs Undo once and hides the toast", async () => {
   const onUndo = jest.fn();
-  render(<ToastHost bottomInset={0} />);
-  act(() => showUndoToast({ text1: "Milk tossed", onUndo }));
-  fireEvent.press(screen.getByRole("button", { name: "Undo" }));
-  fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+  await render(<ToastHost bottomInset={0} />);
+  await act(() => showUndoToast({ text1: "Milk tossed", onUndo }));
+  await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
   expect(onUndo).toHaveBeenCalledTimes(1);
   expect(screen.getByTestId("toast").props.pointerEvents).toBe("none");
 });

@@ -38,7 +38,7 @@ describe("useUpdateItem", () => {
   });
 
   it("writes lot fields to the lot and the name to its food", async () => {
-    const { result } = renderHook(() => useUpdateItem(), { wrapper });
+    const { result } = await renderHook(() => useUpdateItem(), { wrapper });
     result.current.mutate({
       id: "lot-1",
       foodId: "food-1",
@@ -62,7 +62,7 @@ describe("useUpdateItem", () => {
   });
 
   it("skips the lot write when only the name changed", async () => {
-    const { result } = renderHook(() => useUpdateItem(), { wrapper });
+    const { result } = await renderHook(() => useUpdateItem(), { wrapper });
     result.current.mutate({ id: "lot-1", foodId: "food-1", patch: { name: "Kale" } });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -70,7 +70,7 @@ describe("useUpdateItem", () => {
   });
 
   it("saves a batch's date, location and notes to its lot alone", async () => {
-    const { result } = renderHook(() => useUpdateItem(), { wrapper });
+    const { result } = await renderHook(() => useUpdateItem(), { wrapper });
     result.current.mutate({
       id: "lot-1",
       foodId: "food-1",
@@ -89,7 +89,7 @@ describe("useUpdateItem", () => {
 
   it("surfaces a failed lot write", async () => {
     mockErrors.lots = { message: "permission denied for table lots" };
-    const { result } = renderHook(() => useUpdateItem(), { wrapper });
+    const { result } = await renderHook(() => useUpdateItem(), { wrapper });
     result.current.mutate({ id: "lot-1", foodId: "food-1", patch: { notes: "opened" } });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -98,7 +98,7 @@ describe("useUpdateItem", () => {
 
   it("stops before the lot write when another food has the name", async () => {
     mockErrors.foods = { message: "duplicate key value", code: "23505" };
-    const { result } = renderHook(() => useUpdateItem(), { wrapper });
+    const { result } = await renderHook(() => useUpdateItem(), { wrapper });
     result.current.mutate({
       id: "lot-1",
       foodId: "food-1",

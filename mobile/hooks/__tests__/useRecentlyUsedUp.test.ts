@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 it("reads the household's used-up foods, most recent first, in their stock units", async () => {
-  const { result } = renderHook(() => useRecentlyUsedUp(), { wrapper });
+  const { result } = await renderHook(() => useRecentlyUsedUp(), { wrapper });
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -99,9 +99,9 @@ it("restores a food with the amount left, then refreshes the inventory before re
   mockRpc.mockResolvedValue({ error: null });
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const onRestored = jest.fn(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["inventory"] }));
-  const { result } = renderHook(() => useRestoreUsedUp({ onRestored }), { wrapper });
+  const { result } = await renderHook(() => useRestoreUsedUp({ onRestored }), { wrapper });
 
-  act(() => result.current.mutate({ food: eggs, quantity: 4 }));
+  await act(() => result.current.mutate({ food: eggs, quantity: 4 }));
 
   await waitFor(() => expect(onRestored).toHaveBeenCalledWith("lot-1"));
   expect(mockRpc).toHaveBeenCalledWith("restore_used_up_lot", {
@@ -116,9 +116,9 @@ it("says another phone got there first when the food is no longer restorable", a
   mockRpc.mockResolvedValue({ error: { message: "LOT_NOT_RESTORABLE" } });
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const onRestored = jest.fn();
-  const { result } = renderHook(() => useRestoreUsedUp({ onRestored }), { wrapper });
+  const { result } = await renderHook(() => useRestoreUsedUp({ onRestored }), { wrapper });
 
-  act(() => result.current.mutate({ food: eggs, quantity: 2 }));
+  await act(() => result.current.mutate({ food: eggs, quantity: 2 }));
 
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(showToast).toHaveBeenCalledWith({
@@ -132,9 +132,9 @@ it("says another phone got there first when the food is no longer restorable", a
 
 it("blames the connection when the restore fails for another reason", async () => {
   mockRpc.mockResolvedValue({ error: { message: "Failed to fetch" } });
-  const { result } = renderHook(() => useRestoreUsedUp({ onRestored: jest.fn() }), { wrapper });
+  const { result } = await renderHook(() => useRestoreUsedUp({ onRestored: jest.fn() }), { wrapper });
 
-  act(() => result.current.mutate({ food: eggs, quantity: 2 }));
+  await act(() => result.current.mutate({ food: eggs, quantity: 2 }));
 
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(showToast).toHaveBeenCalledWith({

@@ -18,7 +18,7 @@ import { useCutLot } from "@/hooks/useCutLot";
 
 const showToast = Toast.show as jest.Mock;
 
-function setup<T>(hook: () => T) {
+async function setup<T>(hook: () => T) {
   const client = new QueryClient({
     // gcTime: 0 stops cache GC timers from keeping the Jest worker alive.
     defaultOptions: { mutations: { retry: false, gcTime: 0 } },
@@ -26,7 +26,7 @@ function setup<T>(hook: () => T) {
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client }, children);
-  const { result } = renderHook(hook, { wrapper });
+  const { result } = await renderHook(hook, { wrapper });
   return { result, invalidate };
 }
 
@@ -38,9 +38,9 @@ beforeEach(() => {
 describe("useCutLot", () => {
   it("cuts part of a batch with its date and refreshes the inventory", async () => {
     mockRpc.mockResolvedValue({ error: null });
-    const { result, invalidate } = setup(useCutLot);
+    const { result, invalidate } = await setup(useCutLot);
 
-    act(() =>
+    await act(() =>
       result.current.mutate({
         lot: { id: "lot-1", name: "Apple" },
         quantity: 1,
@@ -62,9 +62,9 @@ describe("useCutLot", () => {
     "says another phone changed the batch when the database answers %s",
     async (code) => {
       mockRpc.mockResolvedValue({ error: { message: code } });
-      const { result, invalidate } = setup(useCutLot);
+      const { result, invalidate } = await setup(useCutLot);
 
-      act(() =>
+      await act(() =>
         result.current.mutate({ lot: { id: "lot-1", name: "Apple" }, quantity: 2, expirationDate: null }),
       );
 

@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from "react-native";
 import Slider from "@react-native-community/slider";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -164,7 +165,7 @@ function ItemForm({
     amount: false,
     category: false,
   });
-  const nameInput = useRef<TextInput>(null);
+  const nameInput = useRef<TextInputInstance>(null);
 
   // The matched food sets the unit, so an add before the foods load could go
   // in a unit the food isn't tracked in. Submit waits for them instead.

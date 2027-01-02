@@ -131,7 +131,7 @@ const wholeMilkRow = {
 };
 
 async function loadFoods() {
-  const { result } = renderHook(() => useHouseholdFoods(), { wrapper });
+  const { result } = await renderHook(() => useHouseholdFoods(), { wrapper });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   return result.current.data!;
 }
@@ -245,15 +245,15 @@ describe("useHouseholdFoods", () => {
 
   it("surfaces a query error", async () => {
     mockResult.current = { data: null, error: new Error("boom") };
-    const { result } = renderHook(() => useHouseholdFoods(), { wrapper });
+    const { result } = await renderHook(() => useHouseholdFoods(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("boom");
   });
 
-  it("waits for the household id", () => {
+  it("waits for the household id", async () => {
     mockHouseholdId.current = null;
-    const { result } = renderHook(() => useHouseholdFoods(), { wrapper });
+    const { result } = await renderHook(() => useHouseholdFoods(), { wrapper });
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(mockCalls).toEqual([]);

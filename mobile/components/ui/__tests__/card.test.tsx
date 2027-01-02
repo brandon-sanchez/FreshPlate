@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Card } from "@/components/ui/card";
 import { card, colors, spacing } from "@/constants/theme";
 
-it("draws the shared card treatment with a shadow and no border", () => {
-  render(
+it("draws the shared card treatment with a shadow and no border", async () => {
+  await render(
     <Card testID="card">
       <Text>Inside</Text>
     </Card>,
@@ -25,8 +25,8 @@ it("draws the shared card treatment with a shadow and no border", () => {
   expect(screen.getByText("Inside")).toBeOnTheScreen();
 });
 
-it("drops the padding when padded is false", () => {
-  render(
+it("drops the padding when padded is false", async () => {
+  await render(
     <Card testID="card" padded={false}>
       <Text>Edge to edge</Text>
     </Card>,
@@ -35,20 +35,20 @@ it("drops the padding when padded is false", () => {
   expect(screen.getByTestId("card")).toHaveStyle({ padding: 0 });
 });
 
-it("is one labelled button when given onPress", () => {
+it("is one labelled button when given onPress", async () => {
   const onPress = jest.fn();
-  render(
+  await render(
     <Card onPress={onPress} accessibilityLabel="Open batch">
       <Text>Batch</Text>
     </Card>,
   );
 
-  fireEvent.press(screen.getByRole("button", { name: "Open batch" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Open batch" }));
   expect(onPress).toHaveBeenCalledTimes(1);
 });
 
-it("is not a button without onPress", () => {
-  render(
+it("is not a button without onPress", async () => {
+  await render(
     <Card>
       <Text>Static</Text>
     </Card>,

@@ -25,22 +25,22 @@ beforeEach(() => {
   mockReducedMotion.mockReturnValue(false);
 });
 
-it("plays a light haptic and calls onPress", () => {
+it("plays a light haptic and calls onPress", async () => {
   const onPress = jest.fn();
-  const screen = render(
+  const screen = await render(
     <RecipeSaveButton {...props} saved={false} onPress={onPress} />,
   );
-  fireEvent.press(screen.getByLabelText("Save Spinach Pasta to household cookbook"));
+  await fireEvent.press(screen.getByLabelText("Save Spinach Pasta to household cookbook"));
   expect(onPress).toHaveBeenCalledTimes(1);
   expect(Haptics.impactAsync).toHaveBeenCalledWith("light");
 });
 
-it("reports the saved state to screen readers and flips its label", () => {
-  const screen = render(
+it("reports the saved state to screen readers and flips its label", async () => {
+  const screen = await render(
     <RecipeSaveButton {...props} saved={false} onPress={jest.fn()} />,
   );
   expect(screen.getByText("Save")).toBeTruthy();
-  screen.rerender(<RecipeSaveButton {...props} saved onPress={jest.fn()} />);
+  await screen.rerender(<RecipeSaveButton {...props} saved onPress={jest.fn()} />);
   expect(
     screen.getByLabelText("Remove Spinach Pasta from saved recipes").props
       .accessibilityState,
@@ -48,18 +48,18 @@ it("reports the saved state to screen readers and flips its label", () => {
   expect(screen.getByText("Saved")).toBeTruthy();
 });
 
-it("ignores presses while a save is in flight", () => {
+it("ignores presses while a save is in flight", async () => {
   const onPress = jest.fn();
-  const screen = render(
+  const screen = await render(
     <RecipeSaveButton {...props} saved={false} disabled onPress={onPress} />,
   );
-  fireEvent.press(screen.getByTestId("save"));
+  await fireEvent.press(screen.getByTestId("save"));
   expect(onPress).not.toHaveBeenCalled();
   expect(Haptics.impactAsync).not.toHaveBeenCalled();
 });
 
-it("renders the round variant without a text label", () => {
-  const screen = render(
+it("renders the round variant without a text label", async () => {
+  const screen = await render(
     <RecipeSaveButton {...props} variant="round" saved onPress={jest.fn()} />,
   );
   expect(screen.queryByText("Saved")).toBeNull();
@@ -68,11 +68,11 @@ it("renders the round variant without a text label", () => {
   ).toBeTruthy();
 });
 
-it("shows a save made elsewhere without the press animation", () => {
-  const screen = render(
+it("shows a save made elsewhere without the press animation", async () => {
+  const screen = await render(
     <RecipeSaveButton {...props} saved={false} onPress={jest.fn()} />,
   );
-  screen.rerender(<RecipeSaveButton {...props} saved onPress={jest.fn()} />);
+  await screen.rerender(<RecipeSaveButton {...props} saved onPress={jest.fn()} />);
   expect(screen.getByText("Saved")).toBeTruthy();
   expect(Haptics.impactAsync).not.toHaveBeenCalled();
 });

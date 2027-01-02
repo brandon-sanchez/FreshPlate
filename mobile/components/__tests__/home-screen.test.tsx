@@ -1,6 +1,6 @@
 import React from "react";
 import { act, render, screen } from "@testing-library/react-native";
-import { ScrollView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -51,10 +51,11 @@ jest.mock("@/stores/auth", () => ({
   firstNameFromMetadata: () => null,
 }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
+jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 
+import { scrollViews } from "@/test-utils/scroll-views";
 import HomeScreen from "@/app/(tabs)/index";
 
 function inDays(n: number): string {
@@ -131,8 +132,8 @@ beforeEach(() => {
   mockApiFetch.mockClear();
 });
 
-it("holds a skeleton instead of a made-up name or empty rows while Home loads", () => {
-  renderHome();
+it("holds a skeleton instead of a made-up name or empty rows while Home loads", async () => {
+  await renderHome();
 
   expect(screen.getByLabelText("Loading your kitchen")).toBeTruthy();
   expect(screen.getByLabelText("Loading your name")).toBeTruthy();
@@ -141,7 +142,7 @@ it("holds a skeleton instead of a made-up name or empty rows while Home loads", 
 });
 
 it("waits for the saved layout before drawing rows", async () => {
-  renderHome();
+  await renderHome();
   await settle(mockProfile.current, PROFILE);
   await settle(mockLots.current, { data: [lotRow("cream-1", "cream", "Sour cream", -1, "fridge")], error: null });
 
@@ -155,7 +156,7 @@ it("waits for the saved layout before drawing rows", async () => {
 });
 
 it("puts the text box first, then the default rows, without chips or counts", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({
     data: [
       lotRow("milk-1", "milk", "Milk", 3, "fridge"),
@@ -174,7 +175,7 @@ it("puts the text box first, then the default rows, without chips or counts", as
 });
 
 it("shows the foods to use within two days sideways, soonest first, above the expired list", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({
     data: [
       lotRow("yogurt-1", "yogurt", "Greek yogurt", 2, "fridge"),
@@ -202,7 +203,7 @@ it("shows the foods to use within two days sideways, soonest first, above the ex
 });
 
 it("shows a food's good batch to use soon and leaves its expired batch to the expired list", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({
     data: [
       { ...lotRow("milk-old", "milk", "Milk", -2, "freezer"), quantity: 200 },
@@ -217,7 +218,7 @@ it("shows a food's good batch to use soon and leaves its expired batch to the ex
 });
 
 it("shows only the batches due soon on a food's use-soon tile", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({
     data: [
       { ...lotRow("milk-soon", "milk", "Milk", 1, "fridge"), quantity: 300 },
@@ -231,7 +232,7 @@ it("shows only the batches due soon on a food's use-soon tile", async () => {
 });
 
 it("hides a row the user switched off", async () => {
-  renderHome();
+  await renderHome();
   await settleAll(
     { data: [lotRow("cream-1", "cream", "Sour cream", -1, "fridge")], error: null },
     {
@@ -247,7 +248,7 @@ it("hides a row the user switched off", async () => {
 });
 
 it("skips a row whose only card has nothing to show", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({ data: [lotRow("milk-1", "milk", "Milk", 3, "fridge")], error: null });
 
   expect(await screen.findByText("Your fridge is in good shape")).toBeTruthy();
@@ -255,7 +256,7 @@ it("skips a row whose only card has nothing to show", async () => {
 });
 
 it("falls back to the default layout when the saved one fails to load", async () => {
-  renderHome();
+  await renderHome();
   await settleAll(
     { data: [lotRow("cream-1", "cream", "Sour cream", -1, "fridge")], error: null },
     { data: null, error: new Error("offline") },
@@ -265,7 +266,7 @@ it("falls back to the default layout when the saved one fails to load", async ()
 });
 
 it("only looks up stored food photos on open and never asks to generate one", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({
     data: [
       lotRow("cream-1", "cream", "Sour cream", -1, "fridge"),
@@ -284,7 +285,7 @@ it("only looks up stored food photos on open and never asks to generate one", as
 });
 
 it("offers to set a name only after the profile loads without one", async () => {
-  renderHome();
+  await renderHome();
   await settle(mockLayout.current, NO_SAVED_LAYOUT);
   await settle(mockLots.current, { data: [], error: null });
   expect(await screen.findByText("Your fridge is in good shape")).toBeTruthy();
@@ -299,15 +300,15 @@ it("offers to set a name only after the profile loads without one", async () => 
 });
 
 it("offers a retry instead of rows when the kitchen fails to load", async () => {
-  renderHome();
+  await renderHome();
   await settleAll({ data: null, error: new Error("offline") });
 
   expect(await screen.findByText("Try again")).toBeTruthy();
   expect(screen.queryByText("Your fridge is in good shape")).toBeNull();
 });
 
-it("keeps an opaque strip under the status bar while the content scrolls", () => {
-  renderHome();
+it("keeps an opaque strip under the status bar while the content scrolls", async () => {
+  await renderHome();
 
   const backdrop = screen.getByTestId("status-bar-backdrop");
 
@@ -315,5 +316,5 @@ it("keeps an opaque strip under the status bar while the content scrolls", () =>
     height: 44,
     backgroundColor: expect.any(String),
   });
-  expect(screen.UNSAFE_getAllByType(ScrollView)[0].props.stickyHeaderIndices).toEqual([0]);
+  expect(scrollViews()[0].props.stickyHeaderIndices).toEqual([0]);
 });

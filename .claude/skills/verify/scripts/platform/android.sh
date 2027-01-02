@@ -15,11 +15,11 @@ VERIFY_SERIAL="emulator-$VERIFY_EMULATOR_PORT"
 
 EXPO_GO_PACKAGE="host.exp.exponent"
 # The build Expo's versions API (api.expo.dev/v2/versions/latest) lists as
-# androidClientUrl for SDK 54. The digest is the one GitHub publishes for it.
-EXPO_GO_ANDROID_VERSION="54.0.8"
+# androidClientUrl for SDK 58. The digest is the one GitHub publishes for it.
+EXPO_GO_ANDROID_VERSION="58.0.7"
 EXPO_GO_APK="$HOME/.expo/android-apk-cache/Expo-Go-$EXPO_GO_ANDROID_VERSION.apk"
 EXPO_GO_APK_URL="https://github.com/expo/expo-go-releases/releases/download/Expo-Go-$EXPO_GO_ANDROID_VERSION/Expo-Go-$EXPO_GO_ANDROID_VERSION.apk"
-EXPO_GO_APK_SHA256="d72ed2cec15bf029c942d1cb70c933976ec83048e00d130bbfa6bad8cf22331a"
+EXPO_GO_APK_SHA256="9bc02e54e7a5e55f8b1286dd0ee9dcfe184537343d55f1a290065f6d889b8e56"
 
 METRO_BUNDLED_LINE="Android Bundled"
 _REVERSE_STATE="$STATE_DIR/adb-reverse"
@@ -51,14 +51,14 @@ _expo_go_install_once() {
   local version
   version=$(_expo_go_version)
   case "$version" in
-    54.*) note "expo go: $version installed"; return 0 ;;
+    58.*) note "expo go: $version installed"; return 0 ;;
     ?*)
-      note "expo go: $VERIFY_SERIAL has Expo Go $version, not 54.x. Replacing it deletes its data, including the signed-in session; ask before running adb.sh uninstall $EXPO_GO_PACKAGE, then launch again."
+      note "expo go: $VERIFY_SERIAL has Expo Go $version, not 58.x. Replacing it deletes its data, including the signed-in session; ask before running adb.sh uninstall $EXPO_GO_PACKAGE, then launch again."
       return 1
       ;;
   esac
   if [ ! -f "$EXPO_GO_APK" ]; then
-    note "expo go: $EXPO_GO_APK is missing. It is a 177 MB download from $EXPO_GO_APK_URL; ask before fetching it, then save it at that path and launch again."
+    note "expo go: $EXPO_GO_APK is missing. Download it from $EXPO_GO_APK_URL; ask before fetching it, then save it at that path and launch again."
     return 1
   fi
   if [ "$(shasum -a 256 "$EXPO_GO_APK" | cut -d' ' -f1)" != "$EXPO_GO_APK_SHA256" ]; then
@@ -74,7 +74,7 @@ _expo_go_install_once() {
 
 # device_start <run-dir>: boots the FreshPlate AVD (creating it on first use),
 # logging to <run-dir>/emulator.log, or reuses it if it's already running.
-# Installs Expo Go 54 if the AVD has none, and fails without touching it if
+# Installs Expo Go 58 if the AVD has none, and fails without touching it if
 # the AVD has another version. Forwards the app's ports and saves each
 # forward so device_stop removes only those.
 device_start() {
@@ -253,9 +253,9 @@ doctor_device() {
   fi
   version=$(_expo_go_version)
   case "$version" in
-    54.*) ok "Expo Go $version (SDK 54)" ;;
+    58.*) ok "Expo Go $version (SDK 58)" ;;
     "")   bad "Expo Go not installed on $VERIFY_SERIAL" ;;
-    *)    bad "Expo Go $version does not match Expo SDK 54" ;;
+    *)    bad "Expo Go $version does not match Expo SDK 58" ;;
   esac
   reverse=$(adb_dev reverse --list 2>/dev/null)
   if grep -q "tcp:$METRO_PORT tcp:$METRO_PORT" <<<"$reverse" && grep -q "tcp:$API_PORT tcp:$API_PORT" <<<"$reverse"; then

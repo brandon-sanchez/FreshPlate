@@ -51,7 +51,7 @@ describe("useHomeLayout", () => {
   it("loads the signed-in user's saved layout", async () => {
     mockSelect.mockResolvedValue({ data: { layout: LAYOUT }, error: null });
 
-    const { result } = renderHook(() => useHomeLayout(), { wrapper });
+    const { result } = await renderHook(() => useHomeLayout(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(LAYOUT);
@@ -61,16 +61,16 @@ describe("useHomeLayout", () => {
   it("returns null for a user who never saved a layout", async () => {
     mockSelect.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useHomeLayout(), { wrapper });
+    const { result } = await renderHook(() => useHomeLayout(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();
   });
 
-  it("waits for a signed-in user", () => {
+  it("waits for a signed-in user", async () => {
     mockUserId.current = null;
 
-    const { result } = renderHook(() => useHomeLayout(), { wrapper });
+    const { result } = await renderHook(() => useHomeLayout(), { wrapper });
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(mockSelect).not.toHaveBeenCalled();
@@ -82,12 +82,12 @@ describe("useSaveHomeLayout", () => {
     mockSelect.mockResolvedValue({ data: null, error: null });
     let finishSave!: (r: { error: null }) => void;
     mockUpsert.mockReturnValue(new Promise((resolve) => (finishSave = resolve)));
-    const { result } = renderHook(() => ({ layout: useHomeLayout(), save: useSaveHomeLayout() }), {
+    const { result } = await renderHook(() => ({ layout: useHomeLayout(), save: useSaveHomeLayout() }), {
       wrapper,
     });
     await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
 
-    act(() => result.current.save.mutate(LAYOUT));
+    await act(() => result.current.save.mutate(LAYOUT));
 
     await waitFor(() => expect(result.current.layout.data).toEqual(LAYOUT));
     expect(mockUpsert).toHaveBeenCalledWith(
@@ -104,12 +104,12 @@ describe("useSaveHomeLayout", () => {
   it("restores the previous layout and says so when the save fails", async () => {
     mockSelect.mockResolvedValue({ data: null, error: null });
     mockUpsert.mockResolvedValue({ error: { message: "offline" } });
-    const { result } = renderHook(() => ({ layout: useHomeLayout(), save: useSaveHomeLayout() }), {
+    const { result } = await renderHook(() => ({ layout: useHomeLayout(), save: useSaveHomeLayout() }), {
       wrapper,
     });
     await waitFor(() => expect(result.current.layout.isSuccess).toBe(true));
 
-    act(() => result.current.save.mutate(LAYOUT));
+    await act(() => result.current.save.mutate(LAYOUT));
 
     await waitFor(() => expect(result.current.save.isError).toBe(true));
     expect(result.current.layout.data).toBeNull();
@@ -120,9 +120,9 @@ describe("useSaveHomeLayout", () => {
 
   it("refuses to save without a signed-in user", async () => {
     mockUserId.current = null;
-    const { result } = renderHook(() => useSaveHomeLayout(), { wrapper });
+    const { result } = await renderHook(() => useSaveHomeLayout(), { wrapper });
 
-    act(() => result.current.mutate(LAYOUT));
+    await act(() => result.current.mutate(LAYOUT));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(mockUpsert).not.toHaveBeenCalled();

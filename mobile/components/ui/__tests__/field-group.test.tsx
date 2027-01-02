@@ -3,8 +3,8 @@ import { Text } from "react-native";
 import { FieldGroup } from "@/components/ui/field-group";
 
 describe("FieldGroup", () => {
-  it("labels its field with a section heading", () => {
-    render(
+  it("labels its field with a section heading", async () => {
+    await render(
       <FieldGroup title="Notes">
         <Text>field</Text>
       </FieldGroup>,
