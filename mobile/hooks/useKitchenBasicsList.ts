@@ -94,6 +94,26 @@ export type KitchenBasicsEditor = {
  * it after its last save.
  */
 export function useKitchenBasicsList() {
+  return useCachedList((cached) => cached.shown);
+}
+
+/**
+ * Returns the saved name of each item that is saved as on hand, by its id, or
+ * `undefined` while the list loads. An unsaved tick, item or name isn't in it.
+ *
+ * Reads the same query as {@link useKitchenBasicsList}.
+ */
+export function useSavedOnHandNames(): Record<string, string> | undefined {
+  return useCachedList((cached) =>
+    Object.fromEntries(
+      allBasics(cached.stored.list)
+        .filter((b) => b.onHand)
+        .map((b) => [b.id, b.name]),
+    ),
+  ).data;
+}
+
+function useCachedList<T>(select: (cached: CachedList) => T) {
   const householdId = useAuthStore((s) => s.householdId);
   const queryClient = useQueryClient();
   return useQuery({
@@ -105,7 +125,7 @@ export function useKitchenBasicsList() {
       return { ...applyValidEdits(await readList(householdId!), []), localChangeCount };
     },
     structuralSharing: dropOverlappingRead,
-    select: (cached) => cached.shown,
+    select,
   });
 }
 

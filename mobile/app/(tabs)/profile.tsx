@@ -1,5 +1,5 @@
-import { LogOut, Moon, Trash } from "lucide-react-native";
-import { ReactNode, Ref, useRef } from "react";
+import { Leaf, LogOut, Moon, Trash } from "lucide-react-native";
+import { ReactNode } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -8,9 +8,9 @@ import Toast from "@/lib/toast";
 import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
 import { useTheme } from "@/hooks/useTheme";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
-import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
+import { useKitchenBasicsList } from "@/hooks/useKitchenBasicsList";
 import { useDeleteAccount } from "@/hooks/useDeleteAccount";
-import KitchenBasicsEditor from "@/components/kitchen-basics-editor";
+import { allBasics } from "@/lib/kitchen-basics";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
 import { ScreenHeader } from "@/components/ui/screen-header";
@@ -27,8 +27,8 @@ function maskEmail(email: string): string {
 }
 
 /**
- * The Profile tab: the person's name, their kitchen basics, the app's
- * appearance setting, sign out and account deletion.
+ * The Profile tab: the person's name, a way to their spices and staples, the
+ * app's appearance setting, sign out and account deletion.
  */
 export default function ProfileScreen() {
   const { colors, fonts, fontSize, radius, spacing } = useTheme();
@@ -39,13 +39,8 @@ export default function ProfileScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useProfile();
   const deleteAccount = useDeleteAccount();
-  const scrollRef = useRef<ScrollView>(null);
-  const basicsCardRef = useRef<View>(null);
-  const basicsKeyboard = useScrollAboveKeyboard(
-    scrollRef,
-    basicsCardRef,
-    spacing.gap,
-  );
+  const spices = useKitchenBasicsList();
+  const onHand = spices.data && allBasics(spices.data).filter((b) => b.onHand).length;
 
   const displayFirst =
     firstNameFromProfile(profile.data?.display_name) ??
@@ -98,18 +93,11 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView
-      ref={scrollRef}
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         paddingTop: insets.top + 16,
         paddingBottom: tabBarHeight + 32,
       }}
-      // Insets the scroll view by the keyboard's height on iOS and scrolls the
-      // focused field, such as "Add a basic", above the keyboard.
-      automaticallyAdjustKeyboardInsets
-      // Lets the Add button take the first tap while the keyboard is open.
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
     >
       <ScreenHeader title="Profile" style={{ paddingHorizontal: spacing.lg, marginBottom: 18 }} />
 
@@ -192,15 +180,15 @@ export default function ProfileScreen() {
         </Pressable>
       </Card>
 
-      <Section
-        title="Kitchen basics"
-        subtitle="Recipes can always use these. Cooking deducts one only when your kitchen also tracks it."
-        cardRef={basicsCardRef}
-        cardTestID="kitchen-basics-card"
-      >
-        <KitchenBasicsEditor
-          onInputFocus={basicsKeyboard.onFocus}
-          onInputBlur={basicsKeyboard.onBlur}
+      <Section title="Kitchen">
+        <ListRow
+          leading={<Leaf size={16} color={colors.text} />}
+          label="Spices and staples"
+          value={onHand === undefined ? undefined : String(onHand)}
+          accessibilityLabel={
+            onHand === undefined ? "Spices and staples" : `Spices and staples, ${onHand} on hand`
+          }
+          onPress={() => router.push("/spices")}
         />
       </Section>
 
@@ -241,15 +229,9 @@ export default function ProfileScreen() {
 
 function Section({
   title,
-  subtitle,
-  cardRef,
-  cardTestID,
   children,
 }: {
   title: string;
-  subtitle?: string;
-  cardRef?: Ref<View>;
-  cardTestID?: string;
   children: ReactNode;
 }) {
   const { spacing } = useTheme();
@@ -257,12 +239,9 @@ function Section({
     <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
       <SectionHeader
         title={title}
-        subtitle={subtitle}
         style={{ paddingHorizontal: 4, marginBottom: 10 }}
       />
-      <View ref={cardRef} testID={cardTestID}>
-        <Card style={{ padding: spacing.rowPad }}>{children}</Card>
-      </View>
+      <Card style={{ padding: spacing.rowPad }}>{children}</Card>
     </View>
   );
 }
