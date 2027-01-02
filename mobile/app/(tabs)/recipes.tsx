@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
@@ -16,7 +17,7 @@ import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
-import { countUsableFoods } from "@/lib/foodRows";
+import { countUsableFoods, stackLots } from "@/lib/foodRows";
 import { useRecipeFeed } from "@/hooks/useRecipeFeed";
 import { useSavedRecipes, type SavedRecipe } from "@/hooks/useSavedRecipes";
 import { useActiveCook, useIsActiveCook } from "@/hooks/useActiveCook";
@@ -32,7 +33,8 @@ import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 import RecipeFeed from "@/components/recipe-feed";
-import RecipeGenerationLoader from "@/components/recipe-generation-loader";
+import ActiveCookBanner from "@/components/active-cook-banner";
+import RecipeWait from "@/components/fridge-chef/recipe-wait";
 import RecipePreferenceFlow from "@/components/recipe-preference-flow";
 import RecipeActionButton from "@/components/recipe-action-button";
 import RecipeContextComposer from "@/components/recipe-context-composer";
@@ -59,10 +61,14 @@ export default function RecipesScreen() {
   const cook = useActiveCook();
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
+  const [attempt, setAttempt] = useState({ id: 0, again: false });
+  const [waitShown, setWaitShown] = useState(false);
+  const firstPhotoRef = useRef<ViewInstance>(null);
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
   const items = useMemo(() => inventory.data ?? [], [inventory.data]);
+  const foods = useMemo(() => stackLots(items), [items]);
   const ingredientCount = useMemo(() => countUsableFoods(items), [items]);
   const generate = useCallback(
     (nextPreferences: RecipePreferences) => {
@@ -76,6 +82,7 @@ export default function RecipesScreen() {
       }
       setPreferences(normalizedPreferences);
       setFlowOpen(false);
+      setAttempt(({ id }) => ({ id: id + 1, again: false }));
       feed.start(buildRecipeFeedSessionRequest(householdId, normalizedPreferences));
     },
     [feed, householdId],
@@ -220,19 +227,63 @@ export default function RecipesScreen() {
     );
   }
 
-  if (feed.status === "loading" || feed.isBootstrapping) {
+  const waiting = feed.status === "loading" || feed.isBootstrapping;
+  const failed = feed.status === "error" && items.length > 0;
+  const canServe = feed.status === "ready" && feed.recipes.length > 0;
+  if ((waiting || failed) && !waitShown) setWaitShown(true);
+  if (waitShown && !waiting && !failed && !canServe) setWaitShown(false);
+  if (waiting || failed || feed.status === "ready") {
     return (
-      <View
-        style={[
-          styles.stateContainer,
-          {
-            backgroundColor: colors.bg,
-            paddingBottom: tabBarHeight,
-          },
-        ]}
-      >
-        {header}
-        <RecipeGenerationLoader />
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        {!waiting && !failed && (
+          <>
+            <RecipeFeed
+              header={header}
+              recipes={feed.recipes}
+              itemCount={ingredientCount}
+              preferences={preferences}
+              isPrefetching={feed.isPrefetching}
+              prefetchError={feed.prefetchError}
+              isExhausted={feed.isExhausted}
+              ending={feed.ending}
+              bottomInset={tabBarHeight + 28}
+              onAsk={() => setFlowOpen(true)}
+              onDismiss={feed.dismiss}
+              onRestore={feed.restore}
+              onSteer={feed.steer}
+              onNearEnd={feed.maybePrefetch}
+              onRetryMore={feed.retryPrefetch}
+              onAddItems={() => router.push("/(tabs)/inventory")}
+              onEditAnswers={() => setFlowOpen(true)}
+              savedIds={saved.savedIds}
+              onToggleSave={toggleSave}
+              isSavePending={saved.isToggling}
+              onOpenDetail={setDetailRecipe}
+              onCook={(recipe) => void startCook(recipe)}
+              firstPhotoRef={firstPhotoRef}
+            />
+            {detail}
+          </>
+        )}
+        {waitShown && (
+          <RecipeWait
+            key={attempt.id}
+            preferences={preferences}
+            foods={foods}
+            again={attempt.again}
+            bottomInset={tabBarHeight}
+            banner={<ActiveCookBanner />}
+            served={canServe ? feed.recipes[0] : undefined}
+            photoRef={firstPhotoRef}
+            onServed={() => setWaitShown(false)}
+            failed={failed}
+            onRetry={() => {
+              setAttempt(({ id }) => ({ id: id + 1, again: true }));
+              feed.retry();
+            }}
+            onEditAnswers={() => setFlowOpen(true)}
+          />
+        )}
       </View>
     );
   }
@@ -258,56 +309,6 @@ export default function RecipesScreen() {
           onCtaPress={() => router.push("/(tabs)/inventory")}
         />
       </View>
-    );
-  }
-
-  if (feed.status === "error") {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <ErrorState
-          title="We couldn't generate recipes"
-          message="The AI kitchen is unavailable right now. Your answers are still here to try again."
-          onRetry={feed.retry}
-        />
-      </View>
-    );
-  }
-
-  if (feed.status === "ready") {
-    return (
-      <>
-      <RecipeFeed
-        header={header}
-        recipes={feed.recipes}
-        itemCount={ingredientCount}
-        preferences={preferences}
-        isPrefetching={feed.isPrefetching}
-        prefetchError={feed.prefetchError}
-        isExhausted={feed.isExhausted}
-        ending={feed.ending}
-        bottomInset={tabBarHeight + 28}
-        onAsk={() => setFlowOpen(true)}
-        onDismiss={feed.dismiss}
-        onRestore={feed.restore}
-        onSteer={feed.steer}
-        onNearEnd={feed.maybePrefetch}
-        onRetryMore={feed.retryPrefetch}
-        onAddItems={() => router.push("/(tabs)/inventory")}
-        onEditAnswers={() => setFlowOpen(true)}
-        savedIds={saved.savedIds}
-        onToggleSave={toggleSave}
-        isSavePending={saved.isToggling}
-        onOpenDetail={setDetailRecipe}
-        onCook={(recipe) => void startCook(recipe)}
-      />
-      {detail}
-      </>
     );
   }
 

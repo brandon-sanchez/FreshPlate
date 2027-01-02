@@ -13,7 +13,7 @@ The jobs run in parallel, each on its own GitHub-hosted machine.
 | `Docker build` | Builds `backend/Dockerfile` for arm64, pushes nothing, and calls `/health` on a container started from it | An image that does not build or serve `/health` |
 | `Infrastructure` | `ruff check .` and `pytest` in `infra/`, including a synth with the cdk-nag AWS Solutions checks | A Ruff error, a failing stack test, or a cdk-nag finding nobody acknowledged |
 
-`npm run lint` runs ESLint with `eslint-config-expo` over all of `mobile/`. It allows zero warnings, so a stale hook dependency fails the build the same way a syntax error does.
+`npm run lint` runs ESLint with `eslint-config-expo` over all of `mobile/`. It allows zero warnings, so a stale hook dependency fails the build the same way a syntax error does. The repository's own rule, `local/no-literal-style-values`, fails on a number written directly as a `fontSize` or `borderRadius`. Use the tokens in `mobile/constants/theme.ts` instead.
 
 The `Docker build` job exists because the production image can break while every test passes. A missing system package or a bad `COPY` path is invisible to `pytest`. The job builds the same Dockerfile that production uses, on the same arm64 architecture as the Lambda function, so the PR fails instead of the release. It caches image layers in GitHub Actions, so an unchanged dependency layer is not rebuilt.
 
@@ -31,7 +31,7 @@ In `backend/`, Ruff runs the `D` (pydocstyle) rules with the Google convention, 
 
 To fix a failure, run `ruff check .` in `backend/`, then write the missing docstring or move the access to a public name. Ruff can't write docstrings, so `--fix` does not help with `D10x`.
 
-In `mobile/`, ESLint runs `eslint-plugin-jsdoc` over every `.ts` and `.tsx` file except tests. The settings live in `mobile/eslint.config.js`. The rules report warnings, and `npm run lint` allows none, so each one fails CI.
+In `mobile/`, ESLint runs `eslint-plugin-jsdoc` over every `.ts` and `.tsx` file except tests and `test-utils/`. The settings live in `mobile/eslint.config.js`. The rules report warnings, and `npm run lint` allows none, so each one fails CI.
 
 - `jsdoc/require-jsdoc` fails on an exported function, component, hook, class, constant, type, interface or enum with no `/** */` comment. Code that is not exported needs none.
 - `jsdoc/no-types` fails on a type in braces, such as `@param {string} name`. The TypeScript signature already carries the type.
