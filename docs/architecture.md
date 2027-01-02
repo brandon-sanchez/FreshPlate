@@ -4,7 +4,7 @@ FreshPlate is a mobile app that tracks the food in your kitchen, suggests meals 
 
 ## The app talks to Supabase for data and to the API for AI work
 
-The Expo app reads and writes ordinary data directly in Supabase Postgres: foods and their batches, kitchen basics, saved recipes, and the profile. Row-level security limits each user to their own household's rows. The app calls the FastAPI backend for the recipe feed, the cook flow, recipe photos, and barcode lookup. Those features need the Gemini key, the OpenAI key, or the Supabase secret key, which can't ship in an app.
+The Expo app reads and writes ordinary data directly in Supabase Postgres: foods and their batches, kitchen basics, saved recipes, and the profile. Row-level security limits each user to their own household's rows. The app calls the FastAPI backend for the recipe feed, the cook flow, recipe and food photos, barcode lookup, and account deletion. Most of those features need the Gemini key, the OpenAI key, or the Supabase secret key, which can't ship in an app.
 
 ```mermaid
 flowchart LR
@@ -50,6 +50,7 @@ The backend registers these routes in `backend/app/main.py`. Every route except 
 | --- | --- |
 | `GET /health` | Liveness check |
 | `GET /api/me` | Returns the signed-in user's ID |
+| `DELETE /api/me` | Permanently deletes the caller's account and data. A household shared with other members stays. |
 | `POST /api/barcode/lookup` | Looks up a product on Open Food Facts and caches the answer in memory for 7 days |
 | `POST /api/recipes/sessions` | Starts a recipe feed session and returns its first cards |
 | `POST /api/recipes/sessions/{session_id}/pages` | Returns the next page of a feed session |
@@ -69,8 +70,9 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | Table or view | What a row is |
 | --- | --- |
 | `households`, `household_members`, `profiles` | A household, a user's membership in it, and the user's profile. The `handle_new_user` trigger creates all three on first sign-in. |
-| `foods` | A food in one household. Foods are archived, never deleted, and a merged food points at the food it was merged into. |
-| `lots` | One batch of a food. A batch that runs out gets `depleted_at` and a `depleted_reason` of `used`, `tossed`, or `corrected`. It is never deleted. |
+| `foods` | A food in one household. A food stays when its stock runs out, so cook history still resolves. The app never deletes a food by itself, only with its whole household. A merged food points at the food it was merged into. |
+| `lots` | One batch of a food. A batch that runs out gets `depleted_at` and a `depleted_reason` of `used`, `tossed`, `corrected`, or `combined`, and stays as history. Members can delete only a batch that still has stock, for one added by mistake. |
+| `food_categories` | A food category and its suggested shelf life in days for the fridge, freezer, and pantry. |
 | `food_units` | A household's own unit word for one food, such as 1 clove = 0.1 head. |
 | `food_profiles`, `food_profile_aliases` | Shared reference facts, such as density, grams per item and calories per 100 g, from USDA FoodData Central plus language-model estimates where USDA has gaps. Aliases let "Basmati rice" and "White rice" share the rice profile. |
 | `food_stock` (view) | One row per live food with its unexpired total as `available`, its expired amount, soonest expiry, and lot count. Expired lots never count toward `available`. |
@@ -78,15 +80,19 @@ A food is a thing the household keeps, such as Milk or Garlic. A lot is one phys
 | `recently_used_up` (view) | Foods with no stock left whose last batch was used up in the past 14 days. |
 | `kitchen_basic_groups` | One named group on a household's list of kitchen basics, such as "Dried herbs", up to 30 per household. |
 | `kitchen_basics` | A seasoning or staple on that list, such as cumin or olive oil, and whether it is on hand. A household lists up to 200 and has up to 30 on hand. Recipes may use only the ones on hand. The list starts with salt, black pepper, neutral oil, olive oil, and water. |
-| `cook_events` | One confirmed cook, with what was drawn from each lot. Only `cook_recipe_v2` writes it. |
+| `cook_events` | One confirmed cook, with what was drawn from each lot. `cook_recipe_v2` writes it, and `set_cook_eaters` changes only its guest servings. |
+| `cook_event_eaters` | A household member who ate a cook, and how many servings. A new cook starts with its cook eating one. |
+| `cook_eater_shares` (view) | Each member's share of a cook's servings. Guests count toward the total but have no row. |
 | `saved_recipes` | A recipe a member saved. Members write it directly. |
+| `home_layouts` | One user's order of Home's rows and cards, and which are hidden. Home reads it, but no screen changes it yet. |
 | `recipe_feed_sessions`, `recipe_feed_items` | A feed session's state and its stored recipes, in feed order. Only the backend writes them. |
 | `recipe_embeddings` | A Food.com recipe the pipeline retrieves from, with its 768-dimension embedding. |
 | `image_assets`, `image_generation_months`, `image_generation_user_months` | The image ledger: one row per generated image, and the monthly spend in total and per user. |
+| `demo_households` | A household that the demo reset in `backend/app/scripts/seed_demo.py` may replace. |
 
-Members may edit a lot's other fields directly, but a plain update can't change a lot's amount. Every amount change goes through a `SECURITY DEFINER` function that checks household membership: `add_lot`, `add_to_lot`, `set_lot_remaining`, `deplete_lots`, `restore_lots`, `cut_lot`, `combine_lots`, `restore_used_up_lot`, and `cook_recipe_v2`. Each one takes a per-food advisory lock, in sorted food ID order, before it touches a lot. Two phones changing the same foods wait for each other instead of deadlocking.
+Members may update a lot's expiry date, storage location, and notes directly, and a food's name and category. A plain update can't change a lot's amount. Every amount change goes through a `SECURITY DEFINER` function that checks household membership: `add_lot`, `add_to_lot`, `set_lot_remaining`, `deplete_lots`, `restore_lots`, `cut_lot`, `combine_lots`, `restore_used_up_lot`, and `cook_recipe_v2`. Each one takes a per-food advisory lock, in sorted food ID order, before it touches a lot. Two phones changing the same foods wait for each other instead of deadlocking.
 
-Members tick a kitchen basic by updating its `on_hand` column. Every other change to the list goes through `arrange_kitchen_basics`, which saves all groups and basics at once. It refuses a save based on an older `households.kitchen_basics_revision`, so one phone can't overwrite another's changes.
+The Profile tab adds and removes kitchen basics directly in the `kitchen_basics` table. The database also supports groups and an `on_hand` tick, which no screen uses yet. `arrange_kitchen_basics` saves all groups and basics at once. It refuses a save based on an older `households.kitchen_basics_revision`, so one phone can't overwrite another's changes.
 
 The app reads the inventory as lots joined with `food_stock`. TanStack Query caches it under `['inventory', householdId]`, and each write invalidates that key. While the query loads, Home shows skeleton rows shaped like its sections. If the query fails, Home shows an error with a retry button rather than empty counts.
 
@@ -114,7 +120,7 @@ sequenceDiagram
 
 `backend/app/core/auth.py` verifies the token against the project's public signing keys, the JWKS, which it caches for an hour. If a token names a key ID the cache doesn't have, the backend fetches the JWKS once more before it rejects the token. A key rotation therefore doesn't lock users out for the length of the cache. Routes take the verified user ID through the `CurrentUserId` dependency.
 
-When the backend reads a household's foods or calls `cook_recipe_v2`, it forwards the user's own JWT to Supabase. Postgres then sees the real user in `auth.uid()`, so row-level security and the membership checks apply to the caller. The backend uses the Supabase secret key for the feed session functions, the image ledger, and Storage, which members can't call.
+When the backend reads a household's foods or calls `cook_recipe_v2`, it forwards the user's own JWT to Supabase. Postgres then sees the real user in `auth.uid()`, so row-level security and the membership checks apply to the caller. The backend uses the Supabase secret key for the feed session functions, the image ledger, Storage, and account deletion, which members can't use directly.
 
 ## A three-node LangGraph pipeline turns the kitchen into recipes
 
@@ -280,24 +286,26 @@ The function guarantees these properties:
 
 The function runs as `SECURITY DEFINER`, because members can't change lot amounts directly. It checks household membership first and reads only that household's foods and lots.
 
-After a confirm, the cook screen shows **Nice plate** with **Save this recipe** and **Done**. **Done** goes to Inventory, where the lower stock shows. A recipe that is already saved, or that the cook saves from this screen, goes there by itself after a moment.
+After a confirm, a **Who ate?** sheet opens over the cook screen. It records each member's servings and the guests' servings through `set_cook_eaters`. If the cook skips it, the cook counts as eating one serving.
+
+The cook screen then shows **Nice plate** with **Save this recipe** and **Done**. **Done** goes to Inventory, where the lower stock shows. A recipe that is already saved, or that the cook saves from this screen, goes there by itself after a moment.
 
 ## Images are generated once and capped by a monthly budget
 
-The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image-2` at low quality: 1536x1024 for a recipe and 1024x1024 for a food. Generation is off until `IMAGE_GENERATION_ENABLED` is true and an OpenAI key is set. With generation off, a request returns a placeholder result.
+The backend generates recipe photos and food thumbnails with OpenAI's `gpt-image-2` at low quality: 1536x1024 for a recipe and 1024x1024 for a food. Generation is off until `IMAGE_GENERATION_ENABLED` is true and an OpenAI key is set. With generation off, a request still returns a stored image. Without one, it returns `unavailable` and the screen shows a placeholder.
 
 - **Each image is generated at most once.** A recipe photo is keyed by a hash of the photo style version, the dish title, and the set of ingredient names, normalized for case, spacing, and punctuation. Amounts, ingredient order, and steps don't change the key, so the feed and saved copies share a photo, and so do households that get the same dish. The photo prompt is built from the same title and names. A food thumbnail is keyed by its food profile, or by its normalized name when it has none, so every household's tomato shares one. A kitchen basic uses the key of a food with its name.
 - **Spend is reserved before any provider call.** `claim_image_asset` reserves $0.012 per attempt against a global monthly cap of $10 and a per-user monthly cap of $2, both for recipes and foods combined. The backend then settles the claim with the stored image or releases it. A release refunds the reservation only when OpenAI didn't bill the attempt: it returned an error response, or the backend never called it.
-- **Requests never retry the provider.** A failed image is attempted again only by a later request, after a 15-minute cooldown, and at most twice in total.
+- **Requests never retry the provider.** A failed image is attempted again only by a later request, after a 15-minute cooldown. An image gets at most two attempts that OpenAI may have billed.
 - **Only the caller's feed recipes start a generation.** The backend writes feed recipes, so it trusts their content. Saved recipes, which members write directly, get the matching feed photo or a placeholder.
-- **Feed cards carry their photos.** Inside a feed request, each photo must be stored 5 seconds before the request deadline, and a photo with less than 10 seconds left doesn't start. A failed, over-budget, or late photo never fails the batch. A photo that missed the deadline comes back as `unavailable` with reason `late`, and the app asks for it again when its card shows a minute or more later.
+- **Feed cards carry their photos.** When a feed request generates a batch, each photo must be stored 5 seconds before the request deadline, which leaves time to store the batch. In every feed request, a photo with less than 10 seconds left doesn't start. A failed, over-budget, or late photo never fails the batch. A photo that missed the deadline comes back as `unavailable` with reason `late`, and the app asks for it again when its card shows a minute or more later.
 - **Files are private.** Images are WebP files in the private `generated-images` Storage bucket. Responses carry a signed URL valid for 24 hours and a stable `image_key`. When there is no image, the response says `pending` or `unavailable` with a reason, and the screen shows its placeholder.
 
 `OpenAIImageProvider` in `backend/app/ai/images/openai.py` makes one request per attempt and checks that the result is a PNG no larger than 4096 pixels on a side.
 
 ## Evals score the pipeline the app runs
 
-`backend/scripts/run_evals.py` runs the first-page feed graph over 24 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v1`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every pull request and every commit to `main`. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
+`backend/scripts/run_evals.py` runs the first-page feed graph over 24 fixed kitchens, without the photo step. Code scorers check coverage, completeness, and whether the cook flow could deduct each ingredient. A separate Gemini judge, `judge_recipe_v2`, answers one yes-or-no question per stated preference and lists implausible amounts, and code turns the answers into a score. The offline mode answers every model call with a fixture, and CI runs its harness tests on every pull request and every commit to `main`. The live mode calls Gemini and, with a LangSmith key set, logs each run as a LangSmith experiment, so runs can be compared case by case. The live eval is not a CI gate, because it costs money and its scores vary between runs.
 
 [Recipe evals](evals.md) defines the rubric and explains how to run the eval and read the scorecard.
 
@@ -314,5 +322,5 @@ The 150-second function timeout covers a photo request: up to 120 seconds for Op
 ## Where to go next
 
 - [Recipe evals](evals.md) explains what the eval measures, defines the rubric, and shows how to run it and read the scorecard.
-- [How CI checks every change](ci-cd.md) explains what runs on each push.
+- [How CI checks every change](ci-cd.md) explains what runs on each pull request and on `main`.
 - [Deploy the API to AWS Lambda](deployment.md) covers the one-time AWS setup and each deploy.
