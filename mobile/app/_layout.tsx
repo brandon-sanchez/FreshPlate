@@ -15,7 +15,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ToastHost } from "@/components/toastConfig";
 import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
-import { tabBarTop } from "@/components/glass-tab-bar";
+import { tabBarTop } from "@/lib/tab-bar";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
 import { bindRecipeWaitAuthLifecycle } from "@/stores/recipeWait";
 

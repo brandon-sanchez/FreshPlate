@@ -7,7 +7,7 @@ jest.mock("expo-router", () => ({
   useSegments: () => mockSegments.current,
   router: { navigate: (href: string) => mockNavigate(href) },
 }));
-jest.mock("@/components/glass-tab-bar", () => ({ tabBarTop: () => 90 }));
+jest.mock("@/lib/tab-bar", () => ({ tabBarTop: () => 90 }));
 jest.mock("@/components/recipe-photo", () => "RecipePhoto");
 const mockReducedMotion = { current: true };
 jest.mock("@/hooks/useReducedMotion", () => ({

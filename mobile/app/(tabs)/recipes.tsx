@@ -13,8 +13,9 @@ import {
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
 import Toast from "@/lib/toast";
-import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
+import FirstVisit from "@/components/first-visit";
+import { useTabBarHeight } from "@/lib/tab-bar";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { countUsableFoods, stackLots } from "@/lib/foodRows";
@@ -50,9 +51,17 @@ import { fontSize, lineHeight, radius } from "@/constants/theme";
  * recipes, and the questions that tune the feed.
  */
 export default function RecipesScreen() {
+  return (
+    <FirstVisit>
+      <Recipes />
+    </FirstVisit>
+  );
+}
+
+function Recipes() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const inventory = useInventoryItems();
   const householdId = useAuthStore((s) => s.householdId);
   const [preferences, setPreferences] = useState<RecipePreferences>({});

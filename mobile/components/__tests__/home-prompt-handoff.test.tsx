@@ -15,8 +15,9 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router/react-navigation", () => ({ useIsFocused: () => true }));
-jest.mock("expo-router/js-tabs", () => ({
-  useBottomTabBarHeight: () => 80,
+jest.mock("@/components/first-visit", () => ({
+  __esModule: true,
+  default: ({ children }: { children: unknown }) => children,
 }));
 jest.mock("@/stores/auth", () => ({
   useAuthStore: (selector: (s: object) => unknown) =>

@@ -33,7 +33,7 @@ import {
   measurePhotoFrame,
 } from "@/components/fridge-chef/photo-frame";
 import Serving from "@/components/fridge-chef/serving";
-import { tabBarTop } from "@/components/glass-tab-bar";
+import { tabBarTop } from "@/lib/tab-bar";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";

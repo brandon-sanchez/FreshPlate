@@ -10,8 +10,9 @@ import {
 import { RefreshControl, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import FirstVisit from "@/components/first-visit";
+import { useTabBarHeight } from "@/lib/tab-bar";
 import {
   LayoutAnimationConfig,
   useReducedMotion,
@@ -85,10 +86,18 @@ const KEYBOARD_SCROLL_PROPS = {
  * food by barcode or by typing.
  */
 export default function InventoryScreen() {
+  return (
+    <FirstVisit>
+      <Inventory />
+    </FirstVisit>
+  );
+}
+
+function Inventory() {
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const reducedMotion = useReducedMotion();
   const inventory = useInventoryItems();
   const view = useInventoryView();
@@ -382,12 +391,17 @@ export default function InventoryScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-      <ScreenHeader
-        title="Inventory"
-        accessory={<AddFoodButton open={adding} onPress={() => setAdding(!adding)} />}
-        style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}
-      />
+    // The list comes first and the header is placed above it, because UIKit
+    // shrinks the tab bar only for a scroll view it finds by following the
+    // first view at each level.
+    <View
+      style={{
+        flex: 1,
+        flexDirection: "column-reverse",
+        backgroundColor: colors.bg,
+        paddingTop: insets.top,
+      }}
+    >
       <View style={{ flex: 1 }}>
         <View
           style={{ flex: 1 }}
@@ -398,6 +412,11 @@ export default function InventoryScreen() {
         </View>
         {adding ? <AddFoodChoices choices={addChoices} onClose={closeAdd} /> : null}
       </View>
+      <ScreenHeader
+        title="Inventory"
+        accessory={<AddFoodButton open={adding} onPress={() => setAdding(!adding)} />}
+        style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}
+      />
     </View>
   );
 }

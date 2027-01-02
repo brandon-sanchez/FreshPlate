@@ -1,17 +1,18 @@
 import { View } from "react-native";
-import { Tabs } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppTabs from "@/components/app-tabs";
 import AwayChef from "@/components/fridge-chef/away-chef";
-import GlassTabBar from "@/components/glass-tab-bar";
 import { useWaitCue } from "@/hooks/useWaitCue";
+import { TabBarHeightContext, tabBarTop } from "@/lib/tab-bar";
 
 /**
- * Renders the Home, Inventory, Recipes and Profile tabs above the glass tab
- * bar, with the small chef over them while recipes cook. Ignores touches
- * unless the tabs are the focused screen.
+ * Renders the app's tabs, with the small chef over them while recipes cook.
+ * Ignores touches unless the tabs are the focused screen.
  */
 export default function TabLayout() {
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   useWaitCue();
 
   return (
@@ -23,13 +24,9 @@ export default function TabLayout() {
       pointerEvents={isFocused ? "auto" : "none"}
       style={{ flex: 1 }}
     >
-      <Tabs tabBar={(props) => <GlassTabBar {...props} />}
-        screenOptions={{ headerShown: false }}>
-        <Tabs.Screen name="index" options={{ title: "Home" }} />
-        <Tabs.Screen name="inventory" options={{ title: "Inventory" }} />
-        <Tabs.Screen name="recipes" options={{ title: "Recipes" }} />
-        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
-      </Tabs>
+      <TabBarHeightContext value={tabBarTop(insets.bottom)}>
+        <AppTabs />
+      </TabBarHeightContext>
       <AwayChef />
     </View>
   );

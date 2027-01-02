@@ -1,13 +1,13 @@
 import { ReactNode, Ref, useRef } from "react";
 import { Alert, Pressable, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { useRouter } from "expo-router";
-import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/lib/api";
 import { RETRY_HINT } from "@/lib/lotRpc";
 import Toast from "@/lib/toast";
 import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
+import { useTabBarHeight } from "@/lib/tab-bar";
 import { useTheme } from "@/hooks/useTheme";
 import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
   const { colors, fonts, fontSize, radius, spacing } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useProfile();

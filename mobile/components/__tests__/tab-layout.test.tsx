@@ -9,6 +9,10 @@ jest.mock("@/components/glass-surface", () => ({
   __esModule: true,
   default: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
+// Android's bar, because a test can press its tabs.
+jest.mock("@/components/app-tabs", () =>
+  jest.requireActual("@/components/app-tabs.tsx"),
+);
 jest.mock("@/hooks/useWaitCue", () => ({ useWaitCue: () => {} }));
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 

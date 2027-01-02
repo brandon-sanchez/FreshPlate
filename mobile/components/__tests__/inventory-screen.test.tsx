@@ -40,7 +40,10 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, setParams: jest.fn() }),
   useLocalSearchParams: () => mockParams.current,
 }));
-jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
+jest.mock("@/components/first-visit", () => ({
+  __esModule: true,
+  default: ({ children }: { children: unknown }) => children,
+}));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));

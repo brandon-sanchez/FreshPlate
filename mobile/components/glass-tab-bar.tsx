@@ -1,9 +1,6 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Animated, Keyboard, Platform, StyleSheet, Text, View } from "react-native";
-import {
-  BottomTabBarHeightCallbackContext,
-  type BottomTabBarProps,
-} from "expo-router/js-tabs";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Keyboard, StyleSheet, Text, View } from "react-native";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
 import GlassSurface from "@/components/glass-surface";
@@ -11,6 +8,7 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { TAB_SPRING } from "@/lib/motion";
+import { GLASS_BAR_HEIGHT, glassBarBottom } from "@/lib/tab-bar";
 import { fontSize } from "@/constants/theme";
 
 const ICONS = {
@@ -19,21 +17,6 @@ const ICONS = {
   recipes: "book-open",
   profile: "user",
 } as const;
-const BAR_HEIGHT = 72;
-
-function barBottom(bottomInset: number) {
-  return Math.max(bottomInset, 12);
-}
-
-/**
- * Returns how far the top edge of {@link GlassTabBar} sits above the bottom of
- * the screen, in points, so floating content such as toasts can clear it.
- *
- * @param bottomInset - The bottom safe-area inset in points.
- */
-export function tabBarTop(bottomInset: number) {
-  return barBottom(bottomInset) + BAR_HEIGHT;
-}
 
 function iconForRoute(name: string) {
   switch (name) {
@@ -46,12 +29,11 @@ function iconForRoute(name: string) {
       return "circle";
   }
 }
+
 /**
- * Renders the app's floating tab bar: a glass capsule with a sliding glass
- * pill under the selected tab. It hides while the keyboard is open.
- *
- * Reports {@link tabBarTop} to the tab navigator as the tab bar height, which
- * is what `useBottomTabBarHeight` returns to each tab screen.
+ * Renders the app's floating tab bar, used where there is no native glass one:
+ * a capsule with a sliding pill under the selected tab. It hides while the
+ * keyboard is open.
  */
 export default function GlassTabBar({
   state,
@@ -68,21 +50,12 @@ export default function GlassTabBar({
   );
   const position = useRef(new Animated.Value(state.index)).current;
   const slotWidth = width / state.routes.length;
-  // The height stays the same while the keyboard hides the bar, so a form
-  // doesn't jump mid-typing.
-  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
-  const coveredHeight = tabBarTop(insets.bottom);
-  useLayoutEffect(() => {
-    reportHeight?.(coveredHeight);
-  }, [reportHeight, coveredHeight]);
   useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      () => setKeyboardVisible(true),
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardVisible(true),
     );
-    const hide = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => setKeyboardVisible(false),
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardVisible(false),
     );
     return () => {
       show.remove();
@@ -109,8 +82,8 @@ export default function GlassTabBar({
         position: "absolute",
         left: 16,
         right: 16,
-        bottom: barBottom(insets.bottom),
-        height: BAR_HEIGHT,
+        bottom: glassBarBottom(insets.bottom),
+        height: GLASS_BAR_HEIGHT,
       }}
     >
       <GlassSurface radius={38} style={StyleSheet.absoluteFill} />
