@@ -61,7 +61,7 @@ export default function RecipesScreen() {
   const cook = useActiveCook();
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
-  const [retries, setRetries] = useState(0);
+  const [attempt, setAttempt] = useState({ id: 0, again: false });
   const [waitShown, setWaitShown] = useState(false);
   const firstPhotoRef = useRef<ViewInstance>(null);
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
@@ -82,7 +82,7 @@ export default function RecipesScreen() {
       }
       setPreferences(normalizedPreferences);
       setFlowOpen(false);
-      setRetries(0);
+      setAttempt(({ id }) => ({ id: id + 1, again: false }));
       feed.start(buildRecipeFeedSessionRequest(householdId, normalizedPreferences));
     },
     [feed, householdId],
@@ -267,10 +267,10 @@ export default function RecipesScreen() {
         )}
         {waitShown && (
           <RecipeWait
-            key={retries}
+            key={attempt.id}
             preferences={preferences}
             foods={foods}
-            again={retries > 0}
+            again={attempt.again}
             bottomInset={tabBarHeight}
             banner={<ActiveCookBanner />}
             served={canServe ? feed.recipes[0] : undefined}
@@ -278,7 +278,7 @@ export default function RecipesScreen() {
             onServed={() => setWaitShown(false)}
             failed={failed}
             onRetry={() => {
-              setRetries((count) => count + 1);
+              setAttempt(({ id }) => ({ id: id + 1, again: true }));
               feed.retry();
             }}
             onEditAnswers={() => setFlowOpen(true)}
