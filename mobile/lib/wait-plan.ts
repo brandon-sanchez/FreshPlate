@@ -2,7 +2,13 @@ import type { FoodArt } from "@/components/fridge-chef/food-art";
 import { tossesBy } from "@/lib/chef-motion";
 import { isDueSoon } from "@/lib/expiry";
 import type { FoodRow } from "@/lib/foodRows";
-import { mentionOf, panFood, type PanFood } from "@/lib/pan-foods";
+import {
+  isNamedIn,
+  mentionOf,
+  panFood,
+  withoutFoodNames,
+  type PanFood,
+} from "@/lib/pan-foods";
 import { RECIPE_FEED_REQUEST_TIMEOUT_MS } from "@/lib/recipe-feed-api";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 
@@ -20,7 +26,6 @@ type Fact = { text: string; art?: FoodArt };
 const SAY = {
   request: ["Looking for {x}", "Finding you {x}", "You asked for {x}"],
   asked: ["You asked for {x}", "Looking for recipes with {x}", "Finding recipes that use {x}"],
-  avoid: ["You asked for no {x}", "Your note says no {x}"],
   note: ["Reading your note"],
   soon: ["Your {x} should be used soon", "Looking for ways to use up your {x}", "Finding a use for your {x}"],
   kitchen: ["Checking the foods you have", "Looking through your kitchen", "Checking what’s in your kitchen"],
@@ -52,29 +57,43 @@ const MAX_ANSWER_WORDS = 2;
 const TOSSES_PER_LINE = 2;
 const LONG_WAIT_TOSS = 5;
 const LONGER_WAIT_TOSS = 9;
+const STAND_INS = ["greens", "broccoli", "carrot"] as const;
 const STEPS_IN_LONGEST_WAIT =
   tossesBy(RECIPE_FEED_REQUEST_TIMEOUT_MS / 1000) + 1;
 
-const RULES_OUT =
-  /\b(no|not|non|without|hates?|avoid|allerg\w*|dislikes?|don.?t|doesn.?t|can.?t|skip|except|never|isn.?t|sick of|tired of|free)\b/i;
+const REQUEST_WORDS = new Set(
+  `a an the my our your some any and or plus with in on of to for from i i'd i'm
+  we we'd want wants wanting craving crave love like feel feels feeling mood would
+  please use using up make made cook cooking need something anything
+  tonight today dinner lunch breakfast brunch snack dessert meal recipe recipes
+  dish dishes idea ideas food night weeknight date family kids friends people
+  quick easy simple fast fancy cozy warm hot cold fresh light healthy hearty
+  creamy crispy crunchy cheesy spicy sweet savory tangy garlic garlicky herb
+  roasted roast grilled baked fried seared stuffed stir fry curry soup stew salad
+  taco tacos burrito burger sandwich wrap bowl bake casserole skillet
+  italian mexican asian thai indian chinese japanese korean greek mediterranean
+  french american`.split(/\s+/),
+);
+const MAY_RULE_OUT =
+  /\b(no|not|non|nothing|none|never|without|minus|but|except|other than|instead|avoid\w*|allerg\w*|intoleran\w*|sensitiv\w*|celiac|hives|hates?|dislikes?|skip|hold|leave|omit|free|low|vegan|vegetarian|veggie|meatless|plant\w*|pescatarian|kosher|halal|keto|paleo|pregnant|sick|tired|cannot|[cdw]on?t|cant|\w+n['’]t)\b|w\/o/i;
 
-function splitWantedFromRuledOut(note: string) {
-  const wanted: string[] = [];
-  const ruledOut: string[] = [];
-  for (const sentence of note.split(/[.;!]|\bbut\b/i)) {
-    (RULES_OUT.test(sentence) ? splitAtRule(sentence) : [sentence, ""]).forEach(
-      (part, index) => {
-        if (part.trim()) (index === 0 ? wanted : ruledOut).push(part);
-      },
-    );
-  }
-  return { wanted: wanted.join(". "), ruledOut: ruledOut.join(". ") };
-}
+type NoteReading = {
+  /** True when every word is understood, so a food it names was asked for. */
+  isPlainRequest: boolean;
+  /** True when it may rule out foods it doesn't name, as "I'm vegetarian" does. */
+  mayRuleOut: boolean;
+};
 
-function splitAtRule(sentence: string): [string, string] {
-  const comma = sentence.split(",");
-  const first = comma.findIndex((part) => RULES_OUT.test(part));
-  return [comma.slice(0, first).join(","), comma.slice(first).join(",")];
+function readNote(note: string): NoteReading {
+  const words = withoutFoodNames(note)
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .split(/[\s,.!?&]+/)
+    .filter(Boolean);
+  return {
+    isPlainRequest: words.every((word) => REQUEST_WORDS.has(word)),
+    mayRuleOut: MAY_RULE_OUT.test(note),
+  };
 }
 
 function requestPhrase({ time, mood, diet, cuisine, meal }: RecipePreferences) {
@@ -108,7 +127,7 @@ function kitchenFoods(rows: readonly FoodRow[], diet?: string): KitchenFood[] {
 
 function panOf(
   foods: readonly KitchenFood[],
-  { meal, diet }: RecipePreferences,
+  { meal, standIn }: { meal?: string; standIn: FoodArt | null },
   turn: number,
   featured?: FoodArt,
 ): WaitStep["pan"] {
@@ -132,7 +151,7 @@ function panOf(
   for (let i = 0; i < sides.length && chosen.size < 3; i++) {
     chosen.add(sides[(turn * 2 + i) % sides.length]);
   }
-  return arrange([...chosen]) ?? [diet ? "greens" : "pancake", null, null, null];
+  return arrange([...chosen]) ?? [standIn, null, null, null];
 }
 
 function arrange([first, second, third]: FoodArt[]): WaitStep["pan"] | null {
@@ -171,9 +190,12 @@ export type WaitInput = {
  * Plans what one wait for recipes says and cooks, one step per toss. The last
  * step covers any time left.
  *
- * The words state only what the app knows and never suggest a dish. The pan
- * leaves out household foods that the diet answer or the cook's note rules
- * out. When none are left it holds a pancake, or greens with a diet answer.
+ * The words state only what the app knows and never suggest a dish. A food is
+ * said to be asked for only when every word of the note is understood.
+ * Otherwise, the words and the pan leave out each food the note names, and
+ * hold only vegetables when it may rule out more. They always leave out foods
+ * that the diet answer does. A pan with no foods left holds a pancake, or a
+ * vegetable when the cook wrote a note like that or has a diet.
  */
 export function planWait({
   preferences,
@@ -183,12 +205,23 @@ export function planWait({
 }: WaitInput): WaitStep[] {
   const pick = pickWith(random);
   const note = preferences.occasion?.trim() ?? "";
-  const { wanted, ruledOut } = splitWantedFromRuledOut(note);
+  const { isPlainRequest, mayRuleOut } = readNote(note);
   const drawn = kitchenFoods(rows, preferences.diet);
-  const avoided = drawn.flatMap(({ art }) => mentionOf(art, ruledOut) ?? []);
-  const foods = drawn.filter(({ art }) => mentionOf(art, ruledOut) === null);
-  const asked = foods.find(({ art }) => mentionOf(art, wanted) !== null);
+  const foods = drawn.filter(
+    ({ art, name, suitsAnyDiet }) =>
+      isPlainRequest ||
+      (mentionOf(art, note) === null &&
+        !isNamedIn(name, note) &&
+        (suitsAnyDiet || !mayRuleOut)),
+  );
+  const asked = isPlainRequest
+    ? foods.find(({ art }) => mentionOf(art, note) !== null)
+    : undefined;
   const request = requestPhrase(preferences);
+  const standIn =
+    preferences.diet || !isPlainRequest
+      ? (STAND_INS.find((art) => mentionOf(art, note) === null) ?? null)
+      : "pancake";
 
   const facts: Fact[] = [];
   const say = (kind: keyof typeof SAY, x?: string, art?: FoodArt) => {
@@ -197,14 +230,15 @@ export function planWait({
     return text !== null;
   };
   if (asked) {
-    say("asked", mentionOf(asked.art, wanted)?.toLowerCase(), asked.art);
+    say("asked", mentionOf(asked.art, note)?.toLowerCase(), asked.art);
   }
   if (request) say("request", request);
-  if (avoided.length > 0) say("avoid", avoided[0].toLowerCase());
-  else if (note && !asked) say("note");
-  foods
-    .filter(({ art, days }) => isDueSoon(days) && art !== asked?.art)
-    .some(({ name, art }) => say("soon", name, art));
+  if (note && !asked) say("note");
+  if (isPlainRequest || !mayRuleOut) {
+    foods
+      .filter(({ art, days }) => isDueSoon(days) && art !== asked?.art)
+      .some(({ name, art }) => say("soon", name, art));
+  }
   say("kitchen");
 
   const long = pick(SAY.long) ?? "";
@@ -217,7 +251,12 @@ export function planWait({
     return {
       title: isLong ? "Still cooking" : again ? "Trying that again" : "Cooking up ideas",
       text: toss >= LONGER_WAIT_TOSS ? longer : isLong ? long : fact.text,
-      pan: panOf(foods, preferences, toss, startsLine && !isLong ? fact.art : undefined),
+      pan: panOf(
+        foods,
+        { meal: preferences.meal, standIn },
+        toss,
+        startsLine && !isLong ? fact.art : undefined,
+      ),
     };
   });
 }

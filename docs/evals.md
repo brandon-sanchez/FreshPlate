@@ -27,7 +27,7 @@ Yes-or-no answers vary less between runs than a number a model picks on a 100-po
 - The judge runs on `gemini-3.6-flash`, the same model that writes the recipes. A model can grade its own writing leniently, so treat preference alignment as an upper bound.
 - The in-flow checks already reject a recipe with an ungrounded ingredient or an amount over stock, so coverage and mapping validity sit at 100 in a healthy run. They are tripwires. A value under 100 means a recipe got past the in-flow checks that should have stopped it.
 - 24 cases, most with two foods, is a small sample, and model output varies between runs. Compare experiments in LangSmith before you call a small change in a metric an improvement or a regression.
-- The eval is not a CI gate. CI runs the offline harness tests on every push. A live run costs money and its scores vary, so a gate on it would fail at random.
+- The eval is not a CI gate. CI runs the eval's offline tests on every pull request and on `main`. A live run costs money and its scores vary, so a gate on it would fail at random.
 
 ## The dataset
 
@@ -174,6 +174,7 @@ Each case is one trace. Its root run, `recipe_pipeline`, holds the graph's `anal
 | `coverage`, `completeness`, `mapping_validity` | The mean code scores of the case's recipes. |
 | `preference_alignment` | The mean judge score of the case's graded recipes. The comment names the missed preferences. |
 | `quantity_violations` | The number of violations across the case's recipes. The comment lists them. |
+| `repeated_pairings` | The number of recipes that repeat an earlier recipe's pairing. Left out when the case returned no recipe or its free text may name a dish. |
 | `judge_failures` | The number of recipes the judge couldn't grade, present only when there are any. |
 
 The experiment's metadata records the mode, the model, the batch size, the LangSmith dataset name, and the versions of the `generate_recipes`, `assess_meals`, and `judge_recipe` prompts.
