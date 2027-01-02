@@ -66,9 +66,7 @@ it.each([
 });
 
 it("shows nothing when someone closes Apple's sheet", async () => {
-  mockSignInWithApple.mockRejectedValue(
-    Object.assign(new Error("canceled"), { code: "ERR_REQUEST_CANCELED" }),
-  );
+  mockSignInWithApple.mockResolvedValue(false);
   await render(<LoginScreen />);
 
   await fireEvent.press(screen.getByLabelText("Continue with Apple"));
