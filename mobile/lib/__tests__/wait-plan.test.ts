@@ -83,6 +83,60 @@ describe("planWait words", () => {
   });
 });
 
+const atRisk = [
+  food("Chicken thighs", 1, "Meat & Seafood"),
+  food("Frozen shrimp", 1, "Meat & Seafood"),
+  food("Eggs", 1, "Dairy & Eggs"),
+  food("Zucchini", 1),
+  food("Mushrooms", 1),
+  food("Pasta", 1, "Grains & Bread"),
+];
+
+describe("planWait with a note that may rule foods out", () => {
+  it.each([
+    "Anything but chicken",
+    "Chicken with no mushrooms",
+    "My son won’t eat eggs",
+    "I cannot eat eggs",
+    "Egg intolerance",
+    "Hold the mushrooms",
+    "Leave out the pasta",
+    "no zucchini, 0 eggs",
+    "Gluten-free pasta night",
+    "I'm vegetarian",
+    "Nothing with seafood",
+    "Feel free to use the eggs",
+    "I dont have much time, use up the chicken",
+  ])("names no food and cooks only vegetables for %j", (occasion) => {
+    for (const random of [() => 0, () => 0.5, () => 0.99]) {
+      const steps = planWait({ preferences: { occasion }, foods: atRisk, random });
+      const said = steps.map((step) => step.text).join();
+      expect(steps[0].text).toBe("Reading your note");
+      expect(said).not.toMatch(/asked|chicken|shrimp|egg|zucchini|mushroom|pasta/i);
+      const cooked = steps.flatMap((step) => step.pan);
+      for (const art of ["chicken", "egg", "pasta", "pancake"]) {
+        expect(cooked).not.toContain(art);
+      }
+    }
+  });
+
+  it.each(["Shrimp gives me a rash", "🚫 shrimp", "shrimp: gross"])(
+    "never names the food in %j",
+    (occasion) => {
+      expect(
+        texts({ foods: atRisk, preferences: { occasion } }).join(),
+      ).not.toContain("shrimp");
+    },
+  );
+
+  it("still names other foods when the note is about something else", () => {
+    const preferences = { occasion: "Impress my girlfriend" };
+    expect(texts({ foods: atRisk, preferences })[1]).toBe(
+      "Your chicken thighs should be used soon",
+    );
+  });
+});
+
 describe("planWait pan", () => {
   it.each([
     "no mushrooms",
@@ -91,11 +145,6 @@ describe("planWait pan", () => {
     "We can't have mushrooms",
   ])("keeps out a food ruled out by %j", (occasion) => {
     expect(pans({ preferences: { occasion } })).not.toContain("mushroom");
-  });
-
-  it("keeps foods asked for in the same note", () => {
-    const preferences = { occasion: "I hate mushrooms but love eggs" };
-    expect(plan({ preferences })[0].pan).toContain("egg");
   });
 
   it("holds only foods that fit the diet", () => {
