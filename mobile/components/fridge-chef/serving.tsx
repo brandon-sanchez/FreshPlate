@@ -21,6 +21,7 @@ import {
   plateShape,
   thrownFood,
   type PhotoFrame,
+  type PlateOrigin,
   type PlateShape,
 } from "@/lib/serve-motion";
 import type { RecipeSuggestion } from "@/types/recipes";
@@ -88,6 +89,7 @@ function PlateLayer({
   const style = useAnimatedStyle(() => {
     const now = shape.get();
     const flat = Math.max(0, 1 - now.height / now.width);
+    const weight = Math.min(1, now.width / (PLATE.radius * 2));
     return boxStyle(
       {
         ...now,
@@ -96,8 +98,8 @@ function PlateLayer({
         cornerX: now.cornerX * share,
         cornerY: now.cornerY * share,
       },
-      shrink,
-      drop * flat,
+      shrink * weight,
+      drop * flat * weight,
       scale,
     );
   });
@@ -157,6 +159,8 @@ export type ServingProps = {
   recipe: RecipeSuggestion;
   /** Where the recipe card shows its photo, in the scene's design points. */
   photo: SharedValue<PhotoFrame>;
+  /** Where the plate is before it grows. Defaults to the counter. */
+  origin?: PlateOrigin;
 };
 
 /**
@@ -170,9 +174,12 @@ export default function Serving({
   dish,
   recipe,
   photo,
+  origin,
 }: ServingProps) {
   const { scale, left, top } = frame;
-  const shape = useDerivedValue(() => plateShape(finish.get(), photo.get()));
+  const shape = useDerivedValue(() => 
+    plateShape(finish.get(), photo.get(), origin),
+  );
   const plate = useAnimatedStyle(() => ({
     opacity:
       finish.get() > 0.4 ? 1 - progress(growth(finish.get()), 0.8, 1) : 0,
@@ -226,7 +233,7 @@ export default function Serving({
           to={dish[index]}
         />
       ))}
-      <Layer drawing={BURST} scale={scale} style={burst} />
+      {!origin && <Layer drawing={BURST} scale={scale} style={burst} />}
       <Animated.View style={[styles.photo, photoStyle]}>
         <RecipePhoto
           recipeId={recipe.recipe_id}

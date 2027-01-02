@@ -102,6 +102,9 @@ export type PhotoFrame = {
   corner: number;
 };
 
+/** Where a plate starts before it grows into the card, like {@link PLATE}. */
+export type PlateOrigin = { x: number; y: number; radius: number; enterX: number };
+
 /** Returns how far the plate has grown into the card, from 0 to 1. */
 export function growth(f: number) {
   "worklet";
@@ -111,8 +114,14 @@ export function growth(f: number) {
 /**
  * Returns the plate's outline: it slides in, catches the food, turns to face
  * the cook and grows into the card's photo.
+ *
+ * @param origin - Where the plate is before it grows. Defaults to the counter.
  */
-export function plateShape(f: number, photo: PhotoFrame): PlateShape {
+export function plateShape(
+  f: number,
+  photo: PhotoFrame,
+  origin: PlateOrigin = PLATE,
+): PlateShape {
   "worklet";
   const arrived = easeOut(progress(f, 0.45, 1));
   const grown = growth(f);
@@ -124,13 +133,13 @@ export function plateShape(f: number, photo: PhotoFrame): PlateShape {
   const squared = easeInOut(progress(f, SERVE_S.grows + 0.16, SERVE_S.grows + 0.6));
   const lift =
     Math.sin(Math.PI * progress(f, SERVE_S.grows - 0.14, SERVE_S.grows + 0.5)) * 30;
-  const width = mix(PLATE.radius * 2, photo.width, grown);
-  const height = mix(PLATE.radius * 2 * facing, photo.height, grown);
+  const width = mix(origin.radius * 2, photo.width, grown);
+  const height = mix(origin.radius * 2 * facing, photo.height, grown);
   return {
-    centerX: mix(mix(PLATE.enterX, PLATE.x, arrived), photo.x + photo.width / 2, grown),
+    centerX: mix(mix(origin.enterX, origin.x, arrived), photo.x + photo.width / 2, grown),
     centerY:
       mix(
-        PLATE.y + settle(f - SERVE_S.lands, 2.4, 7) * 9,
+        origin.y + settle(f - SERVE_S.lands, 2.4, 7) * 9,
         photo.y + photo.height / 2,
         grown,
       ) -
