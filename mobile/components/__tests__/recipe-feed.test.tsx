@@ -6,9 +6,10 @@ import {
   fireEvent,
   render as renderNative,
   within,
+  type RenderResult,
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { State } from "react-native-gesture-handler";
+import { GestureHandlerRootView, State } from "react-native-gesture-handler";
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -62,7 +63,7 @@ function render(ui: React.ReactElement) {
             insets: { top: 44, right: 0, bottom: 34, left: 0 },
           }}
         >
-          {children}
+          <GestureHandlerRootView>{children}</GestureHandlerRootView>
         </SafeAreaProvider>
       </QueryClientProvider>
     ),
@@ -111,7 +112,7 @@ const sweepFeed = [
 ];
 
 function expectRenderedLeaving(
-  screen: ReturnType<typeof render>,
+  screen: RenderResult,
   ids: string[],
 ) {
   const leaving = screen
@@ -161,38 +162,38 @@ describe("RecipeFeed", () => {
     mockFetchRecipeImage.mockReturnValue(new Promise(() => {}));
   });
 
-  afterEach(() => {
-    act(() => Toast.hide());
-    cleanup();
+  afterEach(async () => {
+    await act(() => Toast.hide());
+    await cleanup();
     jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  it("keeps bookmarking and touch release separate from opening a preview", () => {
+  it("keeps bookmarking and touch release separate from opening a preview", async () => {
     mockReducedMotion.mockReturnValue(true);
     const onToggleSave = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         recipes={[baseRecipe]}
         onToggleSave={onToggleSave}
       />,
     );
-    fireEvent.press(screen.getByTestId("recipe-card-save-recipe-1"));
+    await fireEvent.press(screen.getByTestId("recipe-card-save-recipe-1"));
     expect(onToggleSave).toHaveBeenCalledWith(baseRecipe, false);
     expect(screen.queryByLabelText("View full recipe")).toBeNull();
-    fireEvent(screen.getByTestId("recipe-card-open-recipe-1"), "touchEnd");
+    await fireEvent(screen.getByTestId("recipe-card-open-recipe-1"), "touchEnd");
     expect(screen.queryByLabelText("View full recipe")).toBeNull();
-    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    await fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
     expect(screen.getByLabelText("View full recipe")).toBeTruthy();
   });
 
-  function flushRunOnJS() {
-    act(() => jest.advanceTimersByTime(0));
+  async function flushRunOnJS() {
+    await act(() => jest.advanceTimersByTime(0));
   }
 
-  function swipe(
+  async function swipe(
     translationX: number,
     velocityX = 0,
     endState: State = State.END,
@@ -202,7 +203,7 @@ describe("RecipeFeed", () => {
       { state: State.ACTIVE, translationX: translationX / 2, velocityX },
       { state: endState, translationX, velocityX },
     ]);
-    flushRunOnJS();
+    await flushRunOnJS();
   }
 
   function renderWithToasts(
@@ -216,115 +217,115 @@ describe("RecipeFeed", () => {
     );
   }
 
-  it("starts cooking on a full right swipe and ignores a short one", () => {
+  it("starts cooking on a full right swipe and ignores a short one", async () => {
     const onCook = jest.fn();
-    render(
+    await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onCook={onCook} />,
     );
-    swipe(60);
+    await swipe(60);
     expect(onCook).not.toHaveBeenCalled();
-    swipe(140);
+    await swipe(140);
     expect(onCook).toHaveBeenCalledWith(baseRecipe);
   });
 
-  it("starts cooking on a quick flick right", () => {
+  it("starts cooking on a quick flick right", async () => {
     const onCook = jest.fn();
-    render(
+    await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onCook={onCook} />,
     );
-    swipe(48, 1200);
+    await swipe(48, 1200);
     expect(onCook).toHaveBeenCalledWith(baseRecipe);
   });
 
-  it("discards a card on a full left swipe once it slides off, with an Undo", () => {
+  it("discards a card on a full left swipe once it slides off, with an Undo", async () => {
     const onDismiss = jest.fn();
     const onRestore = jest.fn();
-    const screen = renderWithToasts({ onDismiss, onRestore });
-    swipe(-140);
+    const screen = await renderWithToasts({ onDismiss, onRestore });
+    await swipe(-140);
     expect(onDismiss).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
     expect(screen.getByText("Recipe discarded")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect(onRestore).toHaveBeenCalledWith(["recipe-1"]);
   });
 
-  it("springs a short left swipe back without discarding", () => {
+  it("springs a short left swipe back without discarding", async () => {
     const onDismiss = jest.fn();
     const onSteer = jest.fn();
-    renderWithToasts({ onDismiss, onSteer });
-    swipe(-60);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await renderWithToasts({ onDismiss, onSteer });
+    await swipe(-60);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).not.toHaveBeenCalled();
     expect(onSteer).not.toHaveBeenCalled();
   });
 
-  it("ignores a swipe that the feed's scroll cancels", () => {
+  it("ignores a swipe that the feed's scroll cancels", async () => {
     const onCook = jest.fn();
     const onDismiss = jest.fn();
-    renderWithToasts({ onCook, onDismiss });
-    swipe(-140, 0, State.CANCELLED);
-    swipe(140, 0, State.CANCELLED);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await renderWithToasts({ onCook, onDismiss });
+    await swipe(-140, 0, State.CANCELLED);
+    await swipe(140, 0, State.CANCELLED);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).not.toHaveBeenCalled();
     expect(onCook).not.toHaveBeenCalled();
   });
 
-  it("finishes a discard when the card is grabbed again as it leaves", () => {
+  it("finishes a discard when the card is grabbed again as it leaves", async () => {
     const onCook = jest.fn();
     const onDismiss = jest.fn();
-    renderWithToasts({ onCook, onDismiss });
-    swipe(-140);
-    swipe(140);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await renderWithToasts({ onCook, onDismiss });
+    await swipe(-140);
+    await swipe(140);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onCook).not.toHaveBeenCalled();
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
   });
 
-  it("springs back when the release flicks against a long swipe", () => {
+  it("springs back when the release flicks against a long swipe", async () => {
     const onCook = jest.fn();
     const onDismiss = jest.fn();
-    renderWithToasts({ onCook, onDismiss });
-    swipe(-110, 1200);
-    swipe(110, -1200);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await renderWithToasts({ onCook, onDismiss });
+    await swipe(-110, 1200);
+    await swipe(110, -1200);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).not.toHaveBeenCalled();
     expect(onCook).not.toHaveBeenCalled();
   });
 
-  it("discards a card from the stacked carousel", () => {
+  it("discards a card from the stacked carousel", async () => {
     const onDismiss = jest.fn();
-    const screen = renderWithToasts({ onDismiss });
-    fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
+    const screen = await renderWithToasts({ onDismiss });
+    await fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 650 } },
     });
     expect(screen.getByTestId("recipe-carousel")).toBeTruthy();
-    swipe(-140);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await swipe(-140);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
   });
 
-  it("discards on a quick flick left", () => {
+  it("discards on a quick flick left", async () => {
     const onDismiss = jest.fn();
-    renderWithToasts({ onDismiss });
-    swipe(-48, -1200);
-    act(() => jest.advanceTimersByTime(motionDuration.throw));
+    await renderWithToasts({ onDismiss });
+    await swipe(-48, -1200);
+    await act(() => jest.advanceTimersByTime(motionDuration.throw));
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
   });
 
-  it("discards with a short fade when Reduce Motion is on", () => {
+  it("discards with a short fade when Reduce Motion is on", async () => {
     mockReducedMotion.mockReturnValue(true);
     const onDismiss = jest.fn();
-    renderWithToasts({ onDismiss });
-    swipe(-140);
-    act(() => jest.advanceTimersByTime(motionDuration.instant));
+    await renderWithToasts({ onDismiss });
+    await swipe(-140);
+    await act(() => jest.advanceTimersByTime(motionDuration.instant));
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
   });
 
-  it("offers cook and discard as screen reader actions on the card", () => {
+  it("offers cook and discard as screen reader actions on the card", async () => {
     const onCook = jest.fn();
     const onDismiss = jest.fn();
-    const screen = renderWithToasts({ onCook, onDismiss });
+    const screen = await renderWithToasts({ onCook, onDismiss });
     const summary = screen.getByTestId("recipe-card-preview-recipe-1");
     // VoiceOver on the New Architecture reads an action's name, not its label.
     expect(
@@ -332,32 +333,32 @@ describe("RecipeFeed", () => {
         (action: { name: string }) => action.name,
       ),
     ).toEqual(expect.arrayContaining(["Cook this", "Not this"]));
-    fireEvent(summary, "accessibilityAction", {
+    await fireEvent(summary, "accessibilityAction", {
       nativeEvent: { actionName: "Cook this" },
     });
     expect(onCook).toHaveBeenCalledWith(baseRecipe);
-    fireEvent(summary, "accessibilityAction", {
+    await fireEvent(summary, "accessibilityAction", {
       nativeEvent: { actionName: "Not this" },
     });
     expect(onDismiss).toHaveBeenCalledWith(["recipe-1"]);
     expect(screen.getByText("Recipe discarded")).toBeTruthy();
   });
 
-  it("closes the preview sheet when cooking starts from it", () => {
+  it("closes the preview sheet when cooking starts from it", async () => {
     mockReducedMotion.mockReturnValue(true);
     const onCook = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} onCook={onCook} />,
     );
-    fireEvent.press(screen.getByTestId("recipe-card-preview-recipe-1"));
-    fireEvent.press(screen.getByTestId("recipe-preview-cook"));
+    await fireEvent.press(screen.getByTestId("recipe-card-preview-recipe-1"));
+    await fireEvent.press(screen.getByTestId("recipe-preview-cook"));
     expect(onCook).toHaveBeenCalledWith(baseRecipe);
     expect(screen.queryByTestId("recipe-preview-cook")).toBeNull();
   });
 
-  it("does not count offscreen cards as consumed when the list nears its end", () => {
+  it("does not count offscreen cards as consumed when the list nears its end", async () => {
     const onNearEnd = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <RecipeFeed
         {...defaultProps}
         onNearEnd={onNearEnd}
@@ -367,24 +368,24 @@ describe("RecipeFeed", () => {
         }))}
       />,
     );
-    fireEvent(getByTestId("recipe-feed-list"), "viewableItemsChanged", {
+    await fireEvent(getByTestId("recipe-feed-list"), "viewableItemsChanged", {
       viewableItems: [{ index: 0 }, { index: 1 }],
     });
-    fireEvent(getByTestId("recipe-feed-list"), "endReached");
+    await fireEvent(getByTestId("recipe-feed-list"), "endReached");
     expect(onNearEnd).toHaveBeenLastCalledWith(1);
   });
 
-  it("starts an unseen card in its entry pose rather than flashing it fully visible", () => {
-    const { getByTestId } = render(
+  it("starts an unseen card in its entry pose rather than flashing it fully visible", async () => {
+    const { getByTestId } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     expect(getByTestId("recipe-card-recipe-1")).toHaveStyle({ opacity: 0.45 });
   });
 
-  it("sweeps with a short plain fade when Reduce Motion is on", () => {
+  it("sweeps with a short plain fade when Reduce Motion is on", async () => {
     mockReducedMotion.mockReturnValue(true);
     const onDismiss = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         onDismiss={onDismiss}
@@ -392,23 +393,23 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
+    await fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
     expectRenderedLeaving(screen, ["unalike"]);
     const [wrapper] = screen.getAllByTestId("recipe-sweep-leaving", {
       includeHiddenElements: true,
     });
     expect(wrapper).toHaveStyle({ transform: [] });
-    act(() => jest.advanceTimersByTime(79));
+    await act(() => jest.advanceTimersByTime(79));
     expect(onDismiss).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(1));
+    await act(() => jest.advanceTimersByTime(1));
 
     expect(onDismiss).toHaveBeenCalledWith(["unalike", "unalike-too"]);
   });
 
-  it("sweeps unalike cards below for More like this and keeps alike ones", () => {
+  it("sweeps unalike cards below for More like this and keeps alike ones", async () => {
     const onDismiss = jest.fn();
     const onSteer = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         onDismiss={onDismiss}
@@ -417,21 +418,21 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
+    await fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
 
     expect(onSteer).toHaveBeenCalledWith("more", sweepFeed[1]);
     expectRenderedLeaving(screen, ["unalike"]);
-    act(() => jest.advanceTimersByTime(SWEEP_OF_TWO_MS - 1));
+    await act(() => jest.advanceTimersByTime(SWEEP_OF_TWO_MS - 1));
     expect(onDismiss).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(1));
+    await act(() => jest.advanceTimersByTime(1));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith(["unalike", "unalike-too"]);
   });
 
-  it("sweeps the card and alike cards below for Less like this", () => {
+  it("sweeps the card and alike cards below for Less like this", async () => {
     const onDismiss = jest.fn();
     const onSteer = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         onDismiss={onDismiss}
@@ -440,18 +441,18 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("recipe-card-less-like-this-chosen"));
+    await fireEvent.press(screen.getByTestId("recipe-card-less-like-this-chosen"));
     expectRenderedLeaving(screen, ["chosen", "alike"]);
-    act(() => jest.advanceTimersByTime(SWEEP_OF_TWO_MS));
+    await act(() => jest.advanceTimersByTime(SWEEP_OF_TWO_MS));
 
     expect(onSteer).toHaveBeenCalledWith("less", sweepFeed[1]);
     expect(onDismiss).toHaveBeenCalledWith(["chosen", "alike"]);
   });
 
-  it("keeps the cards below when no steered batch can load", () => {
+  it("keeps the cards below when no steered batch can load", async () => {
     const onDismiss = jest.fn();
     const onSteer = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         isExhausted
@@ -461,17 +462,17 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
-    act(() => jest.runOnlyPendingTimers());
+    await fireEvent.press(screen.getByTestId("recipe-card-more-like-this-chosen"));
+    await act(() => jest.runOnlyPendingTimers());
 
     expect(onSteer).toHaveBeenCalledWith("more", sweepFeed[1]);
     expectRenderedLeaving(screen, []);
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("commits a running sweep when the feed unmounts", () => {
+  it("commits a running sweep when the feed unmounts", async () => {
     const onDismiss = jest.fn();
-    const { getByTestId, unmount } = render(
+    const { getByTestId, unmount } = await render(
       <RecipeFeed
         {...defaultProps}
         onDismiss={onDismiss}
@@ -479,21 +480,21 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(getByTestId("recipe-card-less-like-this-chosen"));
-    unmount();
+    await fireEvent.press(getByTestId("recipe-card-less-like-this-chosen"));
+    await unmount();
 
     expect(onDismiss).toHaveBeenCalledWith(["chosen", "alike"]);
   });
-  it("shows an honest loading tail while existing recipes stay scrollable", () => {
-    const { getByTestId, getByText, queryByText } = render(
+  it("shows an honest loading tail while existing recipes stay scrollable", async () => {
+    const { getByTestId, getByText, queryByText } = await render(
       <RecipeFeed {...defaultProps} isPrefetching recipes={[baseRecipe]} />,
     );
     expect(getByTestId("recipe-feed-loading")).toBeTruthy();
     expect(getByText("Spinach Pasta")).toBeTruthy();
     expect(queryByText("That's all for now")).toBeNull();
   });
-  it("renders the card contract", () => {
-    const { getByTestId, getByText, getByLabelText } = render(
+  it("renders the card contract", async () => {
+    const { getByTestId, getByText, getByLabelText } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
 
@@ -501,14 +502,14 @@ describe("RecipeFeed", () => {
     expect(getByTestId("recipe-stats")).toHaveTextContent("24 minTime2Serves");
     expect(getByLabelText("Less like this: Spinach Pasta")).toBeTruthy();
     expect(getByLabelText("More like this: Spinach Pasta")).toBeTruthy();
-    fireEvent(getByTestId("recipe-card-teaser-recipe-1"), "layout", {
+    await fireEvent(getByTestId("recipe-card-teaser-recipe-1"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 80 } },
     });
     expect(getByText("Uses up Baby Spinach")).toBeTruthy();
   });
 
-  it("announces the card as one control that opens the preview", () => {
-    const screen = render(
+  it("announces the card as one control that opens the preview", async () => {
+    const screen = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     const summary = screen.getByTestId("recipe-card-preview-recipe-1");
@@ -517,12 +518,12 @@ describe("RecipeFeed", () => {
       "Spinach Pasta. 24 minutes, serves 2. Uses up Baby Spinach",
     );
     expect(summary.props.accessibilityHint).toBe("Opens the recipe preview");
-    fireEvent(summary, "accessibilityTap");
+    await fireEvent(summary, "accessibilityTap");
     expect(screen.getByLabelText("View full recipe")).toBeTruthy();
   });
 
-  it("claims touches around the card's buttons so a disabled tap never opens the preview", () => {
-    const screen = render(
+  it("claims touches around the card's buttons so a disabled tap never opens the preview", async () => {
+    const screen = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} isSavePending />,
     );
     const nearestResponder = (testID: string) => {
@@ -545,11 +546,11 @@ describe("RecipeFeed", () => {
     }
   });
 
-  it("sends More like this to its handler without opening or removing the card", () => {
+  it("sends More like this to its handler without opening or removing the card", async () => {
     mockReducedMotion.mockReturnValue(true);
     const onSteer = jest.fn();
     const onDismiss = jest.fn();
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         onSteer={onSteer}
@@ -557,27 +558,27 @@ describe("RecipeFeed", () => {
         recipes={[baseRecipe]}
       />,
     );
-    fireEvent.press(screen.getByTestId("recipe-card-more-like-this-recipe-1"));
-    act(() => jest.runOnlyPendingTimers());
+    await fireEvent.press(screen.getByTestId("recipe-card-more-like-this-recipe-1"));
+    await act(() => jest.runOnlyPendingTimers());
     expect(onSteer).toHaveBeenCalledWith("more", baseRecipe);
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("View full recipe")).toBeNull();
   });
 
-  it("keeps only the teaser lines that fit, with the Uses up line first", () => {
-    const screen = render(
+  it("keeps only the teaser lines that fit, with the Uses up line first", async () => {
+    const screen = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     const layout = (height: number) =>
       fireEvent(screen.getByTestId("recipe-card-teaser-recipe-1"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 300, height } },
       });
-    layout(20);
+    await layout(20);
     expect(screen.getByText("Uses up Baby Spinach")).toBeTruthy();
     expect(screen.queryByText(/Spinach · Pasta/)).toBeNull();
-    layout(45);
+    await layout(45);
     expect(screen.getByText(/Spinach · Pasta/).props.numberOfLines).toBe(1);
-    layout(10);
+    await layout(10);
     expect(screen.queryByText("Uses up Baby Spinach")).toBeNull();
   });
 
@@ -590,22 +591,22 @@ describe("RecipeFeed", () => {
       expires_at: new Date(Date.now() + 3_600_000).toISOString(),
       reason: null,
     });
-    const screen = render(
+    const screen = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
-    fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
+    await fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 650 } },
     });
     expect(
       await screen.findAllByLabelText("Photo of Spinach Pasta"),
     ).toHaveLength(1);
-    fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
+    await fireEvent.press(screen.getByTestId("recipe-card-open-recipe-1"));
     expect(screen.getAllByLabelText("Photo of Spinach Pasta")).toHaveLength(2);
     expect(mockFetchRecipeImage).toHaveBeenCalledTimes(1);
   });
 
   it("requests photos only for the active card and its neighbor", async () => {
-    const screen = render(
+    const screen = await render(
       <RecipeFeed
         {...defaultProps}
         recipes={Array.from({ length: 5 }, (_, index) => ({
@@ -614,7 +615,7 @@ describe("RecipeFeed", () => {
         }))}
       />,
     );
-    fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
+    await fireEvent(screen.getByTestId("recipe-feed-viewport"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 650 } },
     });
     await act(async () => {});
@@ -624,8 +625,8 @@ describe("RecipeFeed", () => {
     ]);
   });
 
-  it("keeps all recipes in the virtualized carousel", () => {
-    const { getByTestId } = render(
+  it("keeps all recipes in the virtualized carousel", async () => {
+    const { getByTestId } = await render(
       <RecipeFeed
         {...defaultProps}
         recipes={Array.from({ length: 8 }, (_, index) => ({
@@ -642,29 +643,29 @@ describe("RecipeFeed", () => {
     expect(list.props.maxToRenderPerBatch).toBe(4);
   });
 
-  it("allows free scrolling to card actions when the viewport cannot fit a card", () => {
-    const { getByTestId } = render(
+  it("allows free scrolling to card actions when the viewport cannot fit a card", async () => {
+    const { getByTestId } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     const layout = (height: number) =>
       fireEvent(getByTestId("recipe-feed-viewport"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
       });
-    layout(650);
+    await layout(650);
     expect(getByTestId("recipe-carousel")).toBeTruthy();
-    layout(420);
+    await layout(420);
     expect(
       getByTestId("recipe-feed-list").props.snapToInterval,
     ).toBeUndefined();
     expect(getByTestId("recipe-feed-list").props.decelerationRate).toBe(
       "normal",
     );
-    fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
+    await fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
     expect(getByTestId("recipe-ingredients-list")).toBeTruthy();
   });
 
-  it("shrinks the stacked card to fit a viewport shortened by the cooking banner", () => {
-    const { getByTestId } = render(
+  it("shrinks the stacked card to fit a viewport shortened by the cooking banner", async () => {
+    const { getByTestId } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     const layout = (height: number) =>
@@ -676,15 +677,15 @@ describe("RecipeFeed", () => {
         getByTestId("recipe-carousel-slot-0").props.style,
       ).height;
 
-    layout(650);
+    await layout(650);
     expect(slotHeight()).toBe(420);
-    layout(494);
+    await layout(494);
     expect(getByTestId("recipe-carousel")).toBeTruthy();
     expect(slotHeight()).toBe(410);
   });
 
-  it("keeps the stack under the cooking banner on a 956 pt tall phone", () => {
-    const { getByTestId, queryByTestId } = render(
+  it("keeps the stack under the cooking banner on a 956 pt tall phone", async () => {
+    const { getByTestId, queryByTestId } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
     const layout = (height: number) =>
@@ -694,19 +695,19 @@ describe("RecipeFeed", () => {
 
     // 488 pt is the feed viewport left on the iPhone 17 Pro Max with the
     // banner showing, which leaves a 404 pt card.
-    layout(488);
+    await layout(488);
     expect(getByTestId("recipe-carousel")).toBeTruthy();
     expect(
       ReactNative.StyleSheet.flatten(
         getByTestId("recipe-carousel-slot-0").props.style,
       ).height,
     ).toBe(404);
-    layout(487);
+    await layout(487);
     expect(queryByTestId("recipe-carousel")).toBeNull();
   });
 
-  it("shows a refill issue on the feed background as an alert, not a card", () => {
-    const { getByRole, getByTestId } = render(
+  it("shows a refill issue on the feed background as an alert, not a card", async () => {
+    const { getByRole, getByTestId } = await render(
       <RecipeFeed
         {...defaultProps}
         recipes={[baseRecipe]}
@@ -723,25 +724,25 @@ describe("RecipeFeed", () => {
     });
   });
 
-  it("shows the ingredients on the card and all amounts in the sheet", () => {
-    const { getByTestId, getByText, queryByTestId } = render(
+  it("shows the ingredients on the card and all amounts in the sheet", async () => {
+    const { getByTestId, getByText, queryByTestId } = await render(
       <RecipeFeed {...defaultProps} recipes={[baseRecipe]} />,
     );
-    fireEvent(getByTestId("recipe-card-teaser-recipe-1"), "layout", {
+    await fireEvent(getByTestId("recipe-card-teaser-recipe-1"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 80 } },
     });
     expect(getByText(/Spinach · Pasta/)).toBeTruthy();
-    fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
+    await fireEvent.press(getByTestId("recipe-card-open-recipe-1"));
     expect(getByText("100 g")).toBeTruthy();
     expect(getByText("200 g")).toBeTruthy();
-    fireEvent.press(getByTestId("recipe-ingredients-close"));
+    await fireEvent.press(getByTestId("recipe-ingredients-close"));
     expect(queryByTestId("recipe-ingredients-list")).toBeNull();
   });
 
-  it("offers add-items and edit-answers actions at honest exhaustion", () => {
+  it("offers add-items and edit-answers actions at honest exhaustion", async () => {
     const onAddItems = jest.fn();
     const onEditAnswers = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <RecipeFeed
         {...defaultProps}
         onAddItems={onAddItems}
@@ -751,15 +752,15 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    fireEvent.press(getByTestId("recipe-feed-add-items"));
-    fireEvent.press(getByTestId("recipe-feed-edit-answers"));
+    await fireEvent.press(getByTestId("recipe-feed-add-items"));
+    await fireEvent.press(getByTestId("recipe-feed-edit-answers"));
 
     expect(onAddItems).toHaveBeenCalledTimes(1);
     expect(onEditAnswers).toHaveBeenCalledTimes(1);
   });
 
-  it("says the kitchen can't make a full meal and suggests what to add", () => {
-    const { getByText } = render(
+  it("says the kitchen can't make a full meal and suggests what to add", async () => {
+    const { getByText } = await render(
       <RecipeFeed
         {...defaultProps}
         preferences={{ diet: "Vegan" }}
@@ -776,8 +777,8 @@ describe("RecipeFeed", () => {
     ).toBeTruthy();
   });
 
-  it("names the dish an empty snack or dessert feed couldn't make", () => {
-    const { getByText } = render(
+  it("names the dish an empty snack or dessert feed couldn't make", async () => {
+    const { getByText } = await render(
       <RecipeFeed
         {...defaultProps}
         ending={{ kind: "empty", dish: "dessert" }}
@@ -789,8 +790,8 @@ describe("RecipeFeed", () => {
     expect(getByText("Not enough for a dessert")).toBeTruthy();
   });
 
-  it("says the cook has seen them all after dismissing every card", () => {
-    const { getByText, getByTestId } = render(
+  it("says the cook has seen them all after dismissing every card", async () => {
+    const { getByText, getByTestId } = await render(
       <RecipeFeed
         {...defaultProps}
         ending={{ kind: "dismissed" }}
@@ -804,10 +805,10 @@ describe("RecipeFeed", () => {
     expect(getByTestId("recipe-feed-edit-answers")).toBeTruthy();
   });
 
-  it("uses the latest low-water callback after the feed grows", () => {
+  it("uses the latest low-water callback after the feed grows", async () => {
     const firstNearEnd = jest.fn();
     const latestNearEnd = jest.fn();
-    const { getByTestId, rerender } = render(
+    const { getByTestId, rerender } = await render(
       <RecipeFeed
         {...defaultProps}
         onNearEnd={firstNearEnd}
@@ -815,14 +816,14 @@ describe("RecipeFeed", () => {
       />,
     );
 
-    rerender(
+    await rerender(
       <RecipeFeed
         {...defaultProps}
         onNearEnd={latestNearEnd}
         recipes={[baseRecipe, { ...baseRecipe, recipe_id: "recipe-2" }]}
       />,
     );
-    fireEvent(getByTestId("recipe-feed-list"), "viewableItemsChanged", {
+    await fireEvent(getByTestId("recipe-feed-list"), "viewableItemsChanged", {
       viewableItems: [{ index: 1 }],
     });
 

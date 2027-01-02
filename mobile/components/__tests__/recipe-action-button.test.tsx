@@ -6,10 +6,10 @@ jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 
 describe("RecipeActionButton", () => {
-  it("keeps one accessible action while focused and activates the chosen variant", () => {
+  it("keeps one accessible action while focused and activates the chosen variant", async () => {
     const generate = jest.fn();
     const edit = jest.fn();
-    const { getByRole, getAllByRole } = render(
+    const { getByRole, getAllByRole } = await render(
       <>
         <RecipeActionButton label="Generate recipes" onPress={generate} />
         <RecipeActionButton
@@ -21,18 +21,18 @@ describe("RecipeActionButton", () => {
     );
 
     const primary = getByRole("button", { name: "Generate recipes" });
-    fireEvent(primary, "focus");
+    await fireEvent(primary, "focus");
     expect(getAllByRole("button")).toHaveLength(2);
-    fireEvent.press(primary);
-    fireEvent.press(getByRole("button", { name: "Edit answers" }));
+    await fireEvent.press(primary);
+    await fireEvent.press(getByRole("button", { name: "Edit answers" }));
 
     expect(generate).toHaveBeenCalledTimes(1);
     expect(edit).toHaveBeenCalledTimes(1);
   });
 
-  it("exposes a disabled action without accepting a press", () => {
+  it("exposes a disabled action without accepting a press", async () => {
     const onPress = jest.fn();
-    const { getByRole } = render(
+    const { getByRole } = await render(
       <RecipeActionButton
         label="Generate recipes"
         disabled
@@ -41,7 +41,7 @@ describe("RecipeActionButton", () => {
     );
     const button = getByRole("button", { name: "Generate recipes" });
     expect(button).toBeDisabled();
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
 });

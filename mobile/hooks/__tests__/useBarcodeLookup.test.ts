@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanupAsync, renderHook, waitFor } from "@testing-library/react-native";
+import { cleanup, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Supabase auth.getSession is called from apiFetch to grab the access token.
@@ -58,7 +58,7 @@ describe("useBarcodeLookup", () => {
   });
 
   afterEach(async () => {
-    await cleanupAsync();
+    await cleanup();
     client.clear();
     global.fetch = originalFetch;
   });
@@ -74,7 +74,7 @@ describe("useBarcodeLookup", () => {
     };
     global.fetch = mockFetchResponse({ data: product }) as unknown as typeof fetch;
 
-    const { result } = renderHook(() => useBarcodeLookup("0073914000000"), {
+    const { result } = await renderHook(() => useBarcodeLookup("0073914000000"), {
       wrapper,
     });
 
@@ -94,7 +94,7 @@ describe("useBarcodeLookup", () => {
   it("resolves successfully with {data: null} when the product is unknown", async () => {
     global.fetch = mockFetchResponse({ data: null }) as unknown as typeof fetch;
 
-    const { result } = renderHook(() => useBarcodeLookup("9999999999999"), {
+    const { result } = await renderHook(() => useBarcodeLookup("9999999999999"), {
       wrapper,
     });
 
@@ -109,7 +109,7 @@ describe("useBarcodeLookup", () => {
       { ok: false, status: 502 },
     ) as unknown as typeof fetch;
 
-    const { result } = renderHook(() => useBarcodeLookup("0073914000000"), {
+    const { result } = await renderHook(() => useBarcodeLookup("0073914000000"), {
       wrapper,
     });
 
@@ -121,7 +121,7 @@ describe("useBarcodeLookup", () => {
     const fetchSpy = jest.fn();
     global.fetch = fetchSpy as unknown as typeof fetch;
 
-    const { result } = renderHook(() => useBarcodeLookup("not-a-barcode"), {
+    const { result } = await renderHook(() => useBarcodeLookup("not-a-barcode"), {
       wrapper,
     });
 

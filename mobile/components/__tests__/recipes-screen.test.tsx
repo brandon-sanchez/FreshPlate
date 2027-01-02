@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({
+jest.mock("expo-router/js-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
 jest.mock("@/stores/auth", () => ({
@@ -132,7 +133,7 @@ type JsonNode = {
   children: (JsonNode | string)[] | null;
 };
 
-function renderState({ inventory, feed, pressText }: ScreenState) {
+async function renderState({ inventory, feed, pressText }: ScreenState) {
   mockInventory.current = { ...stockedInventory, ...inventory } as Inventory;
   mockFeed.current = { ...idleFeed, ...feed };
   mockSaved.current = {
@@ -147,7 +148,7 @@ function renderState({ inventory, feed, pressText }: ScreenState) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <SafeAreaProvider
         initialMetrics={{
@@ -158,8 +159,9 @@ function renderState({ inventory, feed, pressText }: ScreenState) {
         <RecipesScreen />
       </SafeAreaProvider>
     </QueryClientProvider>,
+    { wrapper: GestureHandlerRootView },
   );
-  if (pressText) fireEvent.press(screen.getByText(pressText));
+  if (pressText) await fireEvent.press(screen.getByText(pressText));
   return screen.toJSON() as JsonNode | JsonNode[] | null;
 }
 
@@ -212,9 +214,9 @@ function topSpacing(node: JsonNode): number {
 describe("RecipesScreen header", () => {
   it.each(Object.entries(states))(
     "pins the same header to the top while %s",
-    (_name, state) => {
+    async (_name, state) => {
       const path = pathTo(
-        renderState(state),
+        await renderState(state),
         (node) => node.props.testID === "recipes-header",
       );
       const header = path.at(-1);

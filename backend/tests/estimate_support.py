@@ -42,6 +42,9 @@ def food_row(**changes: Any) -> dict[str, Any]:
         "profile_g_per_ml": 0.5748,
         "profile_unit_grams": {"clove": 3, "cup": 136},
         "profile_estimated_at": None,
+        "profile_kcal_per_100g": 149,
+        "profile_kcal_estimated": False,
+        "profile_kcal_estimated_at": None,
     }
     return {**row, **changes}
 
@@ -57,6 +60,8 @@ def unmatched_row(**changes: Any) -> dict[str, Any]:
             "profile_key": None,
             "profile_g_per_ml": None,
             "profile_unit_grams": None,
+            "profile_kcal_per_100g": None,
+            "profile_kcal_estimated": None,
             **changes,
         }
     )

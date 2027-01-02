@@ -89,9 +89,9 @@ function withQueryClient() {
   };
 }
 
-function renderForm(existingLots?: InventoryItem[]) {
-  const view = render(formFor(existingLots), withQueryClient());
-  fireEvent.changeText(screen.getByPlaceholderText("What are you adding?"), "  horchata ");
+async function renderForm(existingLots?: InventoryItem[]) {
+  const view = await render(formFor(existingLots), withQueryClient());
+  await fireEvent.changeText(screen.getByPlaceholderText("What are you adding?"), "  horchata ");
   return view;
 }
 
@@ -100,20 +100,20 @@ beforeEach(() => {
   mockFoodsQuery.current = { data: [mockHorchata], isPending: false };
 });
 
-it("holds the add until the household's foods load, so the unit comes from the food", () => {
+it("holds the add until the household's foods load, so the unit comes from the food", async () => {
   mockFoodsQuery.current = { data: undefined, isPending: true };
   const lots = [lot("lot-jug")];
-  const { rerender } = renderForm(lots);
-  fireEvent.press(screen.getByRole("button", { name: "500 ml · Fridge" }));
+  const { rerender } = await renderForm(lots);
+  await fireEvent.press(screen.getByRole("button", { name: "500 ml · Fridge" }));
 
-  fireEvent.press(screen.getByText("Loading…"));
+  await fireEvent.press(screen.getByText("Loading…"));
   expect(onSubmit).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
 
   mockFoodsQuery.current = { data: [mockHorchata], isPending: false };
-  rerender(formFor(lots));
-  fireEvent.changeText(screen.getByLabelText("Amount"), "250");
-  fireEvent.press(screen.getByText("Add to inventory"));
+  await rerender(formFor(lots));
+  await fireEvent.changeText(screen.getByLabelText("Amount"), "250");
+  await fireEvent.press(screen.getByText("Add to inventory"));
 
   expect(onSubmit).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -123,8 +123,8 @@ it("holds the add until the household's foods load, so the unit comes from the f
   );
 });
 
-it("offers the typed food's opened batches as containers to add into", () => {
-  renderForm([
+it("offers the typed food's opened batches as containers to add into", async () => {
+  await renderForm([
     lot("lot-jug"),
     lot("lot-carton", { quantity: 1000, opened_at: null, storage_location: "pantry" }),
     lot("lot-milk", { food_id: "food-milk", name: "Milk" }),
@@ -137,12 +137,12 @@ it("offers the typed food's opened batches as containers to add into", () => {
   expect(screen.queryByText(/Milk/)).toBeNull();
 });
 
-it("submits into the picked container in its unit, without needing a category", () => {
-  renderForm([lot("lot-jug", { storage_location: "freezer" })]);
+it("submits into the picked container in its unit, without needing a category", async () => {
+  await renderForm([lot("lot-jug", { storage_location: "freezer" })]);
 
-  fireEvent.press(screen.getByRole("button", { name: "500 ml · Freezer" }));
-  fireEvent.changeText(screen.getByLabelText("Amount"), "250");
-  fireEvent.press(screen.getByText("Add to inventory"));
+  await fireEvent.press(screen.getByRole("button", { name: "500 ml · Freezer" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount"), "250");
+  await fireEvent.press(screen.getByText("Add to inventory"));
 
   expect(onSubmit).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -155,47 +155,47 @@ it("submits into the picked container in its unit, without needing a category", 
   expect(screen.queryByText("Storage")).toBeNull();
 });
 
-it("dates the food going in by the container's location", () => {
-  renderForm([lot("lot-jug", { storage_location: "freezer" })]);
-  fireEvent.press(screen.getByText("Dairy"));
+it("dates the food going in by the container's location", async () => {
+  await renderForm([lot("lot-jug", { storage_location: "freezer" })]);
+  await fireEvent.press(screen.getByText("Dairy"));
 
-  fireEvent.press(screen.getByRole("button", { name: "500 ml · Freezer" }));
-  fireEvent.changeText(screen.getByLabelText("Amount"), "250");
-  fireEvent.press(screen.getByText("Add to inventory"));
+  await fireEvent.press(screen.getByRole("button", { name: "500 ml · Freezer" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount"), "250");
+  await fireEvent.press(screen.getByText("Add to inventory"));
 
   expect(onSubmit.mock.calls[0][0].expiration_date).toBe(dateInDays(90));
 });
 
-it("adds a new batch by default", () => {
-  renderForm([lot("lot-jug")]);
+it("adds a new batch by default", async () => {
+  await renderForm([lot("lot-jug")]);
 
-  fireEvent.press(screen.getByText("Dairy"));
-  fireEvent.changeText(screen.getByLabelText("Amount"), "250");
-  fireEvent.press(screen.getByText("Add to inventory"));
+  await fireEvent.press(screen.getByText("Dairy"));
+  await fireEvent.changeText(screen.getByLabelText("Amount"), "250");
+  await fireEvent.press(screen.getByText("Add to inventory"));
 
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ into_lot_id: null }));
 });
 
-it("drops a picked container when the name changes to another food", () => {
-  renderForm([lot("lot-jug")]);
-  fireEvent.press(screen.getByRole("button", { name: "500 ml · Fridge" }));
+it("drops a picked container when the name changes to another food", async () => {
+  await renderForm([lot("lot-jug")]);
+  await fireEvent.press(screen.getByRole("button", { name: "500 ml · Fridge" }));
 
-  fireEvent.changeText(screen.getByPlaceholderText("What are you adding?"), "Milk");
-  fireEvent.press(screen.getByText("Dairy"));
-  fireEvent.press(screen.getByText("Add to inventory"));
+  await fireEvent.changeText(screen.getByPlaceholderText("What are you adding?"), "Milk");
+  await fireEvent.press(screen.getByText("Dairy"));
+  await fireEvent.press(screen.getByText("Add to inventory"));
 
   expect(screen.queryByText("Add to an open container")).toBeNull();
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ into_lot_id: null }));
 });
 
-it("offers no containers when the screen passes no batches", () => {
-  renderForm();
+it("offers no containers when the screen passes no batches", async () => {
+  await renderForm();
 
   expect(screen.queryByText("Add to an open container")).toBeNull();
 });
 
-it("offers no containers when every batch of the food is sealed", () => {
-  renderForm([lot("lot-carton", { opened_at: null })]);
+it("offers no containers when every batch of the food is sealed", async () => {
+  await renderForm([lot("lot-carton", { opened_at: null })]);
 
   expect(screen.queryByText("Add to an open container")).toBeNull();
 });

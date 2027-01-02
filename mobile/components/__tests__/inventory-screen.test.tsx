@@ -1,8 +1,10 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { scrollViews } from "@/test-utils/scroll-views";
 import { swipeOpen } from "@/test-utils/swipe";
 
 const mockLots = { current: [] as unknown[] };
@@ -35,7 +37,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, setParams: jest.fn() }),
   useLocalSearchParams: () => mockParams.current,
 }));
-jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
+jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const mockFetchFoodImage = jest.fn((..._args: unknown[]) => new Promise(() => {}));
@@ -44,7 +46,6 @@ jest.mock("@/lib/image-api", () => ({
 }));
 
 import InventoryScreen from "@/app/(tabs)/inventory";
-import PinnedSectionList from "@/components/PinnedSectionList";
 
 function inDays(n: number): string {
   const d = new Date();
@@ -88,11 +89,12 @@ function renderScreen() {
         <InventoryScreen />
       </QueryClientProvider>
     </SafeAreaProvider>,
+    { wrapper: GestureHandlerRootView },
   );
 }
 
 async function chooseTab(name: string) {
-  fireEvent.press(screen.getByRole("tab", { name }));
+  await fireEvent.press(screen.getByRole("tab", { name }));
   for (let frame = 0; frame < 20; frame++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 16)));
   }
@@ -119,7 +121,7 @@ beforeEach(async () => {
 });
 
 it("shows one row per food with its batches stacked, counting foods in the subtitle", async () => {
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("2 items · 1 expired")).toBeTruthy();
   await chooseTab("Urgency");
@@ -127,12 +129,12 @@ it("shows one row per food with its batches stacked, counting foods in the subti
   expect(screen.getByText("2 L · 2 batches · Fridge, Freezer")).toBeTruthy();
   expect(screen.getByText("6 eggs · Fridge")).toBeTruthy();
 
-  fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 3 days"));
+  await fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 3 days"));
   expect(mockPush).toHaveBeenCalledWith("/food/food-milk");
 });
 
 it("builds a row's swipe actions only once the row is dragged", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   expect(screen.queryByLabelText("Toss")).toBeNull();
 
@@ -143,12 +145,12 @@ it("builds a row's swipe actions only once the row is dragged", async () => {
 });
 
 it("records every batch a row stacks when its swipe action is tapped", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Category");
   const milkRow = await dragOpen("Milk", "milk-fridge,milk-freezer");
 
-  fireEvent.press(within(milkRow!).getByLabelText("Toss"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Toss"));
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -162,13 +164,13 @@ it("records every batch a row stacks when its swipe action is tapped", async () 
 it("records a row once when its actions are tapped again before the first record finishes", async () => {
   let finish: (result: { error: null }) => void = () => {};
   mockRpc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   const milkRow = await dragOpen("Milk", "milk-fridge");
 
-  fireEvent.press(within(milkRow!).getByLabelText("Used up"));
-  fireEvent.press(within(milkRow!).getByLabelText("Used up"));
-  fireEvent.press(within(milkRow!).getByLabelText("Toss"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Used up"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Used up"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Toss"));
   await act(async () => finish({ error: null }));
 
   expect(mockRpc).toHaveBeenCalledTimes(1);
@@ -176,15 +178,15 @@ it("records a row once when its actions are tapped again before the first record
 
 it("takes taps again after a record fails", async () => {
   mockRpc.mockResolvedValueOnce({ error: { message: "Failed to fetch" } });
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Category");
   const milkRow = await dragOpen("Milk", "milk-fridge,milk-freezer");
 
-  fireEvent.press(within(milkRow!).getByLabelText("Used up"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Used up"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
-  await waitFor(() => {
-    fireEvent.press(within(milkRow!).getByLabelText("Toss"));
+  await waitFor(async () => {
+    await fireEvent.press(within(milkRow!).getByLabelText("Toss"));
     expect(mockRpc).toHaveBeenCalledTimes(2);
   });
 
@@ -196,17 +198,17 @@ it("takes taps again after a record fails", async () => {
 });
 
 it("narrows rows by search", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  fireEvent.changeText(screen.getByPlaceholderText("Search your fridge"), "egg");
+  await fireEvent.changeText(screen.getByPlaceholderText("Search your fridge"), "egg");
 
   expect(screen.queryByText("Milk")).toBeNull();
   expect(screen.getByText("Eggs")).toBeTruthy();
 });
 
 it("splits a food across places in the Location view it opens on", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   expect(screen.getAllByText("Milk")).toHaveLength(2);
@@ -220,7 +222,7 @@ it("counts a food with an expired batch behind a fresh one as expired and says s
     lotRow("milk-old", milk, -2, "fridge", 500),
     lotRow("milk-new", milk, 4, "fridge", 1000),
   ];
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("1 item · 1 expired")).toBeTruthy();
   expect(screen.getByText("1 L · 2 batches · Fridge · 1 expired")).toBeTruthy();
@@ -232,21 +234,21 @@ it("opens Review expired from the subtitle in any view, even when the expired ba
     lotRow("milk-old", milk, -2, "fridge", 500),
     lotRow("milk-new", milk, 4, "fridge", 1000),
   ];
-  renderScreen();
+  await renderScreen();
   await screen.findByText("1 item · 1 expired");
 
   await chooseTab("Category");
-  fireEvent.press(screen.getByLabelText("1 expired. Review expired batches"));
+  await fireEvent.press(screen.getByLabelText("1 expired. Review expired batches"));
 
   expect(mockPush).toHaveBeenCalledWith("/review-expired");
 });
 
 it("opens Review expired from the Expired section header", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Urgency");
 
-  fireEvent.press(screen.getByText("Review"));
+  await fireEvent.press(screen.getByText("Review"));
 
   expect(mockPush).toHaveBeenCalledWith("/review-expired");
 });
@@ -256,11 +258,11 @@ it("swipes away only the unexpired batches of a row, leaving the expired one for
     lotRow("milk-old", milk, -2, "fridge", 500),
     lotRow("milk-new", milk, 4, "fridge", 1000),
   ];
-  renderScreen();
+  await renderScreen();
   await screen.findByText("1 item · 1 expired");
   const milkRow = await dragOpen("Milk", "milk-new");
 
-  fireEvent.press(within(milkRow!).getByLabelText("Used up"));
+  await fireEvent.press(within(milkRow!).getByLabelText("Used up"));
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -273,7 +275,7 @@ it("swipes away only the unexpired batches of a row, leaving the expired one for
 
 it("offers no review when nothing has expired", async () => {
   mockLots.current = [lotRow("milk-new", milk, 4, "fridge", 1000)];
-  renderScreen();
+  await renderScreen();
   await screen.findByText("1 item · 0 expired");
 
   expect(screen.queryByText(/Review/)).toBeNull();
@@ -284,7 +286,7 @@ it("opens the collapsed Fresh section to show a just-added batch", async () => {
   mockLots.current = [...mockLots.current, lotRow("butter-1", butter, 30, "fridge", 250)];
   mockParams.current = { added: "butter-1" };
   await AsyncStorage.setItem("freshplate.inventory-view", JSON.stringify({ groupBy: "Urgency" }));
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Butter")).toBeTruthy();
 });
@@ -292,7 +294,7 @@ it("opens the collapsed Fresh section to show a just-added batch", async () => {
 it("keeps Fresh collapsed when nothing was just added", async () => {
   const butter = { id: "food-butter", name: "Butter", stock_base: "g", each_label: null };
   mockLots.current = [...mockLots.current, lotRow("butter-1", butter, 30, "fridge", 250)];
-  renderScreen();
+  await renderScreen();
   await screen.findByText("3 items · 1 expired");
   await chooseTab("Urgency");
 
@@ -302,7 +304,7 @@ it("keeps Fresh collapsed when nothing was just added", async () => {
 const rowNames = () => screen.getAllByText(/^(Eggs|Milk)$/).map((node) => node.props.children);
 
 it("opens on Location, with the tabs in Location, Category, Urgency order", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual([
@@ -314,20 +316,20 @@ it("opens on Location, with the tabs in Location, Category, Urgency order", asyn
 });
 
 async function openMenu() {
-  fireEvent.press(screen.getByRole("button", { name: "Sort and filter" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Sort and filter" }));
   await screen.findByRole("button", { name: "Done" });
 }
 
 it("sorts the rows inside each section from the menu, flipping the direction on a second tap", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   expect(rowNames()).toEqual(["Eggs", "Milk", "Milk"]);
   expect(screen.getByText("Expiry date, soonest first · all 2 items")).toBeTruthy();
 
   await openMenu();
   expect(screen.getByRole("radio", { name: "Expiry date", checked: true })).toBeTruthy();
-  fireEvent.press(screen.getByRole("radio", { name: "Name" }));
-  fireEvent.press(screen.getByRole("radio", { name: "Name" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Name" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Name" }));
 
   expect(rowNames()).toEqual(["Milk", "Eggs", "Milk"]);
   expect(screen.getByRole("radio", { name: "Name", checked: true })).toBeTruthy();
@@ -339,15 +341,15 @@ it("sorts the rows inside each section from the menu, flipping the direction on 
 });
 
 it("reopens with the grouping and sort chosen last time", async () => {
-  const first = renderScreen();
+  const first = await renderScreen();
   await screen.findByText("2 items · 1 expired");
   await chooseTab("Category");
   await openMenu();
-  fireEvent.press(screen.getByRole("radio", { name: "Amount" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Amount" }));
   await waitFor(async () => expect(await AsyncStorage.getItem("freshplate.inventory-view")).toContain("amount-desc"));
-  first.unmount();
+  await first.unmount();
 
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   expect(screen.getByRole("tab", { name: "Category", selected: true })).toBeTruthy();
@@ -355,13 +357,13 @@ it("reopens with the grouping and sort chosen last time", async () => {
 });
 
 it("filters by place from the menu as each option is checked, and clears from the summary line", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   await openMenu();
   expect(screen.queryByRole("checkbox", { name: "Freezer" })).toBeNull();
-  fireEvent.press(screen.getByRole("button", { name: "Location" }));
-  fireEvent.press(screen.getByRole("checkbox", { name: "Freezer" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Location" }));
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Freezer" }));
 
   expect(rowNames()).toEqual(["Milk"]);
   expect(screen.getByText("1 L · Freezer")).toBeTruthy();
@@ -371,58 +373,54 @@ it("filters by place from the menu as each option is checked, and clears from th
     text: "1 filter on",
   });
 
-  fireEvent.press(screen.getByRole("button", { name: "Done" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("checkbox", { name: "Freezer" })).toBeNull();
   expect(screen.getByRole("button", { name: "Sort and filter", expanded: false })).toBeTruthy();
-  fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
 
   expect(rowNames()).toEqual(["Eggs", "Milk", "Milk"]);
   expect(screen.getByText("Expiry date, soonest first · all 2 items")).toBeTruthy();
 });
 
 it("says nothing matches when a switch leaves no rows, offering to clear the filters", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   await openMenu();
-  fireEvent.press(screen.getByRole("switch", { name: "Leftovers only" }));
+  await fireEvent.press(screen.getByRole("switch", { name: "Leftovers only" }));
 
   expect(screen.getByRole("switch", { name: "Leftovers only", checked: true })).toBeTruthy();
   expect(screen.queryByText("Milk")).toBeNull();
   expect(screen.getByText("No matches.")).toBeTruthy();
 
-  fireEvent.press(screen.getByRole("button", { name: "Done" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("switch")).toBeNull();
-  fireEvent.press(screen.getByText("Clear filters"));
+  await fireEvent.press(screen.getByText("Clear filters"));
   expect(rowNames()).toEqual(["Eggs", "Milk", "Milk"]);
 });
 
 it("closes the menu when tapped outside, keeping the current sort", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
   await openMenu();
-  fireEvent(screen.getByLabelText("Close sort and filter", { includeHiddenElements: true }), "pressIn");
+  await fireEvent(screen.getByLabelText("Close sort and filter", { includeHiddenElements: true }), "pressIn");
 
   expect(screen.queryByRole("radio")).toBeNull();
   expect(rowNames()).toEqual(["Eggs", "Milk", "Milk"]);
 });
 
 it("asks for a row's photo only once the row has been on screen", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
   expect(mockFetchFoodImage).not.toHaveBeenCalled();
 
-  const list = screen.UNSAFE_getByType(PinnedSectionList);
-  const milkRow = list.props.sections
-    .flatMap((section: { data: { foodId: string }[] }) => section.data)
-    .find((row: { foodId: string }) => row.foodId === "food-milk");
-  act(() =>
-    list.props.onViewableItemsChanged({
-      viewableItems: [{ item: milkRow, key: "milk", index: 0, isViewable: true }],
-      changed: [],
-    }),
-  );
+  const [list] = scrollViews();
+  const milkRow = list.props.data.find((item: { row?: { foodId: string } }) => item.row?.foodId === "food-milk");
+  await fireEvent(list, "viewableItemsChanged", {
+    viewableItems: [{ item: milkRow, key: "milk", index: 0, isViewable: true }],
+    changed: [],
+  });
 
   await waitFor(() => expect(mockFetchFoodImage).toHaveBeenCalledTimes(1));
   expect(mockFetchFoodImage.mock.calls[0][0]).toBe("food-milk");
@@ -432,7 +430,7 @@ it("mounts only the first rows of a long inventory", async () => {
   mockLots.current = Array.from({ length: 60 }, (_, i) =>
     lotRow(`lot-${i}`, { ...milk, id: `food-${i}`, name: `Food ${i}` }, 5, "fridge", 100),
   );
-  renderScreen();
+  await renderScreen();
   await screen.findByText("60 items · 0 expired");
 
   const shown = screen.getAllByText(/^Food \d+$/).length;
@@ -441,10 +439,10 @@ it("mounts only the first rows of a long inventory", async () => {
 });
 
 it("moves the tab at once and regroups the rows once the old ones fade out", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  fireEvent.press(screen.getByRole("tab", { name: "Urgency" }));
+  await fireEvent.press(screen.getByRole("tab", { name: "Urgency" }));
 
   expect(screen.getByRole("tab", { name: "Urgency", selected: true })).toBeTruthy();
   expect(screen.queryByText("This week")).toBeNull();
@@ -452,10 +450,10 @@ it("moves the tab at once and regroups the rows once the old ones fade out", asy
 });
 
 it("never says nothing matches while the rows regroup", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 items · 1 expired");
 
-  fireEvent.press(screen.getByRole("tab", { name: "Category" }));
+  await fireEvent.press(screen.getByRole("tab", { name: "Category" }));
   for (let frame = 0; frame < 20; frame++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 16)));
     expect(screen.queryByText(/No matches/)).toBeNull();

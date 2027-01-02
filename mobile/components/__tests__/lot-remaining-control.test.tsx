@@ -42,11 +42,11 @@ function lot(overrides: Partial<InventoryItem> = {}): InventoryItem {
   };
 }
 
-function renderControl(item: InventoryItem) {
+async function renderControl(item: InventoryItem) {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: 0 }, mutations: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <LotRemainingControl lot={item} />
     </QueryClientProvider>,
@@ -65,28 +65,28 @@ beforeEach(() => {
 });
 
 it("sets a batch with a known full size to a fraction of it in one tap", async () => {
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.press(screen.getByText("½"));
+  await fireEvent.press(screen.getByText("½"));
 
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
   expect(lastRpcArgs()).toMatchObject({ p_lot_id: "lot-1", p_fraction: 0.5, p_quantity: null });
 });
 
-it("does not resend the fill level the batch already has", () => {
-  renderControl(lot({ quantity: 750, is_estimate: true }));
+it("does not resend the fill level the batch already has", async () => {
+  await renderControl(lot({ quantity: 750, is_estimate: true }));
 
-  fireEvent.press(screen.getByText("¾"));
+  await fireEvent.press(screen.getByText("¾"));
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
 it("sets an exact amount in the food's unit", async () => {
-  renderControl(lot());
+  await renderControl(lot());
 
   const input = screen.getByLabelText("Exact amount left, in ml");
-  fireEvent.changeText(input, "320,5");
-  fireEvent.press(screen.getByText("Set"));
+  await fireEvent.changeText(input, "320,5");
+  await fireEvent.press(screen.getByText("Set"));
 
   await waitFor(() => expect(input.props.value).toBe(""));
   expect(mockRpc).toHaveBeenCalledTimes(1);
@@ -96,53 +96,53 @@ it("sets an exact amount in the food's unit", async () => {
 it("ignores taps while a set is still saving", async () => {
   let finish = () => {};
   mockRpc.mockReturnValue(new Promise((resolve) => (finish = () => resolve({ error: null }))));
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.press(screen.getByText("½"));
+  await fireEvent.press(screen.getByText("½"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
-  fireEvent.press(screen.getByText("¼"));
+  await fireEvent.press(screen.getByText("¼"));
   finish();
 
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
 });
 
 it("hides How full and offers only an exact amount when the full size is unknown", async () => {
-  renderControl(lot({ initial_quantity: null, quantity: 120 }));
+  await renderControl(lot({ initial_quantity: null, quantity: 120 }));
 
   expect(screen.queryByText("Full")).toBeNull();
   expect(screen.queryByText("½")).toBeNull();
   expect(screen.getByText("Amount left")).toBeTruthy();
 
-  fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "60");
-  fireEvent.press(screen.getByText("Set"));
+  await fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "60");
+  await fireEvent.press(screen.getByText("Set"));
 
   await waitFor(() => expect(lastRpcArgs()).toMatchObject({ p_quantity: 60 }));
 });
 
-it("counts a whole-units food exactly and refuses a fractional count", () => {
-  renderControl(lot({ unit: "can", quantity: 3, initial_quantity: 6, whole_units_only: true }));
+it("counts a whole-units food exactly and refuses a fractional count", async () => {
+  await renderControl(lot({ unit: "can", quantity: 3, initial_quantity: 6, whole_units_only: true }));
 
   expect(screen.queryByText("½")).toBeNull();
-  fireEvent.changeText(screen.getByLabelText("Exact amount left, in can"), "1.5");
-  fireEvent.press(screen.getByText("Set"));
+  await fireEvent.changeText(screen.getByLabelText("Exact amount left, in can"), "1.5");
+  await fireEvent.press(screen.getByText("Set"));
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
-it("does not send an amount that is not a positive number", () => {
-  renderControl(lot());
+it("does not send an amount that is not a positive number", async () => {
+  await renderControl(lot());
 
-  fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "0");
-  fireEvent.press(screen.getByText("Set"));
+  await fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "0");
+  await fireEvent.press(screen.getByText("Set"));
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
 it("goes back when another phone already used up the batch", async () => {
   mockRpc.mockResolvedValue({ error: { message: "LOT_NOT_LIVE" } });
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.press(screen.getByText("½"));
+  await fireEvent.press(screen.getByText("½"));
 
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
   expect(Toast.show).toHaveBeenCalledWith(
@@ -152,19 +152,19 @@ it("goes back when another phone already used up the batch", async () => {
 
 it("goes back when the batch is gone before an exact amount is set", async () => {
   mockRpc.mockResolvedValue({ error: { message: "LOT_NOT_LIVE" } });
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "300");
-  fireEvent.press(screen.getByText("Set"));
+  await fireEvent.changeText(screen.getByLabelText("Exact amount left, in ml"), "300");
+  await fireEvent.press(screen.getByText("Set"));
 
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 });
 
 it("stays on the batch when it changed elsewhere but still exists", async () => {
   mockRpc.mockResolvedValue({ error: { message: "STALE" } });
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.press(screen.getByText("½"));
+  await fireEvent.press(screen.getByText("½"));
 
   await waitFor(() => expect(Toast.show).toHaveBeenCalled());
   expect(mockBack).not.toHaveBeenCalled();
@@ -172,9 +172,9 @@ it("stays on the batch when it changed elsewhere but still exists", async () => 
 
 it("stays on the batch when the set fails for another reason", async () => {
   mockRpc.mockResolvedValue({ error: { message: "network down" } });
-  renderControl(lot());
+  await renderControl(lot());
 
-  fireEvent.press(screen.getByText("½"));
+  await fireEvent.press(screen.getByText("½"));
 
   await waitFor(() => expect(Toast.show).toHaveBeenCalled());
   expect(mockBack).not.toHaveBeenCalled();

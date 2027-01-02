@@ -80,9 +80,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it("shows a single batch exactly as a plain item row", () => {
+it("shows a single batch exactly as a plain item row", async () => {
   const [row] = stackLots([lot({ expiration_date: "2026-11-11" })]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   expect(screen.getByText("Spinach")).toBeTruthy();
   expect(screen.getByText("1 bag · Fridge")).toBeTruthy();
@@ -90,49 +90,49 @@ it("shows a single batch exactly as a plain item row", () => {
   expect(screen.getByLabelText("Spinach, 1 bag, expires in 3 days")).toBeTruthy();
 });
 
-it("keeps the leftover tag and fractional amounts on a single batch", () => {
+it("keeps the leftover tag and fractional amounts on a single batch", async () => {
   const [row] = stackLots([
     lot({ name: "Soup", quantity: 0.5, unit: "cup", storage_location: "freezer", is_leftover: true }),
   ]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   expect(screen.getByText("0.5 cups · Freezer · Leftover")).toBeTruthy();
   expect(screen.getByLabelText("Soup, 0.5 cups, no expiry date")).toBeTruthy();
 });
 
-it("stacks batches into one total with a batch count and the next expiry", () => {
+it("stacks batches into one total with a batch count and the next expiry", async () => {
   const [row] = stackLots([milk("late", "2026-11-15"), milk("early", "2026-11-10")]);
   const onPress = jest.fn();
-  const screen = render(<InventoryRow row={row} photoEnabled onPress={onPress} />);
+  const screen = await render(<InventoryRow row={row} photoEnabled onPress={onPress} />);
 
   expect(screen.getByText("2 L · 2 batches · Fridge")).toBeTruthy();
   expect(screen.getByText("2 days")).toBeTruthy();
 
-  fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 2 days"));
+  await fireEvent.press(screen.getByLabelText("Milk, 2 L, 2 batches, expires in 2 days"));
   expect(onPress).toHaveBeenCalledWith(row);
 });
 
-it("reads a total as about when any batch's amount is an estimate", () => {
+it("reads a total as about when any batch's amount is an estimate", async () => {
   const [row] = stackLots([
     milk("known", "2026-11-15"),
     { ...milk("eyeballed", "2026-11-10"), quantity: 500, is_estimate: true },
   ]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   expect(screen.getByText("about 1.5 L · 2 batches · Fridge")).toBeTruthy();
 });
 
-it("counts an expired batch hidden behind a fresh one, leaving it out of the total", () => {
+it("counts an expired batch hidden behind a fresh one, leaving it out of the total", async () => {
   const [row] = stackLots([milk("old", "2026-11-05"), milk("new", "2026-11-12")]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   expect(screen.getByText("1 L · 2 batches · Fridge · 1 expired")).toBeTruthy();
   expect(screen.getByText("4 days")).toBeTruthy();
 });
 
-it("labels a row expired once every batch has expired", () => {
+it("labels a row expired once every batch has expired", async () => {
   const [row] = stackLots([milk("a", "2026-11-05"), milk("b", "2026-11-07")]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   expect(screen.getByText("2 L · 2 batches · Fridge")).toBeTruthy();
   expect(screen.getByText("Expired")).toBeTruthy();
@@ -142,16 +142,16 @@ it("opens on a tap without a gesture-handler button, which the swipe actions blo
   jest.useRealTimers();
   const [row] = stackLots([lot({})]);
   const onPress = jest.fn();
-  const screen = render(<InventoryRow row={row} photoEnabled={false} onPress={onPress} />);
+  const screen = await render(<InventoryRow row={row} photoEnabled={false} onPress={onPress} />);
 
   await userEvent.press(screen.getByText("Spinach"));
 
   expect(onPress).toHaveBeenCalledWith(row);
 });
 
-it("is not announced as a button when it has no onPress", () => {
+it("is not announced as a button when it has no onPress", async () => {
   const [row] = stackLots([lot({})]);
-  const screen = render(<InventoryRow row={row} photoEnabled={false} />);
+  const screen = await render(<InventoryRow row={row} photoEnabled={false} />);
 
   expect(screen.queryByRole("button")).toBeNull();
 });
@@ -165,7 +165,7 @@ it("shows the food's photo in place of its category icon", async () => {
     reason: null,
   });
   const [row] = stackLots([lot({})]);
-  const screen = render(<InventoryRow row={row} photoEnabled />);
+  const screen = await render(<InventoryRow row={row} photoEnabled />);
 
   await waitFor(() =>
     expect(screen.getByTestId("food-photo-image", { includeHiddenElements: true })).toBeTruthy(),
@@ -173,9 +173,9 @@ it("shows the food's photo in place of its category icon", async () => {
   expect(mockFetchFoodImage.mock.calls[0][0]).toBe("food-1");
 });
 
-it("shows the category icon without asking for a photo while photos are off", () => {
+it("shows the category icon without asking for a photo while photos are off", async () => {
   const [row] = stackLots([lot({})]);
-  const screen = render(<InventoryRow row={row} photoEnabled={false} />);
+  const screen = await render(<InventoryRow row={row} photoEnabled={false} />);
 
   expect(mockFetchFoodImage).not.toHaveBeenCalled();
   expect(

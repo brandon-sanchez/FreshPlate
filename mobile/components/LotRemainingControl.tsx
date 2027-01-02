@@ -12,6 +12,7 @@ import {
   remainingMode,
 } from "@/lib/fillLevel";
 import { ChangedElsewhereError } from "@/lib/lotRpc";
+import { FieldGroup } from "@/components/ui/field-group";
 import { fontSize, radius } from "@/constants/theme";
 
 type LotRemainingControlProps = {
@@ -61,67 +62,56 @@ function LotRemainingControl({ lot }: LotRemainingControlProps) {
 
   return (
     <>
-      <Text
-        style={{
-          fontFamily: fonts.bodyStrong,
-          fontSize: fontSize.caption,
-          color: colors.textMuted,
-          textTransform: "uppercase",
-          letterSpacing: 0.8,
-          marginTop: 8,
-          marginBottom: -8,
-        }}
-      >
-        Amount left
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View
-          style={{
-            flex: 1,
-            height: 48,
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: 14,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <TextInput
-            value={exact}
-            onChangeText={setExact}
-            onSubmitEditing={submitExact}
-            placeholder="Exact amount left"
-            placeholderTextColor={colors.textSubtle}
-            keyboardType={mode === "count" ? "number-pad" : "decimal-pad"}
-            returnKeyType="done"
-            accessibilityLabel={`Exact amount left, in ${lot.unit}`}
-            style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
-          />
-          <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: colors.textMuted }}>
-            {lot.unit}
-          </Text>
+      <FieldGroup title="Amount left">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View
+            style={{
+              flex: 1,
+              height: 48,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 14,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <TextInput
+              value={exact}
+              onChangeText={setExact}
+              onSubmitEditing={submitExact}
+              placeholder="Exact amount left"
+              placeholderTextColor={colors.textSubtle}
+              keyboardType={mode === "count" ? "number-pad" : "decimal-pad"}
+              returnKeyType="done"
+              accessibilityLabel={`Exact amount left, in ${lot.unit}`}
+              style={{ flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: fontSize.body }}
+            />
+            <Text style={{ fontFamily: fonts.body, fontSize: fontSize.callout, color: colors.textMuted }}>
+              {lot.unit}
+            </Text>
+          </View>
+          <Pressable
+            onPress={submitExact}
+            disabled={amount === null || busy}
+            accessibilityRole="button"
+            style={{
+              height: 48,
+              paddingHorizontal: 18,
+              borderRadius: radius.md,
+              backgroundColor: colors.accent,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: amount === null || busy ? 0.5 : 1,
+            }}
+          >
+            <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accentInk }}>
+              Set
+            </Text>
+          </Pressable>
         </View>
-        <Pressable
-          onPress={submitExact}
-          disabled={amount === null || busy}
-          accessibilityRole="button"
-          style={{
-            height: 48,
-            paddingHorizontal: 18,
-            borderRadius: radius.md,
-            backgroundColor: colors.accent,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: amount === null || busy ? 0.5 : 1,
-          }}
-        >
-          <Text style={{ fontFamily: fonts.bodyStrong, fontSize: fontSize.callout, color: colors.accentInk }}>
-            Set
-          </Text>
-        </Pressable>
-      </View>
+      </FieldGroup>
       {mode === "levels" ? (
         <SegmentedControl
           options={FILL_LEVELS.map((level) => level.label)}

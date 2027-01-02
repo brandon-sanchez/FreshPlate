@@ -1,8 +1,9 @@
 import React from "react";
-import { FlatList, Text } from "react-native";
-import { act, render, screen } from "@testing-library/react-native";
+import { Text } from "react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useSharedValue } from "react-native-reanimated";
 import PinnedSectionList from "@/components/PinnedSectionList";
+import { scrollViews } from "@/test-utils/scroll-views";
 
 type Row = { id: string };
 const sections = [
@@ -26,13 +27,13 @@ function List({ onViewableItemsChanged }: { onViewableItemsChanged: jest.Mock })
   );
 }
 
-function renderList(onViewableItemsChanged = jest.fn()) {
-  render(<List onViewableItemsChanged={onViewableItemsChanged} />);
+async function renderList(onViewableItemsChanged = jest.fn()) {
+  await render(<List onViewableItemsChanged={onViewableItemsChanged} />);
   return onViewableItemsChanged;
 }
 
-it("renders the pinned content, then each section's header and rows numbered within the section", () => {
-  renderList();
+it("renders the pinned content, then each section's header and rows numbered within the section", async () => {
+  await renderList();
 
   expect(screen.getAllByText(/^(Controls|FRIDGE|PANTRY|\w+ \d)$/).map((node) => node.props.children)).toEqual([
     "Controls",
@@ -44,9 +45,9 @@ it("renders the pinned content, then each section's header and rows numbered wit
   ]);
 });
 
-it("reports only rows as viewable, with their index in their section", () => {
-  const listener = renderList();
-  const list = screen.UNSAFE_getByType(FlatList);
+it("reports only rows as viewable, with their index in their section", async () => {
+  const listener = await renderList();
+  const [list] = scrollViews();
   const tokens = list.props.data.map((item: unknown, index: number) => ({
     item,
     index,
@@ -54,7 +55,7 @@ it("reports only rows as viewable, with their index in their section", () => {
     isViewable: true,
   }));
 
-  act(() => list.props.onViewableItemsChanged({ viewableItems: tokens, changed: [] }));
+  await fireEvent(list, "viewableItemsChanged", { viewableItems: tokens, changed: [] });
 
   expect(
     listener.mock.calls[0][0].viewableItems.map((token: { item: Row; index: number }) => [token.item.id, token.index]),

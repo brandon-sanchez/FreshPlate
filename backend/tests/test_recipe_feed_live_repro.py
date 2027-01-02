@@ -125,7 +125,7 @@ async def _live_client(app):
             yield client
 
 
-async def _post_with_deadline(client, path, **kwargs):
+async def post_with_deadline(client, path, **kwargs):
     """Cancel the in-process request at the same deadline as the mobile client."""
     return await asyncio.wait_for(client.post(path, **kwargs), timeout=CLIENT_TIMEOUT_S)
 
@@ -162,7 +162,7 @@ async def test_feed_burst_loop_mirrors_app_prefetch(signing_key, patch_jwks) -> 
             started = time.monotonic()
             row: dict = {"burst": burst, "kind": "session"}
             try:
-                response = await _post_with_deadline(
+                response = await post_with_deadline(
                     client,
                     "/api/recipes/sessions",
                     json=PAYLOAD,
@@ -192,7 +192,7 @@ async def test_feed_burst_loop_mirrors_app_prefetch(signing_key, patch_jwks) -> 
                         "burst": burst,
                         "kind": f"page-{pages}",
                     }
-                    page_response = await _post_with_deadline(
+                    page_response = await post_with_deadline(
                         client,
                         f"/api/recipes/sessions/{data['session_id']}/pages",
                         json={"cursor": cursor, "limit": 5},
@@ -276,7 +276,7 @@ async def test_feed_session_loop_never_ends_in_error(signing_key, patch_jwks) ->
             started = time.monotonic()
             row: dict = {"run": index}
             try:
-                response = await _post_with_deadline(
+                response = await post_with_deadline(
                     client,
                     "/api/recipes/sessions",
                     json=PAYLOAD,

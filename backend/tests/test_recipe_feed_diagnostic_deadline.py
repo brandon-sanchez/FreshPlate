@@ -29,6 +29,6 @@ async def test_live_diagnostic_cancels_a_hanging_endpoint(monkeypatch) -> None:
         base_url="http://test",
     ) as client:
         with pytest.raises(TimeoutError):
-            await diagnostic._post_with_deadline(client, "/hang")
+            await diagnostic.post_with_deadline(client, "/hang")
     assert cancelled.is_set()
     assert time.monotonic() - started < 0.5

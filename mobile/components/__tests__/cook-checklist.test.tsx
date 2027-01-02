@@ -117,37 +117,37 @@ beforeEach(async () => {
 afterEach(() => useActiveCookStore.getState().leaveScope());
 
 it("shows each tracked food's stock before and after, and greys untracked staples", async () => {
-  renderChecklist([planWith(6)], () => ({}));
+  await renderChecklist([planWith(6)], () => ({}));
 
   expect(await screen.findByText("You have 6 eggs → after: 3 eggs")).toBeTruthy();
   expect(screen.getByText("Shakshuka")).toBeTruthy();
   expect(screen.getByText("Not tracked - no deduction")).toBeTruthy();
 
-  fireEvent.press(screen.getByLabelText("Use less Eggs"));
+  await fireEvent.press(screen.getByLabelText("Use less Eggs"));
   expect(screen.getByText("You have 6 eggs → after: 4 eggs")).toBeTruthy();
 });
 
 it("adds a household food from the type-ahead", async () => {
-  renderChecklist([planWith(6)], () => ({}));
+  await renderChecklist([planWith(6)], () => ({}));
   await screen.findByText("Eggs");
   await act(async () => undefined);
 
-  fireEvent.changeText(screen.getByTestId("cook-add-item"), "rice");
-  fireEvent.press(screen.getByLabelText("Add Basmati rice"));
+  await fireEvent.changeText(screen.getByTestId("cook-add-item"), "rice");
+  await fireEvent.press(screen.getByLabelText("Add Basmati rice"));
 
   expect(screen.getByText("You have 400 g → after: 395 g")).toBeTruthy();
   expect(screen.queryByLabelText("Add Basmati rice")).toBeNull();
 });
 
 it("marks the lines that changed when another cook took the stock first", async () => {
-  renderChecklist([planWith(6), planWith(2)], () => {
+  await renderChecklist([planWith(6), planWith(2)], () => {
     throw new ApiError(409, "Some ingredients changed", "STOCK_CHANGED");
   });
   await screen.findByText("Eggs");
   await waitForConfirmToSettle();
 
   await act(async () => {
-    fireEvent.press(screen.getByTestId("cook-confirm"));
+    await fireEvent.press(screen.getByTestId("cook-confirm"));
   });
 
   await waitFor(() => expect(screen.getByText("Only 2 eggs left now")).toBeTruthy());
@@ -157,24 +157,24 @@ it("marks the lines that changed when another cook took the stock first", async 
 
 it("ignores a confirm tapped while the checklist is still settling", async () => {
   const confirm = jest.fn(() => ({}));
-  renderChecklist([planWith(6)], confirm);
+  await renderChecklist([planWith(6)], confirm);
   await screen.findByText("Eggs");
 
-  fireEvent.press(screen.getByTestId("cook-confirm"));
+  await fireEvent.press(screen.getByTestId("cook-confirm"));
   expect(confirm).not.toHaveBeenCalled();
 
   await waitForConfirmToSettle();
   await act(async () => {
-    fireEvent.press(screen.getByTestId("cook-confirm"));
+    await fireEvent.press(screen.getByTestId("cook-confirm"));
   });
   expect(confirm).toHaveBeenCalledTimes(1);
 });
 
 it("warns on the line when the amount used is more than the stock", async () => {
-  renderChecklist([planWith(2)], () => ({}));
+  await renderChecklist([planWith(2)], () => ({}));
 
   expect(await screen.findByText("More than the 2 eggs you have")).toBeTruthy();
 
-  fireEvent.press(screen.getByLabelText("Use less Eggs"));
+  await fireEvent.press(screen.getByLabelText("Use less Eggs"));
   expect(screen.queryByText("More than the 2 eggs you have")).toBeNull();
 });

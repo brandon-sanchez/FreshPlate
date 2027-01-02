@@ -57,8 +57,13 @@ function progressOntoMessage(position: number, messageIndex: number | null) {
   return Math.max(0, Math.min(1, position - (messageIndex - 1)));
 }
 
-// Native adaptation of 21st's Scrollable Card Stack, with a centered,
-// two-sided stack and finite navigation matching the recipe cursor order.
+/**
+ * Shows feed slots as a centered, two-sided card stack that the cook drags
+ * vertically one slot at a time, and reports the centered slot to
+ * `onActiveIndexChange`.
+ *
+ * Adapted from the 21st.dev Scrollable Card Stack.
+ */
 export default function RecipeCarousel({
   items,
   cardHeight,
