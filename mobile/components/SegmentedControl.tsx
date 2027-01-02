@@ -154,6 +154,7 @@ function SegmentLabel({
   on: string;
   off: string;
 }) {
+  const { fonts } = useTheme();
   const colorStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
       // Until the indicator is laid out and shown, every label stays muted,
@@ -167,7 +168,7 @@ function SegmentLabel({
   }));
   return (
     <Animated.Text
-      style={[{ fontWeight: "600", fontSize: fontSize.label, letterSpacing: -0.1 }, colorStyle]}
+      style={[{ fontFamily: fonts.bodyStrong, fontSize: fontSize.label, letterSpacing: -0.1 }, colorStyle]}
     >
       {label}
     </Animated.Text>

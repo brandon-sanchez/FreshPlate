@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import FoodPhoto from "@/components/food-photo";
-import { card, fontSize } from "@/constants/theme";
+import { fontSize } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { formatAmount } from "@/lib/amount";
 import { matchAddable, type AddableFood } from "@/lib/cook-checklist";
@@ -31,7 +31,7 @@ export default function CookAddItem({
   onInputFocus,
   onInputBlur,
 }: CookAddItemProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, card } = useTheme();
   const [query, setQuery] = useState("");
   const matches = matchAddable(foods, query, listed);
 

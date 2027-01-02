@@ -325,6 +325,7 @@ function ItemForm({
                   touched.name && errors.name ? colors.crit : colors.border,
                 backgroundColor: colors.surface,
                 color: colors.text,
+                fontFamily: fonts.body,
               },
             ]}
           />
@@ -450,7 +451,7 @@ function ItemForm({
               maximumTrackTintColor={colors.surfaceAlt}
               thumbTintColor={colors.accent}
             />
-            <Text style={[styles.dayCount, { color: colors.text }]}>
+            <Text style={[styles.dayCount, { color: colors.text, fontFamily: fonts.bodyStrong }]}>
               {expDays}d
             </Text>
           </View>
@@ -468,7 +469,7 @@ function ItemForm({
           ]}
           onPress={handleSubmit}
         >
-          <Text style={[styles.submitLabel, { color: colors.accentInk }]}>
+          <Text style={[styles.submitLabel, { color: colors.accentInk, fontFamily: fonts.bodyStrong }]}>
             {isSubmitting
               ? (submittingLabel ?? "Saving…")
               : foodsLoading
@@ -515,7 +516,6 @@ const styles = StyleSheet.create({
   },
   submitLabel: {
     fontSize: fontSize.body,
-    fontWeight: "600",
   },
   sliderRow: {
     flexDirection: "row",
@@ -531,7 +531,6 @@ const styles = StyleSheet.create({
   },
   dayCount: {
     fontSize: fontSize.callout,
-    fontWeight: "600",
     minWidth: 46,
     textAlign: "right",
   },

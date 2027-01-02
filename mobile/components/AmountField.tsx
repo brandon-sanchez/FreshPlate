@@ -39,13 +39,14 @@ export default function AmountField({
   food,
   error,
 }: AmountFieldProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const inputStyle = [
     styles.input,
     {
       borderColor: error ? colors.crit : colors.border,
       backgroundColor: colors.surface,
       color: colors.text,
+      fontFamily: fonts.body,
     },
   ];
 
@@ -140,7 +141,7 @@ function Stepper({
   count: number;
   onChange: (count: number) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const atMinimum = count <= 1;
 
   return (
@@ -164,7 +165,7 @@ function Stepper({
           color={atMinimum ? colors.textSubtle : colors.text}
         />
       </Pressable>
-      <Text style={[styles.count, { color: colors.text }]}>{count}</Text>
+      <Text style={[styles.count, { color: colors.text, fontFamily: fonts.bodyStrong }]}>{count}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Increase count"
@@ -217,6 +218,5 @@ const styles = StyleSheet.create({
   },
   count: {
     fontSize: fontSize.body,
-    fontWeight: "600",
   },
 });

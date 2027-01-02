@@ -8,8 +8,7 @@ import "react-native-reanimated";
 
 import { useColorScheme } from "react-native";
 import { useAuthStore } from "@/stores/auth";
-import { Inter_400Regular, Inter_600SemiBold } from "@expo-google-fonts/inter";
-import { Fraunces_500Medium } from "@expo-google-fonts/fraunces";
+import { Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -47,9 +46,9 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
     ...FontAwesome.font,
-    Inter_400Regular,
-    Inter_600SemiBold,
-    Fraunces_500Medium,
+    Figtree_400Regular,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
   });
 
   // If font loading fails, throw so ErrorBoundary catches it

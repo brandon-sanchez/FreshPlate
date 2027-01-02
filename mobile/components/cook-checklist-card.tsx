@@ -10,7 +10,7 @@ import {
   stepAmount,
   type ChecklistLine,
 } from "@/lib/cook-checklist";
-import { card, fontSize } from "@/constants/theme";
+import { fontSize } from "@/constants/theme";
 
 type CookChecklistCardProps = {
   /** The food, its stock and the amount the person says they used. */
@@ -31,7 +31,7 @@ export default function CookChecklistCard({
   onChangeAmount,
   onRemove,
 }: CookChecklistCardProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, card } = useTheme();
   const after = Math.max(0, line.available - line.amount);
   const notes = checklistNotes(line);
   const short = shortfallNote(line) !== null;

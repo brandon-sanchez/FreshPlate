@@ -8,7 +8,7 @@ import ErrorState from "@/components/ErrorState";
 import FoodPhoto from "@/components/food-photo";
 import LoadingState from "@/components/LoadingState";
 import { RecipePressable } from "@/components/recipe-motion";
-import { card, fontSize, radius } from "@/constants/theme";
+import { fontSize, radius } from "@/constants/theme";
 import { useCookChecklist } from "@/hooks/useCookChecklist";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
 import { useTheme } from "@/hooks/useTheme";
@@ -201,7 +201,7 @@ function UntrackedCard({
   name: string;
   reason: UntrackedIngredient["reason"];
 }) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, card } = useTheme();
   return (
     <View
       testID="cook-untracked"

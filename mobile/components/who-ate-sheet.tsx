@@ -27,7 +27,7 @@ import {
   stepServings,
 } from "@/lib/who-ate";
 import { useAuthStore } from "@/stores/auth";
-import { card, fontSize, lineHeight, radius, spacing } from "@/constants/theme";
+import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 
 type WhoAteSheetProps = {
   /** The confirmed cook to record eaters for; `null` hides the sheet. */
@@ -45,7 +45,7 @@ type WhoAteSheetProps = {
  * serving, or takes an exact amount typed after tapping it.
  */
 export default function WhoAteSheet({ cookEventId, onClose }: WhoAteSheetProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, card } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const userId = useAuthStore((s) => s.user?.id ?? null);

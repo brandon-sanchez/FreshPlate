@@ -16,7 +16,7 @@ export function useTheme() {
     lineHeight,
     radius,
     spacing,
-    card,
+    card: { ...card, borderWidth: 1, borderColor: colors[colorScheme].border },
     colorScheme,
   };
 }

@@ -18,7 +18,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { fontSize, radius } from "@/constants/theme";
 
 const ON_PHOTO_FILL = "rgba(255,255,255,0.92)";
-const ON_PHOTO_INK = "#1B1F1C";
+const ON_PHOTO_INK = "#1D211D";
 const ICON_SIZE = 19;
 
 type RecipeSaveButtonProps = {

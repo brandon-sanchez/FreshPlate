@@ -170,6 +170,7 @@ const RecipeCard = memo(function RecipeCard({
                 width: cardWidth,
                 height: cardHeight,
                 backgroundColor: colors.surface,
+                boxShadow: cardShadow(colors.border),
               },
             ]}
           >
@@ -459,7 +460,11 @@ export function RecipeSkeletonCard({
       <View
         style={[
           styles.card,
-          { height: cardHeight, backgroundColor: colors.surface },
+          {
+            height: cardHeight,
+            backgroundColor: colors.surface,
+            boxShadow: cardShadow(colors.border),
+          },
         ]}
       >
         <View
@@ -521,6 +526,14 @@ export function RecipeSkeletonCard({
   );
 }
 
+/**
+ * Draws the card's edge as a shadow ring, so the line takes no space from the
+ * measured card height.
+ */
+function cardShadow(edge: string) {
+  return `0 0 0 1px ${edge}, 0 4px 24px rgba(29, 33, 29, 0.07)`;
+}
+
 export default RecipeCard;
 
 const styles = StyleSheet.create({
@@ -528,7 +541,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderCurve: "continuous",
     overflow: "hidden",
-    boxShadow: "0 4px 24px rgba(27,31,28,0.07)",
   },
   summary: { flex: 1 },
   artwork: { height: 164 },

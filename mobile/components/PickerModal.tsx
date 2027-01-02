@@ -18,7 +18,7 @@ function PickerModal({
   options,
   onSelect,
 }: PickerModalProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, fonts, spacing } = useTheme();
 
   return (
     <Modal visible={visible} transparent animationType="slide">
@@ -37,7 +37,7 @@ function PickerModal({
           <Text
             style={{
               fontSize: fontSize.heading,
-              fontWeight: "600",
+              fontFamily: fonts.bodyStrong,
               color: colors.text,
               marginBottom: spacing.lg,
             }}
@@ -58,7 +58,7 @@ function PickerModal({
                   onClose();
                 }}
               >
-                <Text style={{ fontSize: fontSize.body, color: colors.text }}>{option}</Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.text }}>{option}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -67,7 +67,7 @@ function PickerModal({
             style={{ alignItems: "center", paddingVertical: spacing.lg, marginTop: spacing.sm }}
             onPress={onClose}
           >
-            <Text style={{ fontSize: fontSize.body, color: colors.textMuted }}>{`Close`}</Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted }}>{`Close`}</Text>
           </Pressable>
         </View>
       </View>
