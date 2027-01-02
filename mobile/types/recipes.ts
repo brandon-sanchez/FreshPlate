@@ -1,5 +1,6 @@
 import type { ImageResult } from "@/types/images";
 
+/** The preference questions' keys, in the order the flow asks them. */
 export const RECIPE_PREFERENCE_KEYS = [
   "meal",
   "time",
@@ -9,8 +10,10 @@ export const RECIPE_PREFERENCE_KEYS = [
   "occasion",
 ] as const;
 
+/** One preference question's key. */
 export type RecipePreferenceKey = (typeof RECIPE_PREFERENCE_KEYS)[number];
 
+/** The cook's answers to the preference questions. An unanswered question has no key. */
 export type RecipePreferences = Partial<
   Record<RecipePreferenceKey, string>
 >;

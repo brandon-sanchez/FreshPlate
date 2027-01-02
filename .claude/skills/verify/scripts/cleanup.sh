@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Stop only what launch.sh started. Reused servers and a simulator that was
-# already booted are left running. Evidence in .verify/runs/ is never deleted.
+# Stop only what launch.sh started. Reused servers and a simulator or emulator
+# that was already running are left running. Evidence in .verify/runs/ is
+# never deleted.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
-# A recording left running would hold the simulator's screen. SIGINT makes
-# simctl write a playable file; no GIF is made from an abandoned clip.
 if [ -f "$STATE_DIR/record.pid" ]; then
   pid=$(cat "$STATE_DIR/record.pid")
   if kill -0 "$pid" 2>/dev/null; then
-    kill -INT "$pid" 2>/dev/null
-    for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-    echo "recording: stopped pid $pid"
+    clips=$(run_dir 2>/dev/null) || clips=$RUNS_DIR
+    mkdir -p "$clips"
+    record_stop "$pid" "$clips/$(cat "$STATE_DIR/record.name" 2>/dev/null || echo abandoned).mp4"
+    kill -0 "$pid" 2>/dev/null || echo "recording: stopped pid $pid"
   fi
   rm -f "$STATE_DIR/record.pid" "$STATE_DIR/record.name"
 fi
@@ -43,10 +43,8 @@ for label in metro api; do
   rm -f "$pidfile" "$STATE_DIR/$label.log"
 done
 
-if [ -f "$STATE_DIR/booted-sim" ]; then
-  xcrun simctl shutdown "$(cat "$STATE_DIR/booted-sim")" 2>/dev/null && echo "simulator: shut down"
-  rm -f "$STATE_DIR/booted-sim"
-fi
+device_stop
+rm -f "$STATE_DIR/platform"
 
 release_lock
 

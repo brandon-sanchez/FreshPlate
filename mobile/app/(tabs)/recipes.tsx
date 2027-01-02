@@ -12,7 +12,7 @@ import {
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
 import Toast from "@/lib/toast";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
@@ -28,7 +28,7 @@ import {
   countAnsweredPreferences,
 } from "@/lib/recipes";
 import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
-import EmptyState from "@/components/EmptyState";
+import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 import RecipeFeed from "@/components/recipe-feed";
@@ -43,6 +43,10 @@ import RecipeDetail from "@/components/recipe-detail";
 import RecipePhoto from "@/components/recipe-photo";
 import { fontSize, lineHeight, radius } from "@/constants/theme";
 
+/**
+ * Shows the Recipes tab: the generated recipe feed, the household's saved
+ * recipes, and the questions that tune the feed.
+ */
 export default function RecipesScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
@@ -244,18 +248,9 @@ export default function RecipesScreen() {
         {header}
         <EmptyState
           icon={
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: radius.pill,
-                backgroundColor: colors.accentSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
+            <EmptyStateIcon>
               <FontAwesome name="cutlery" size={24} color={colors.accent} />
-            </View>
+            </EmptyStateIcon>
           }
           title="Let's find something to cook"
           message="Add some items to your inventory first"
@@ -491,6 +486,6 @@ function SavedRecipesContent({ saved, onOpen }: { saved: ReturnType<typeof useSa
   const seenRows = useSeenKeys<SavedRecipe>((entry) => entry.recipe_id);
   if (saved.isPending) return <LoadingState label="Loading your cookbook..." />;
   if (saved.isError) return <ErrorState onRetry={() => saved.refetch()} />;
-  if (!saved.data?.length) return <EmptyState icon={<View style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}><Feather name="bookmark" size={24} color={colors.accent} /></View>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
+  if (!saved.data?.length) return <EmptyState icon={<EmptyStateIcon><Feather name="bookmark" size={24} color={colors.accent} /></EmptyStateIcon>} title="Nothing saved yet" message="Tap the bookmark on any recipe to keep it in your household cookbook" />;
   return <FlatList testID="saved-recipes-list" data={saved.data} keyExtractor={(entry) => entry.recipe_id} {...seenRows.listProps} contentContainerStyle={{ padding: 24, gap: 12 }} showsVerticalScrollIndicator={false} renderItem={({ item: entry }) => <SavedRecipeRow recipe={entry.recipe} photoEnabled={seenRows.seen.has(entry.recipe_id)} disabled={saved.isToggling} onOpen={() => onOpen(entry.recipe)} onRemove={() => { void saved.toggle({ recipe: entry.recipe, saved: true }).catch(() => Toast.show({ type: "error", text1: "Couldn't update saved recipes", text2: "Check your connection and try again." })); }} />} />;
 }

@@ -1,4 +1,4 @@
-"""The household's kitchen basics, as the recipe pipeline matches them."""
+"""The kitchen basics on hand, as the recipe pipeline matches them."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ _BASIC_UNITS = ("pinch", "tsp", "tbsp", "cup", "ml")
 
 
 class KitchenBasics:
-    """Ingredients a household always has, which recipes may use untracked.
+    """Seasonings and staples on hand, which recipes may use untracked.
 
     Construction trims each name, drops blank ones, and keeps the first of
     names that share a ``food_name_key``, so every instance holds distinct

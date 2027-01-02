@@ -424,6 +424,35 @@ def to_stock(amount: Decimal, unit: str, food: FoodFacts) -> Conversion:
     return AskAtCook("unknown_unit")
 
 
+def stock_grams(amount: Decimal, food: FoodFacts) -> Exact | Approximate | AskAtCook:
+    """Convert ``amount`` in ``food``'s stock base into grams.
+
+    Millilitres use the food's density, and counted items their weight,
+    with the same household-first, profile-second order as ``to_stock``. A
+    counted package (see ``PACKAGE_WORDS``) has a weight only when the
+    household gave one.
+
+    Args:
+        amount: An amount in ``food.stock_base``, such as a cook's draw.
+        food: The food the amount is of.
+
+    Returns:
+        The weight with how much to trust it, or ``AskAtCook`` with the
+        missing fact (``needs_density`` or ``needs_each_size``).
+    """
+    try:
+        if food.stock_base == "g":
+            grams = _Value(amount, False)
+        elif food.stock_base == "ml":
+            grams = _between(amount, "ml", food)
+        else:
+            size = _each_size(food, "g")
+            grams = _Value(amount * size.amount, size.estimated)
+    except _NoPath as missing:
+        return AskAtCook(missing.reason)
+    return Approximate(grams.amount) if grams.estimated else Exact(grams.amount)
+
+
 def _measure(
     amount: Decimal, key: str, food: FoodFacts
 ) -> _Quantity | AskAtCook | None:

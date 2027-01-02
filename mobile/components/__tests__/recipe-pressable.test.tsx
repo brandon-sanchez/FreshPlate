@@ -9,8 +9,8 @@ jest.mock("@/hooks/useReducedMotion", () => ({
 
 import { RecipePressable } from "@/components/recipe-motion";
 
-function renderButton(style?: { opacity: number }) {
-  render(
+async function renderButton(style?: { opacity: number }) {
+  await render(
     <RecipePressable accessibilityRole="button" accessibilityLabel="Done" onPress={() => {}} style={style}>
       <Text>Done</Text>
     </RecipePressable>,
@@ -22,30 +22,30 @@ beforeEach(() => {
   mockReducedMotion.current = true;
 });
 
-it("dims while held when Reduce Motion is on, and comes back on release", () => {
-  const button = renderButton();
+it("dims while held when Reduce Motion is on, and comes back on release", async () => {
+  const button = await renderButton();
   expect(button).toHaveStyle({ opacity: 1 });
 
-  fireEvent(button, "pressIn");
+  await fireEvent(button, "pressIn");
   expect(button).toHaveStyle({ opacity: 0.6 });
 
-  fireEvent(button, "pressOut");
+  await fireEvent(button, "pressOut");
   expect(button).toHaveStyle({ opacity: 1 });
 });
 
-it("dims from the caller's own opacity", () => {
-  const button = renderButton({ opacity: 0.5 });
+it("dims from the caller's own opacity", async () => {
+  const button = await renderButton({ opacity: 0.5 });
 
-  fireEvent(button, "pressIn");
+  await fireEvent(button, "pressIn");
 
   expect(button).toHaveStyle({ opacity: 0.3 });
 });
 
-it("leaves opacity alone when Reduce Motion is off", () => {
+it("leaves opacity alone when Reduce Motion is off", async () => {
   mockReducedMotion.current = false;
-  const button = renderButton();
+  const button = await renderButton();
 
-  fireEvent(button, "pressIn");
+  await fireEvent(button, "pressIn");
 
   expect(button).not.toHaveStyle({ opacity: 0.6 });
 });

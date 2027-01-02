@@ -68,12 +68,12 @@ afterEach(() => {
 });
 
 it("starts collapsed with a count, and lists when each food ran out once opened", async () => {
-  renderSection();
+  await renderSection();
 
   const header = await screen.findByRole("button", { name: "Recently used up, 2 foods" });
   expect(screen.queryByText("Eggs")).toBeNull();
 
-  fireEvent.press(header);
+  await fireEvent.press(header);
 
   expect(screen.getByText("Eggs")).toBeTruthy();
   expect(screen.getByText("Used up yesterday")).toBeTruthy();
@@ -83,12 +83,12 @@ it("starts collapsed with a count, and lists when each food ran out once opened"
 
 it("restores a food with the amount typed and reports the restored batch", async () => {
   const onRestored = jest.fn();
-  renderSection({ onRestored });
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
+  await renderSection({ onRestored });
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
 
-  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
-  fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "3");
-  fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "3");
+  await fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
 
   await waitFor(() => expect(onRestored).toHaveBeenCalledWith("lot-eggs"));
   expect(mockRpc).toHaveBeenCalledWith("restore_used_up_lot", {
@@ -99,20 +99,20 @@ it("restores a food with the amount typed and reports the restored batch", async
 });
 
 it("refuses an amount the food can't hold, such as half an egg", async () => {
-  renderSection();
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
-  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  await renderSection();
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
 
-  fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "1.5");
-  fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "1.5");
+  await fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
 it("follows the inventory search", async () => {
-  renderSection({ search: "mil" });
+  await renderSection({ search: "mil" });
 
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
 
   expect(screen.getByText("Milk")).toBeTruthy();
   expect(screen.queryByText("Eggs")).toBeNull();
@@ -120,13 +120,13 @@ it("follows the inventory search", async () => {
 
 it("renders nothing when no food ran out recently", async () => {
   mockRows.mockReturnValue([]);
-  const { toJSON } = renderSection();
+  const { toJSON } = await renderSection();
 
   await waitFor(() => expect(toJSON()).toBeNull());
 });
 
 it("lines up with the inventory sections' side margin", async () => {
-  renderSection();
+  await renderSection();
 
   await screen.findByRole("button", { name: "Recently used up, 2 foods" });
 
@@ -137,29 +137,29 @@ it("lines up with the inventory sections' side margin", async () => {
 
 it("asks once to be scrolled into view when the section or a Restore form opens", async () => {
   const onExpand = jest.fn();
-  renderSection({ onExpand });
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
+  await renderSection({ onExpand });
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 2 foods" }));
 
-  fireEvent(screen.getByTestId("recently-used-up-list"), "layout", LAYOUT);
-  fireEvent(screen.getByTestId("recently-used-up-list"), "layout", LAYOUT);
+  await fireEvent(screen.getByTestId("recently-used-up-list"), "layout", LAYOUT);
+  await fireEvent(screen.getByTestId("recently-used-up-list"), "layout", LAYOUT);
   expect(onExpand).toHaveBeenCalledTimes(1);
 
-  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
-  fireEvent(screen.getByTestId("restore-form-lot-eggs"), "layout", LAYOUT);
+  await fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  await fireEvent(screen.getByTestId("restore-form-lot-eggs"), "layout", LAYOUT);
   expect(onExpand).toHaveBeenCalledTimes(2);
 });
 
 it("shows one Restore button while a food's amount form is open, and Cancel closes the form", async () => {
   mockRows.mockReturnValue([eggs]);
-  renderSection();
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
+  await renderSection();
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
 
-  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
 
   expect(screen.getByRole("button", { name: "Confirm restoring Eggs" })).toBeTruthy();
   expect(screen.getAllByText("Restore")).toHaveLength(1);
 
-  fireEvent.press(screen.getByRole("button", { name: "Cancel restoring Eggs" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cancel restoring Eggs" }));
 
   expect(screen.queryByTestId("restore-form-lot-eggs")).toBeNull();
   expect(screen.getByRole("button", { name: "Restore Eggs" })).toBeTruthy();
@@ -168,12 +168,12 @@ it("shows one Restore button while a food's amount form is open, and Cancel clos
 it("leaves only the confirm button while the restore is being saved", async () => {
   mockRows.mockReturnValue([eggs]);
   mockRpc.mockReturnValue(new Promise(() => {}));
-  renderSection();
-  fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
-  fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
-  fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "3");
+  await renderSection();
+  await fireEvent.press(await screen.findByRole("button", { name: "Recently used up, 1 food" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Restore Eggs" }));
+  await fireEvent.changeText(screen.getByLabelText("Amount of Eggs left, in egg"), "3");
 
-  fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Confirm restoring Eggs" }));
 
   await waitFor(() => expect(mockRpc).toHaveBeenCalled());
   expect(screen.queryByRole("button", { name: "Cancel restoring Eggs" })).toBeNull();

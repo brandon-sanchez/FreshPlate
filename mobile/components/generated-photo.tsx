@@ -153,7 +153,7 @@ function PulsingPlaceholder({
 const styles = StyleSheet.create({
   frame: { overflow: "hidden" },
   placeholder: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

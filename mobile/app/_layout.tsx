@@ -1,9 +1,5 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
+import { ThemeProvider } from "expo-router/react-navigation";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -18,6 +14,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ToastHost } from "@/components/toastConfig";
+import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
 import { tabBarTop } from "@/components/glass-tab-bar";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
 
@@ -33,15 +30,18 @@ const queryClient = new QueryClient({
 // Re-export ErrorBoundary so Expo Router can catch rendering crashes in this layout.
 export { ErrorBoundary } from "expo-router";
 
-// Tells Expo Router which tab to show first when the app opens.
+/** Keeps the tab group beneath any screen a deep link opens, so it can go back. */
 export const unstable_settings = {
-  initialRouteName: "(tabs)",
+  anchor: "(tabs)",
 };
 
 // Keep the splash screen visible until fonts are loaded.
 SplashScreen.preventAutoHideAsync();
 
-//  Root Layout
+/**
+ * Keeps the splash screen up until the app's fonts load, then renders the
+ * navigation stack inside the app's providers.
+ */
 export default function RootLayout() {
   // useFonts returns [loaded: boolean, error: Error | null]
   const [loaded, error] = useFonts({
@@ -83,7 +83,7 @@ function SafeAreaToast() {
 
 //  Navigation + Auth Guard
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const router = useRouter();
   const segments = useSegments();
 
@@ -121,10 +121,8 @@ function RootLayoutNav() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider
-            value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-          >
-            <Stack screenOptions={{ headerBackTitle: "Back" }}>
+          <ThemeProvider value={navigationTheme(scheme)}>
+            <Stack screenOptions={stackHeaderOptions(scheme)}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen

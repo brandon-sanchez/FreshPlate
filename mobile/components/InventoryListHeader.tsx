@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import { fontSize, radius } from "@/constants/theme";
 
 type InventoryListHeaderProps = {
@@ -186,22 +187,13 @@ export function TopBar({
     </Text>
   ) : null;
   return (
-    <View
+    <ScreenHeader
+      title={title}
       style={{
         paddingHorizontal: padded ? 16 : 0,
         paddingTop: padded ? 12 : 0,
       }}
     >
-      <Text
-        style={{
-          fontFamily: fonts.display,
-          fontSize: fontSize.largeTitle,
-          letterSpacing: -0.5,
-          color: colors.text,
-        }}
-      >
-        {title}
-      </Text>
       {subtitleText && onSubtitlePress ? (
         <Pressable
           onPress={onSubtitlePress}
@@ -223,7 +215,7 @@ export function TopBar({
       ) : subtitleText ? (
         <View style={{ marginTop: 2 }}>{subtitleText}</View>
       ) : null}
-    </View>
+    </ScreenHeader>
   );
 }
 

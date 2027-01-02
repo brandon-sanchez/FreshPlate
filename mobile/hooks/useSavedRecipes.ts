@@ -5,6 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { hasReadableCookbookFields, isRecipeStep } from "@/lib/recipe-shape";
 import type { RecipeSuggestion } from "@/types/recipes";
 
+/** A `saved_recipes` row: a recipe snapshot in the household cookbook. */
 export type SavedRecipe = {
   id: string;
   household_id: string;

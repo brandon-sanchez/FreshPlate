@@ -1,5 +1,4 @@
 import { memo, useEffect } from "react";
-import { Pressable, Text } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import Animated, {
   useAnimatedStyle,
@@ -10,7 +9,7 @@ import Animated, {
 import { useTheme } from "@/hooks/useTheme";
 import type { FoodSection } from "@/lib/foodRows";
 import { TAB_SPRING } from "@/lib/motion";
-import { fontSize } from "@/constants/theme";
+import { SectionHeader } from "@/components/ui/section-header";
 
 type InventorySectionHeaderProps = {
   /** The section, with all of its rows even while it is closed. */
@@ -40,7 +39,7 @@ function InventorySectionHeader({
   entering,
   exiting,
 }: InventorySectionHeaderProps) {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const turn = useSharedValue(open ? 90 : 0);
   useEffect(() => {
     turn.value = withSpring(open ? 90 : 0, TAB_SPRING);
@@ -50,12 +49,6 @@ function InventorySectionHeader({
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${turn.value}deg` }],
   }));
-  const labelColor =
-    section.tone === "crit"
-      ? colors.crit
-      : section.tone === "warn"
-        ? colors.warn
-        : colors.textMuted;
 
   return (
     <Animated.View
@@ -71,64 +64,25 @@ function InventorySectionHeader({
         backgroundColor: colors.bg,
       }}
     >
-      <Pressable
+      <SectionHeader
+        title={section.label}
+        count={count}
+        tone={section.tone === "crit" || section.tone === "warn" ? section.tone : "default"}
+        leading={
+          <Animated.View style={chevronStyle}>
+            <Feather name="chevron-right" size={14} color={colors.textMuted} />
+          </Animated.View>
+        }
         onPress={() => onToggle(section.key)}
-        accessibilityRole="button"
         accessibilityLabel={`${section.label}, ${count} item${count === 1 ? "" : "s"}`}
         accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({
-          flex: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          minHeight: 28,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <Animated.View style={chevronStyle}>
-          <Feather name="chevron-right" size={14} color={colors.textMuted} />
-        </Animated.View>
-        <Text
-          style={{
-            fontFamily: fonts.bodyStrong,
-            fontSize: fontSize.caption,
-            color: labelColor,
-            textTransform: "uppercase",
-            letterSpacing: 1,
-          }}
-        >
-          {section.label}
-        </Text>
-        <Text
-          style={{
-            fontFamily: fonts.body,
-            fontSize: fontSize.caption,
-            color: colors.textSubtle,
-            fontVariant: ["tabular-nums"],
-          }}
-        >
-          {count}
-        </Text>
-      </Pressable>
-      {onReview ? (
-        <Pressable
-          onPress={onReview}
-          hitSlop={12}
-          accessibilityRole="link"
-          accessibilityLabel="Review expired batches"
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Text
-            style={{
-              fontFamily: fonts.bodyStrong,
-              fontSize: fontSize.caption,
-              color: colors.accent,
-            }}
-          >
-            Review
-          </Text>
-        </Pressable>
-      ) : null}
+        action={
+          onReview
+            ? { label: "Review", onPress: onReview, accessibilityLabel: "Review expired batches" }
+            : undefined
+        }
+        style={{ flex: 1 }}
+      />
     </Animated.View>
   );
 }

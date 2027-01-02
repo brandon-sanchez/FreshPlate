@@ -10,6 +10,7 @@ type FieldProps = {
   children: ReactNode;
 };
 
+/** Labels a form input and shows `hint` below it, or `error` in its place when set. */
 function Field({ label, hint, error, children }: FieldProps) {
   const { colors, fonts } = useTheme();
   const message = error ?? hint;

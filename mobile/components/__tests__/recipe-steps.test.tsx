@@ -2,8 +2,8 @@ import React from "react";
 import { render } from "@testing-library/react-native";
 import RecipeSteps from "@/components/recipe-steps";
 
-it("shows a string step's heading and body without a copied step number", () => {
-  const screen = render(
+it("shows a string step's heading and body without a copied step number", async () => {
+  const screen = await render(
     <RecipeSteps steps={["Step 1: Boil the pasta\nBoil it until al dente."]} />,
   );
 
@@ -15,8 +15,8 @@ it("shows a string step's heading and body without a copied step number", () => 
   );
 });
 
-it("reads a structured step's reason and doneness cue into its body", () => {
-  const screen = render(
+it("reads a structured step's reason and doneness cue into its body", async () => {
+  const screen = await render(
     <RecipeSteps
       steps={[
         {

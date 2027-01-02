@@ -1,9 +1,11 @@
 import { ReactNode, Ref, useRef } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { useRouter } from "expo-router";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ApiError } from "@/lib/api";
+import { RETRY_HINT } from "@/lib/lotRpc";
 import Toast from "@/lib/toast";
 import { useAuthStore, firstNameFromMetadata } from "@/stores/auth";
 import { useTheme } from "@/hooks/useTheme";
@@ -11,7 +13,10 @@ import { firstNameFromProfile, useProfile } from "@/hooks/useProfile";
 import { useScrollAboveKeyboard } from "@/hooks/useScrollAboveKeyboard";
 import { useDeleteAccount } from "@/hooks/useDeleteAccount";
 import KitchenBasicsEditor from "@/components/kitchen-basics-editor";
-import { fontSize, radius } from "@/constants/theme";
+import { Card } from "@/components/ui/card";
+import { ListRow } from "@/components/ui/list-row";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { SectionHeader } from "@/components/ui/section-header";
 
 /**
  * Returns the email with its local part reduced to the first character, such
@@ -28,7 +33,7 @@ function maskEmail(email: string): string {
  * appearance setting, sign out and account deletion.
  */
 export default function ProfileScreen() {
-  const { colors, fonts, spacing } = useTheme();
+  const { colors, fonts, fontSize, radius, spacing } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
@@ -36,8 +41,8 @@ export default function ProfileScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useProfile();
   const deleteAccount = useDeleteAccount();
-  const scrollRef = useRef<ScrollView>(null);
-  const basicsCardRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const basicsCardRef = useRef<ViewInstance>(null);
   const basicsKeyboard = useScrollAboveKeyboard(
     scrollRef,
     basicsCardRef,
@@ -58,11 +63,11 @@ export default function ProfileScreen() {
         onPress: async () => {
           try {
             await signOut();
-          } catch (err) {
+          } catch {
             Toast.show({
               type: "error",
               text1: "Sign out failed",
-              text2: err instanceof Error ? err.message : "Try again.",
+              text2: RETRY_HINT,
             });
           }
         },
@@ -85,7 +90,7 @@ export default function ProfileScreen() {
                 Toast.show({
                   type: "error",
                   text1: "Couldn't delete account",
-                  text2: err instanceof Error ? err.message : "Try again.",
+                  text2: err instanceof ApiError ? err.message : RETRY_HINT,
                 }),
             }),
         },
@@ -108,27 +113,11 @@ export default function ProfileScreen() {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
-      <Text
-        style={{
-          fontFamily: fonts.display,
-          fontSize: fontSize.largeTitle,
-          letterSpacing: -0.6,
-          color: colors.text,
-          paddingHorizontal: 20,
-          marginBottom: 18,
-        }}
-      >
-        Profile
-      </Text>
+      <ScreenHeader title="Profile" style={{ paddingHorizontal: 20, marginBottom: 18 }} />
 
-      <View
+      <Card
         style={{
           marginHorizontal: 16,
-          backgroundColor: colors.surface,
-          borderRadius: radius.lg,
-          borderWidth: 1,
-          borderColor: colors.border,
-          padding: 18,
           flexDirection: "row",
           alignItems: "center",
           gap: 14,
@@ -181,6 +170,9 @@ export default function ProfileScreen() {
         </View>
         <Pressable
           onPress={() => router.push("/set-name")}
+          accessibilityRole="button"
+          accessibilityLabel="Edit name"
+          hitSlop={8}
           style={{
             paddingHorizontal: 12,
             paddingVertical: 8,
@@ -200,7 +192,7 @@ export default function ProfileScreen() {
             Edit
           </Text>
         </Pressable>
-      </View>
+      </Card>
 
       <Section
         title="Kitchen basics"
@@ -215,10 +207,19 @@ export default function ProfileScreen() {
       </Section>
 
       <Section title="App">
-        <Row icon="moon-o" label="Appearance" value="Matches your device" />
-        <Row icon="sign-out" label="Sign out" tone="crit" onPress={handleSignOut} />
-        <Row
-          icon="trash-o"
+        <ListRow
+          leading={<FontAwesome name="moon-o" size={16} color={colors.text} />}
+          label="Appearance"
+          value="Matches your device"
+        />
+        <ListRow
+          leading={<FontAwesome name="sign-out" size={16} color={colors.crit} />}
+          label="Sign out"
+          tone="crit"
+          onPress={handleSignOut}
+        />
+        <ListRow
+          leading={<FontAwesome name="trash-o" size={16} color={colors.crit} />}
           label={deleteAccount.isPending ? "Deleting…" : "Delete account"}
           tone="crit"
           onPress={deleteAccount.isPending ? undefined : handleDeleteAccount}
@@ -249,115 +250,21 @@ function Section({
 }: {
   title: string;
   subtitle?: string;
-  cardRef?: Ref<View>;
+  cardRef?: Ref<ViewInstance>;
   cardTestID?: string;
   children: ReactNode;
 }) {
-  const { colors, fonts } = useTheme();
+  const { spacing } = useTheme();
   return (
     <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
-      <View style={{ paddingHorizontal: 4, marginBottom: 10 }}>
-        <Text
-          style={{
-            fontFamily: fonts.bodyStrong,
-            fontSize: fontSize.caption,
-            color: colors.textMuted,
-            textTransform: "uppercase",
-            letterSpacing: 1,
-          }}
-        >
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text
-            style={{
-              fontFamily: fonts.body,
-              fontSize: fontSize.caption,
-              color: colors.textSubtle,
-              marginTop: 3,
-            }}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <View
-        ref={cardRef}
-        testID={cardTestID}
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: colors.border,
-          padding: 14,
-        }}
-      >
-        {children}
+      <SectionHeader
+        title={title}
+        subtitle={subtitle}
+        style={{ paddingHorizontal: 4, marginBottom: 10 }}
+      />
+      <View ref={cardRef} testID={cardTestID}>
+        <Card style={{ padding: spacing.rowPad }}>{children}</Card>
       </View>
     </View>
-  );
-}
-
-function FixedWidthIconSlot({ children }: { children: React.ReactNode }) {
-  return <View style={{ width: 20, alignItems: "center" }}>{children}</View>;
-}
-
-function Row({
-  icon,
-  label,
-  value,
-  onPress,
-  tone,
-}: {
-  icon: React.ComponentProps<typeof FontAwesome>["name"];
-  label: string;
-  value?: string;
-  onPress?: () => void;
-  tone?: "crit";
-}) {
-  const { colors, fonts } = useTheme();
-  const labelColor = tone === "crit" ? colors.crit : colors.text;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingVertical: 10,
-        opacity: pressed && onPress ? 0.6 : 1,
-      })}
-    >
-      <FixedWidthIconSlot>
-        <FontAwesome name={icon} size={16} color={labelColor} />
-      </FixedWidthIconSlot>
-      <Text
-        style={{
-          flex: 1,
-          fontFamily: fonts.body,
-          fontSize: fontSize.callout,
-          color: labelColor,
-        }}
-      >
-        {label}
-      </Text>
-      {value ? (
-        <Text
-          style={{
-            fontFamily: fonts.body,
-            fontSize: fontSize.label,
-            color: colors.textMuted,
-          }}
-        >
-          {value}
-        </Text>
-      ) : null}
-      {onPress ? (
-        <FontAwesome name="angle-right" size={14} color={colors.textSubtle} />
-      ) : null}
-    </Pressable>
   );
 }

@@ -4,7 +4,7 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("@react-navigation/bottom-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
+jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 const mockAuth = {
   user: null as { email?: string } | null,
@@ -43,7 +43,10 @@ jest.mock("@/components/kitchen-basics-editor", () => {
   };
 });
 
+import { scrollViews } from "@/test-utils/scroll-views";
 import ProfileScreen from "@/app/(tabs)/profile";
+import { ApiError } from "@/lib/api";
+import Toast from "@/lib/toast";
 
 function renderProfile() {
   return render(
@@ -67,19 +70,42 @@ describe("ProfileScreen", () => {
     mockProfile.data = undefined;
   });
 
-  it("shows the person's name and only a masked email", () => {
+  it.each([
+    [new TypeError("fetch failed: java.net.UnknownHostException"), "Check your connection and try again."],
+    [new ApiError(503, "Try again in a minute.", null), "Try again in a minute."],
+  ])("explains a failed account deletion in plain words", async (error, text2) => {
+    const toast = jest.spyOn(Toast, "show").mockImplementation(() => {});
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockDeleteAccount.mutate.mockImplementation((_input, { onError }) => onError(error));
+    const screen = await renderProfile();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    await act(() =>
+      alert.mock.calls[0][2]?.find((button) => button.text === "Delete account")?.onPress?.(),
+    );
+
+    expect(toast).toHaveBeenCalledWith({
+      type: "error",
+      text1: "Couldn't delete account",
+      text2,
+    });
+    alert.mockRestore();
+    toast.mockRestore();
+  });
+
+  it("shows the person's name and only a masked email", async () => {
     mockAuth.user = { email: "brandonsanchez5051@gmail.com" };
     mockProfile.data = { display_name: "Brandon Sanchez" };
 
-    const screen = renderProfile();
+    const screen = await renderProfile();
 
     expect(screen.getByText("Brandon Sanchez")).toBeTruthy();
     expect(screen.getByText("b•••@gmail.com")).toBeTruthy();
     expect(screen.queryByText(/brandonsanchez5051/)).toBeNull();
   });
 
-  it("shows no development copy or sections that aren't built", () => {
-    const screen = renderProfile();
+  it("shows no development copy or sections that aren't built", async () => {
+    const screen = await renderProfile();
 
     for (const text of [
       /phase/i,
@@ -96,11 +122,11 @@ describe("ProfileScreen", () => {
     expect(screen.getByText("Kitchen basics")).toBeTruthy();
   });
 
-  it("signs out after the person confirms", () => {
+  it("signs out after the person confirms", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const screen = renderProfile();
+    const screen = await renderProfile();
 
-    fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
     const buttons = alert.mock.calls[0][2] ?? [];
     void buttons.find((button) => button.text === "Sign out")?.onPress?.();
 
@@ -108,11 +134,11 @@ describe("ProfileScreen", () => {
     alert.mockRestore();
   });
 
-  it("deletes the account only after the person confirms", () => {
+  it("deletes the account only after the person confirms", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const screen = renderProfile();
+    const screen = await renderProfile();
 
-    fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
     const [title, message, buttons = []] = alert.mock.calls[0];
     expect(title).toBe("Delete account?");
     expect(message).toMatch(/can't be undone/);
@@ -124,62 +150,63 @@ describe("ProfileScreen", () => {
     alert.mockRestore();
   });
 
-  it("can't start a second deletion while one runs", () => {
+  it("can't start a second deletion while one runs", async () => {
     mockDeleteAccount.isPending = true;
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const screen = renderProfile();
+    const screen = await renderProfile();
 
-    fireEvent.press(screen.getByText("Deleting…"));
+    await fireEvent.press(screen.getByText("Deleting…"));
 
     expect(screen.queryByRole("button", { name: "Delete account" })).toBeNull();
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
 
-  it("keeps a focused field above the keyboard and lets taps through", () => {
-    const screen = renderProfile();
+  it("keeps a focused field above the keyboard and lets taps through", async () => {
+    await renderProfile();
 
-    const scroll = screen.UNSAFE_getByType(ScrollView);
+    const [scroll] = scrollViews();
     expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
     expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
   });
 
-  it("scrolls the whole Kitchen basics card above the keyboard when adding a basic", () => {
-    const screen = renderProfile();
-    const scrollToKeyboard = scrollToKeyboardOf(screen);
+  it("scrolls the whole Kitchen basics card above the keyboard when adding a basic", async () => {
+    const screen = await renderProfile();
+    const scrollToKeyboard = mockScrollToKeyboard();
 
-    fireEvent(screen.getByLabelText("New kitchen basic"), "focus");
-    showKeyboard();
+    await fireEvent(screen.getByLabelText("New kitchen basic"), "focus");
+    await showKeyboard();
 
-    const card = screen.UNSAFE_getByProps({ testID: "kitchen-basics-card" });
-    expect(scrollToKeyboard).toHaveBeenCalledWith(card.instance, 12, true);
+    const card = expect.objectContaining({
+      props: expect.objectContaining({ testID: "kitchen-basics-card" }),
+    });
+    expect(scrollToKeyboard).toHaveBeenCalledWith(card, 12, true);
   });
 
-  it("leaves the scroll alone when the keyboard opens for no basics field", () => {
-    const screen = renderProfile();
-    const scrollToKeyboard = scrollToKeyboardOf(screen);
+  it("leaves the scroll alone when the keyboard opens for no basics field", async () => {
+    const screen = await renderProfile();
+    const scrollToKeyboard = mockScrollToKeyboard();
     const field = screen.getByLabelText("New kitchen basic");
 
-    showKeyboard();
-    fireEvent(field, "focus");
-    fireEvent(field, "blur");
-    showKeyboard();
+    await showKeyboard();
+    await fireEvent(field, "focus");
+    await fireEvent(field, "blur");
+    await showKeyboard();
 
     expect(scrollToKeyboard).not.toHaveBeenCalled();
   });
 });
 
-function scrollToKeyboardOf(screen: ReturnType<typeof renderProfile>) {
-  const scroll = screen.UNSAFE_getByType(ScrollView).instance as ScrollView;
+function mockScrollToKeyboard() {
   const scrollToKeyboard = jest.mocked(
-    scroll.scrollResponderScrollNativeHandleToKeyboard,
+    ScrollView.prototype.scrollResponderScrollNativeHandleToKeyboard,
   );
   scrollToKeyboard.mockClear();
   return scrollToKeyboard;
 }
 
-function showKeyboard() {
-  act(() => {
+async function showKeyboard() {
+  await act(() => {
     DeviceEventEmitter.emit("keyboardDidShow", {
       duration: 250,
       easing: "keyboard",

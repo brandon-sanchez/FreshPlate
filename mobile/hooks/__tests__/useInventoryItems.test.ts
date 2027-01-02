@@ -90,7 +90,7 @@ describe("useInventoryItems", () => {
   it("reads the household's live lots with their food, soonest expiry first", async () => {
     mockOrder.mockResolvedValue({ data: [], error: null });
 
-    const { result } = renderHook(() => useInventoryItems(), { wrapper });
+    const { result } = await renderHook(() => useInventoryItems(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -112,7 +112,7 @@ describe("useInventoryItems", () => {
   it("maps each lot into one inventory row named and unitized by its food, with its opened and added times", async () => {
     mockOrder.mockResolvedValue({ data: [spinachLot, soupLot], error: null });
 
-    const { result } = renderHook(() => useInventoryItems(), { wrapper });
+    const { result } = await renderHook(() => useInventoryItems(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -162,7 +162,7 @@ describe("useInventoryItems", () => {
     mockHouseholdId.current = null;
     mockOrder.mockResolvedValue({ data: [], error: null });
 
-    const { result } = renderHook(() => useInventoryItems(), { wrapper });
+    const { result } = await renderHook(() => useInventoryItems(), { wrapper });
 
     // Give React Query a microtask to settle. Should remain pending without firing.
     await new Promise((r) => setTimeout(r, 0));
@@ -176,7 +176,7 @@ describe("useInventoryItems", () => {
       error: { message: "RLS denied", code: "P000", details: undefined },
     });
 
-    const { result } = renderHook(() => useInventoryItems(), { wrapper });
+    const { result } = await renderHook(() => useInventoryItems(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("RLS denied");

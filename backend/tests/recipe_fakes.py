@@ -33,16 +33,23 @@ def model_answer(
     recipe: Mapping[str, Any],
     inventory: Sequence[Mapping[str, Any]],
     basics: KitchenBasics,
+    preferences: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return ``recipe`` as the model writes it, naming foods by prompt label.
 
-    ``recipe`` names foods by their real ids, and ``inventory`` and
-    ``basics`` are the kitchen the generation prompt lists. An ingredient
+    ``recipe`` names foods by their real ids, and ``inventory``, ``basics``
+    and ``preferences`` decide the kitchen the generation prompt lists. An ingredient
     with no id is a kitchen basic, as ``KitchenBasics.supplies`` reads it,
     and gets the label of the listed basic it names. String steps pass
     through.
     """
-    analysis = analyze_inventory({"inventory": inventory, "kitchen_basics": basics})
+    analysis = analyze_inventory(
+        {
+            "inventory": inventory,
+            "kitchen_basics": basics,
+            "preferences": preferences or {},
+        }
+    )
     labels = FoodLabels(
         (item["id"] for item in analysis["usable_items"]), analysis["kitchen_basics"]
     )

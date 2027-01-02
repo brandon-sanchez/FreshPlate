@@ -1,5 +1,8 @@
 import type { InventoryItem } from "@/hooks/useInventoryItems";
 
+/** The longest food name the app accepts. Mirrors the CHECK constraint on `foods.name`. */
+export const MAX_FOOD_NAME_LENGTH = 80;
+
 /**
  * Returns a food name's duplicate-detection key: lowercase, trimmed, with each
  * run of whitespace collapsed to one space. Mirrors `public.food_name_key`, so
