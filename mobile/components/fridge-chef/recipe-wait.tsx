@@ -1,5 +1,23 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  View,
+  type ViewInstance,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useIsFocused } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,23 +25,44 @@ import KitchenScene, {
   counterFrontTop,
   fitScene,
 } from "@/components/fridge-chef/kitchen-scene";
-import { fontSize, lineHeight } from "@/constants/theme";
+import Serving from "@/components/fridge-chef/serving";
+import { fontSize, lineHeight, radius } from "@/constants/theme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { useWaitClock } from "@/hooks/useWaitClock";
-import { planWait, type WaitInput } from "@/lib/wait-plan";
+import { easeInOut, progress, tossesBy } from "@/lib/chef-motion";
+import {
+  PLATE,
+  SERVE_S,
+  nextServeAt,
+  type PhotoFrame,
+} from "@/lib/serve-motion";
+import { dishOf, planWait, type WaitInput } from "@/lib/wait-plan";
+import type { RecipeSuggestion } from "@/types/recipes";
 
 type RecipeWaitProps = Pick<WaitInput, "preferences" | "foods" | "again"> & {
   /** The height the tab bar covers at the bottom, in points. */
   bottomInset: number;
   /** Content kept at the top of the kitchen, below the safe area. */
   banner?: ReactNode;
+  /** The first recipe once recipes have arrived, which starts the finish. */
+  served?: RecipeSuggestion;
+  /** The first recipe card's photo, which the plate grows into. */
+  photoRef?: RefObject<ViewInstance | null>;
+  /** Called once the recipes can take over the screen. */
+  onServed: () => void;
 };
 
+const CARD_SETTLED_S = SERVE_S.grows - 0.1;
+
 /**
- * Fills the Recipes tab while recipes generate: the fridge chef cooks the
- * household's food, and the words below say what the app is looking for. The
- * wait is planned once, when this mounts.
+ * Covers the Recipes tab while recipes generate: the fridge chef cooks the
+ * household's food, and the words below say what the app is looking for. When
+ * recipes arrive, the chef flips the food onto a plate that becomes the first
+ * card. The wait is planned once, when this mounts.
+ *
+ * With Reduce Motion on, or with the tab out of sight, the recipes take over
+ * at once.
  */
 export default function RecipeWait({
   preferences,
@@ -31,6 +70,9 @@ export default function RecipeWait({
   again,
   bottomInset,
   banner,
+  served,
+  photoRef,
+  onServed,
 }: RecipeWaitProps) {
   const { fonts } = useTheme();
   const insets = useSafeAreaInsets();
@@ -39,61 +81,156 @@ export default function RecipeWait({
   const [startedAt] = useState(Date.now);
   const [steps] = useState(() => planWait({ preferences, foods, again }));
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [heldToss, setHeldToss] = useState<number | null>(null);
+  const [revealed, setRevealed] = useState(false);
   const { seconds, tosses } = useWaitClock({
     startedAt,
     running: focused,
     reducedMotion,
   });
-  const { title, text, pan } = steps[Math.min(tosses, steps.length - 1)];
+  const { title, text, pan } =
+    steps[Math.min(heldToss ?? tosses, steps.length - 1)];
   const frame = useMemo(() => fitScene(size.width, size.height), [size]);
+  const endsAt = useSharedValue(Infinity);
+  const finish = useDerivedValue(() => seconds.get() - endsAt.get());
+  const photo = useSharedValue<PhotoFrame>({
+    x: 24,
+    y: 236,
+    width: 342,
+    height: 136,
+    corner: radius.xl,
+  });
 
   useEffect(() => {
     if (focused) AccessibilityInfo.announceForAccessibility(title);
   }, [focused, title]);
 
+  const measurePhoto = useEffectEvent(() => {
+    photoRef?.current?.measureInWindow((x, y, width, height) => {
+      if (width === 0) return;
+      photo.set({
+        x: (x - frame.left) / frame.scale,
+        y: (y - frame.top) / frame.scale,
+        width: width / frame.scale,
+        height: height / frame.scale,
+        corner: radius.xl / frame.scale,
+      });
+    });
+  });
+  const finishWait = useEffectEvent(onServed);
+  const recipeId = served?.recipe_id;
+  const plays = focused && !reducedMotion;
+
+  useEffect(() => {
+    if (recipeId === undefined) return;
+    AccessibilityInfo.announceForAccessibility("Your recipes are ready");
+    if (!plays) {
+      finishWait();
+      return;
+    }
+    const now = (Date.now() - startedAt) / 1000;
+    const start = nextServeAt(now);
+    setHeldToss(tossesBy(start));
+    endsAt.set(start);
+    const after = (finishSeconds: number, run: () => void) =>
+      setTimeout(run, (start - now + finishSeconds) * 1000);
+    const timers = [
+      after(CARD_SETTLED_S, measurePhoto),
+      after(SERVE_S.grows, () => setRevealed(true)),
+      after(SERVE_S.done, finishWait),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [plays, recipeId, endsAt, startedAt]);
+
+  const leaving = useAnimatedStyle(() => {
+    const gone = easeInOut(
+      progress(finish.get(), SERVE_S.grows + 0.05, SERVE_S.grows + 0.6),
+    );
+    return {
+      opacity: 1 - progress(gone, 0.55, 1),
+      transform: [{ scale: 1 + gone * 0.35 }],
+    };
+  });
+  const wordsStyle = useAnimatedStyle(() => ({
+    opacity: 1 - progress(finish.get(), 0, 0.3),
+  }));
+
   return (
     <View
       testID="recipe-wait"
+      pointerEvents={revealed ? "none" : "auto"}
       style={styles.screen}
       onLayout={({ nativeEvent: { layout } }) =>
         setSize({ width: layout.width, height: layout.height })
       }
     >
       {focused && <StatusBar style="dark" />}
-      {size.width > 0 && (
-        <KitchenScene seconds={seconds} pan={pan} frame={frame} />
-      )}
-      {banner && (
-        <View style={[styles.banner, { top: insets.top + 16 }]}>{banner}</View>
-      )}
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`${title}. ${text}`}
+      <Animated.View
         style={[
-          styles.words,
-          { top: counterFrontTop(frame), bottom: bottomInset },
+          StyleSheet.absoluteFill,
+          {
+            transformOrigin: [
+              frame.left + PLATE.x * frame.scale,
+              frame.top + PLATE.y * frame.scale,
+              0,
+            ],
+          },
+          leaving,
         ]}
       >
-        <Text
-          maxFontSizeMultiplier={1.6}
-          style={[styles.title, { fontFamily: fonts.display }]}
+        {size.width > 0 && (
+          <KitchenScene
+            seconds={seconds}
+            endsAt={endsAt}
+            pan={pan}
+            frame={frame}
+          />
+        )}
+        {banner && (
+          <View style={[styles.banner, { top: insets.top + 16 }]}>
+            {banner}
+          </View>
+        )}
+        <Animated.View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={`${title}. ${text}`}
+          style={[
+            styles.words,
+            { top: counterFrontTop(frame), bottom: bottomInset },
+            wordsStyle,
+          ]}
         >
-          {title}
-        </Text>
-        <Text
-          maxFontSizeMultiplier={1.6}
-          style={[styles.text, { fontFamily: fonts.body }]}
-        >
-          {text}
-        </Text>
-      </View>
+          <Text
+            maxFontSizeMultiplier={1.6}
+            style={[styles.title, { fontFamily: fonts.display }]}
+          >
+            {title}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={1.6}
+            style={[styles.text, { fontFamily: fonts.body }]}
+          >
+            {text}
+          </Text>
+        </Animated.View>
+      </Animated.View>
+      {served && heldToss !== null && (
+        <Serving
+          finish={finish}
+          frame={frame}
+          pan={pan}
+          dish={dishOf(served) ?? pan}
+          recipe={served}
+          photo={photo}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   banner: { position: "absolute", left: 24, right: 24 },
   words: {
     position: "absolute",

@@ -10,7 +10,7 @@ import {
   type PanFood,
 } from "@/lib/pan-foods";
 import { RECIPE_FEED_REQUEST_TIMEOUT_MS } from "@/lib/recipe-feed-api";
-import type { RecipePreferences } from "@/types/recipes";
+import type { RecipePreferences, RecipeSuggestion } from "@/types/recipes";
 
 /** What the screen says and what the pan holds from one toss to the next. */
 export type WaitStep = {
@@ -151,10 +151,28 @@ function panOf(
   for (let i = 0; i < sides.length && chosen.size < 3; i++) {
     chosen.add(sides[(turn * 2 + i) % sides.length]);
   }
-  const [first, second, third] = chosen;
-  if (!first) return [standIn, null, null, null];
+  return arrange([...chosen]) ?? [standIn, null, null, null];
+}
+
+function arrange([first, second, third]: FoodArt[]): WaitStep["pan"] | null {
+  if (!first) return null;
   if (!second) return [first, null, null, null];
   return [first, second, third ?? second, second];
+}
+
+/**
+ * Returns the foods that land on the plate for a recipe, drawn from its
+ * ingredients, or `null` when none of them has a drawing.
+ */
+export function dishOf(recipe: RecipeSuggestion): WaitStep["pan"] | null {
+  const drawn = recipe.ingredients.flatMap(
+    ({ name }) => panFood(name, null) ?? [],
+  );
+  const mainsFirst = [
+    ...drawn.filter(({ role }) => role === "main"),
+    ...drawn.filter(({ role }) => role !== "main"),
+  ];
+  return arrange([...new Set(mainsFirst.map(({ art }) => art))]);
 }
 
 /** What {@link planWait} reads to plan a wait. */

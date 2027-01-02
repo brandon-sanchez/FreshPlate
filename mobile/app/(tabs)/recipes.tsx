@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Feather from "@expo/vector-icons/Feather";
@@ -61,6 +62,8 @@ export default function RecipesScreen() {
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [waitShown, setWaitShown] = useState(false);
+  const firstPhotoRef = useRef<ViewInstance>(null);
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
@@ -224,15 +227,56 @@ export default function RecipesScreen() {
     );
   }
 
-  if (feed.status === "loading" || feed.isBootstrapping) {
+  const waiting = feed.status === "loading" || feed.isBootstrapping;
+  const canServe = feed.status === "ready" && feed.recipes.length > 0;
+  if (waiting && !waitShown) setWaitShown(true);
+  if (waitShown && !waiting && !canServe) setWaitShown(false);
+  if (waiting || feed.status === "ready") {
     return (
-      <RecipeWait
-        preferences={preferences}
-        foods={foods}
-        again={retrying}
-        bottomInset={tabBarHeight}
-        banner={<ActiveCookBanner />}
-      />
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        {!waiting && (
+          <>
+            <RecipeFeed
+              header={header}
+              recipes={feed.recipes}
+              itemCount={ingredientCount}
+              preferences={preferences}
+              isPrefetching={feed.isPrefetching}
+              prefetchError={feed.prefetchError}
+              isExhausted={feed.isExhausted}
+              ending={feed.ending}
+              bottomInset={tabBarHeight + 28}
+              onAsk={() => setFlowOpen(true)}
+              onDismiss={feed.dismiss}
+              onRestore={feed.restore}
+              onSteer={feed.steer}
+              onNearEnd={feed.maybePrefetch}
+              onRetryMore={feed.retryPrefetch}
+              onAddItems={() => router.push("/(tabs)/inventory")}
+              onEditAnswers={() => setFlowOpen(true)}
+              savedIds={saved.savedIds}
+              onToggleSave={toggleSave}
+              isSavePending={saved.isToggling}
+              onOpenDetail={setDetailRecipe}
+              onCook={(recipe) => void startCook(recipe)}
+              firstPhotoRef={firstPhotoRef}
+            />
+            {detail}
+          </>
+        )}
+        {waitShown && (
+          <RecipeWait
+            preferences={preferences}
+            foods={foods}
+            again={retrying}
+            bottomInset={tabBarHeight}
+            banner={<ActiveCookBanner />}
+            served={waiting ? undefined : feed.recipes[0]}
+            photoRef={firstPhotoRef}
+            onServed={() => setWaitShown(false)}
+          />
+        )}
+      </View>
     );
   }
 
@@ -278,38 +322,6 @@ export default function RecipesScreen() {
           }}
         />
       </View>
-    );
-  }
-
-  if (feed.status === "ready") {
-    return (
-      <>
-      <RecipeFeed
-        header={header}
-        recipes={feed.recipes}
-        itemCount={ingredientCount}
-        preferences={preferences}
-        isPrefetching={feed.isPrefetching}
-        prefetchError={feed.prefetchError}
-        isExhausted={feed.isExhausted}
-        ending={feed.ending}
-        bottomInset={tabBarHeight + 28}
-        onAsk={() => setFlowOpen(true)}
-        onDismiss={feed.dismiss}
-        onRestore={feed.restore}
-        onSteer={feed.steer}
-        onNearEnd={feed.maybePrefetch}
-        onRetryMore={feed.retryPrefetch}
-        onAddItems={() => router.push("/(tabs)/inventory")}
-        onEditAnswers={() => setFlowOpen(true)}
-        savedIds={saved.savedIds}
-        onToggleSave={toggleSave}
-        isSavePending={saved.isToggling}
-        onOpenDetail={setDetailRecipe}
-        onCook={(recipe) => void startCook(recipe)}
-      />
-      {detail}
-      </>
     );
   }
 

@@ -21,12 +21,12 @@ import {
   PAN,
   PAN_PLACES,
   SHOULDERS,
-  cookingPose,
   foodInPan,
   panGrip,
   type ChefPose,
   type PanPlace,
 } from "@/lib/chef-motion";
+import { SERVE_S, servingPose } from "@/lib/serve-motion";
 
 /** The kitchen's own colors, the same in light and dark mode. */
 export const KITCHEN_COLORS = {
@@ -84,15 +84,17 @@ export function counterFrontTop({ scale, top }: SceneFrame): number {
   return top + (COUNTER_TOP + COUNTER_EDGE) * scale;
 }
 
-type LayerProps = {
+/** Props for {@link Layer}. */
+export type LayerProps = {
   drawing: Drawing;
+  /** Points per grid unit. */
   scale: number;
   /** Animated style that moves the drawing's 0,0 point, in points. */
   style?: React.ComponentProps<typeof Animated.View>["style"];
 };
 
 /** Places a drawing so that transforms turn and scale it around its 0,0 point. */
-const Layer = memo(function Layer({ drawing, scale, style }: LayerProps) {
+export const Layer = memo(function Layer({ drawing, scale, style }: LayerProps) {
   const [x, y] = drawing.box;
   return (
     <Animated.View
@@ -266,12 +268,13 @@ function usePanStyle(pose: SharedValue<ChefPose>, scale: number) {
 
 type FoodProps = PartProps & {
   seconds: SharedValue<number>;
+  endsAt: SharedValue<number>;
   art: FoodArt;
   place: PanPlace;
   index: number;
 };
 
-function Food({ seconds, pose, scale, art, place, index }: FoodProps) {
+function Food({ seconds, endsAt, pose, scale, art, place, index }: FoodProps) {
   const style = useAnimatedStyle(() => {
     const { x, y, rotate, shown } = foodInPan(
       seconds.get(),
@@ -280,7 +283,7 @@ function Food({ seconds, pose, scale, art, place, index }: FoodProps) {
       index,
     );
     return {
-      opacity: shown ? 1 : 0,
+      opacity: shown && seconds.get() - endsAt.get() < SERVE_S.leaves ? 1 : 0,
       transform: [
         { translateX: x * scale },
         { translateY: y * scale },
@@ -299,16 +302,24 @@ const STEAM_DRAWING: Drawing = {
 
 function Steam({
   seconds,
+  endsAt,
   pose,
   scale,
   index,
-}: PartProps & { seconds: SharedValue<number>; index: number }) {
+}: PartProps & {
+  seconds: SharedValue<number>;
+  endsAt: SharedValue<number>;
+  index: number;
+}) {
   const style = useAnimatedStyle(() => {
     const t = seconds.get();
     const life = (t * 0.55 + index * 0.37) % 1;
     const strength = pose.get().tossTime < 0 ? 0.9 : 0.35;
     return {
-      opacity: t > INTRO_S - 0.3 ? Math.sin(Math.PI * life) * strength : 0,
+      opacity:
+        t > INTRO_S - 0.3 && t < endsAt.get()
+          ? Math.sin(Math.PI * life) * strength
+          : 0,
       transform: [
         { translateX: (PAN.x + STEAM[index]) * scale },
         { translateY: (PAN.y - 34 - life * 62) * scale },
@@ -422,22 +433,28 @@ function Counter({ frame }: { frame: SceneFrame }) {
 export type KitchenSceneProps = {
   /** Seconds since the wait began. */
   seconds: SharedValue<number>;
+  /** When the finish starts, on the same clock, or `Infinity` while cooking. */
+  endsAt: SharedValue<number>;
   /** The food at each of the pan's four places. */
   pan: readonly (FoodArt | null)[];
   frame: SceneFrame;
 };
 
 /**
- * Draws the fridge chef cooking in a kitchen. It is a picture only, so screen
- * readers skip it.
+ * Draws the fridge chef cooking in a kitchen, and the throw in the finish.
+ * `Serving` draws the thrown food and the plate. It is a picture only, so
+ * screen readers skip it.
  */
 export default function KitchenScene({
   seconds,
+  endsAt,
   pan,
   frame,
 }: KitchenSceneProps) {
   const scale = frame.scale * CHEF_GRID.scale;
-  const pose = useDerivedValue(() => cookingPose(seconds.get()));
+  const pose = useDerivedValue(() => 
+    servingPose(seconds.get(), seconds.get() - endsAt.get()),
+  );
   const panStyle = usePanStyle(pose, scale);
   const part = { pose, scale };
   const chefPlace = {
@@ -484,7 +501,13 @@ export default function KitchenScene({
         <Layer drawing={CHEF_ART.panHandle} scale={scale} style={panStyle} />
         <Layer drawing={CHEF_ART.panBack} scale={scale} style={panStyle} />
         {STEAM.map((offset, index) => (
-          <Steam key={offset} {...part} seconds={seconds} index={index} />
+          <Steam
+            key={offset}
+            {...part}
+            seconds={seconds}
+            endsAt={endsAt}
+            index={index}
+          />
         ))}
         {PAN_PLACES.map((place, index) => {
           const art = pan[index];
@@ -494,6 +517,7 @@ export default function KitchenScene({
                 key={index}
                 {...part}
                 seconds={seconds}
+                endsAt={endsAt}
                 art={art}
                 place={place}
                 index={index}
