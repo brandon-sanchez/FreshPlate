@@ -16,7 +16,7 @@ import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
-import { countUsableFoods } from "@/lib/foodRows";
+import { countUsableFoods, stackLots } from "@/lib/foodRows";
 import { useRecipeFeed } from "@/hooks/useRecipeFeed";
 import { useSavedRecipes, type SavedRecipe } from "@/hooks/useSavedRecipes";
 import { useActiveCook, useIsActiveCook } from "@/hooks/useActiveCook";
@@ -32,7 +32,8 @@ import EmptyState, { EmptyStateIcon } from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 import RecipeFeed from "@/components/recipe-feed";
-import RecipeGenerationLoader from "@/components/recipe-generation-loader";
+import ActiveCookBanner from "@/components/active-cook-banner";
+import RecipeWait from "@/components/fridge-chef/recipe-wait";
 import RecipePreferenceFlow from "@/components/recipe-preference-flow";
 import RecipeActionButton from "@/components/recipe-action-button";
 import RecipeContextComposer from "@/components/recipe-context-composer";
@@ -59,10 +60,12 @@ export default function RecipesScreen() {
   const cook = useActiveCook();
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
   const [previewRecipe, setPreviewRecipe] = useState<RecipeSuggestion | null>(null);
   const detailCooking = useIsActiveCook(detailRecipe?.recipe_id);
   const items = useMemo(() => inventory.data ?? [], [inventory.data]);
+  const foods = useMemo(() => stackLots(items), [items]);
   const ingredientCount = useMemo(() => countUsableFoods(items), [items]);
   const generate = useCallback(
     (nextPreferences: RecipePreferences) => {
@@ -76,6 +79,7 @@ export default function RecipesScreen() {
       }
       setPreferences(normalizedPreferences);
       setFlowOpen(false);
+      setRetrying(false);
       feed.start(buildRecipeFeedSessionRequest(householdId, normalizedPreferences));
     },
     [feed, householdId],
@@ -222,18 +226,13 @@ export default function RecipesScreen() {
 
   if (feed.status === "loading" || feed.isBootstrapping) {
     return (
-      <View
-        style={[
-          styles.stateContainer,
-          {
-            backgroundColor: colors.bg,
-            paddingBottom: tabBarHeight,
-          },
-        ]}
-      >
-        {header}
-        <RecipeGenerationLoader />
-      </View>
+      <RecipeWait
+        preferences={preferences}
+        foods={foods}
+        again={retrying}
+        bottomInset={tabBarHeight}
+        banner={<ActiveCookBanner />}
+      />
     );
   }
 
@@ -273,7 +272,10 @@ export default function RecipesScreen() {
         <ErrorState
           title="We couldn't generate recipes"
           message="The AI kitchen is unavailable right now. Your answers are still here to try again."
-          onRetry={feed.retry}
+          onRetry={() => {
+            setRetrying(true);
+            feed.retry();
+          }}
         />
       </View>
     );

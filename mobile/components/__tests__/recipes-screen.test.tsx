@@ -16,6 +16,7 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("expo-router/react-navigation", () => ({ useIsFocused: () => true }));
 jest.mock("expo-router/js-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
@@ -120,8 +121,6 @@ const states: Record<string, ScreenState> = {
   "empty fridge": { inventory: { data: [] } },
   "idle prompt": {},
   "preference questions": { pressText: "Ask me questions first" },
-  generating: { feed: { status: "loading" } },
-  bootstrapping: { feed: { status: "ready", isBootstrapping: true } },
   "generation error": { feed: { status: "error" } },
   "ready feed": { feed: { status: "ready", recipes: [recipe] } },
   "saved recipes": { pressText: "Saved" },
@@ -239,4 +238,32 @@ describe("RecipesScreen header", () => {
       ).not.toEqual([]);
     },
   );
+});
+
+describe("RecipesScreen while recipes generate", () => {
+  it.each([
+    { status: "loading" } as const,
+    { status: "ready", isBootstrapping: true } as const,
+  ])("fills the tab with the cooking chef for %j", async (feed) => {
+    await renderState({ feed });
+
+    expect(screen.getByRole("progressbar").props.accessibilityLabel).toMatch(
+      /^Cooking up ideas\. /,
+    );
+    expect(screen.queryByTestId("recipes-header")).toBeNull();
+  });
+
+  it("keeps the way back to a dish being cooked", async () => {
+    await renderState({ feed: { status: "loading" } });
+
+    expect(screen.getByTestId("active-cook-banner")).toBeTruthy();
+  });
+
+  it("says it is trying again after a failure", async () => {
+    await renderState({ feed: { status: "error" } });
+    mockFeed.current = { ...mockFeed.current, status: "loading" };
+    await fireEvent.press(screen.getByText("Try again"));
+
+    expect(screen.getByText("Trying that again")).toBeTruthy();
+  });
 });
