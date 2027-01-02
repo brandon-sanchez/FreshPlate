@@ -126,11 +126,12 @@ You need Python 3.11, Node 22, the Supabase CLI, a Supabase project, and a Gemin
 	```
 
 3. In `mobile/.env`, set your Supabase URL and publishable key. Set `EXPO_PUBLIC_API_URL` to the address of the API.
-4. In your Supabase project's Auth settings, turn on the Google provider. Add `exp://<metro host>:<port>/--/auth/callback` to the redirect URLs, with the address that Expo prints when it starts. Without that entry, Supabase doesn't send Google sign-in back to the app.
-5. Start the app in the iOS simulator:
+4. Set up Google sign-in with the web steps in [Supabase's Google guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google). You create a web OAuth client in Google Cloud and give it the callback URL from Supabase's Google provider page. Then you save the client ID and secret on that same page.
+5. On Supabase's URL Configuration page, add `exp://127.0.0.1:8081/--/auth/callback` to the redirect URLs. Google sign-in uses it to return to the app.
+6. Start the app in the iOS simulator. The `--localhost` flag makes Expo use the address from step 5:
 
 	```sh
-	npm run ios
+	npm run ios -- --localhost
 	```
 
 To use the recipe feed, sign in and add a few foods to your inventory.
