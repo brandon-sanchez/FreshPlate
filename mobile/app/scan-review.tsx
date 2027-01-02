@@ -94,10 +94,7 @@ export default function ScanReviewScreen() {
   );
 
   const goToManualWithBarcode = () => {
-    router.replace({
-      pathname: "/(tabs)/add-item",
-      params: barcode ? { barcode } : undefined,
-    });
+    router.dismissTo("/add-item");
   };
 
   const invalidParam = !isValidBarcode(barcode);
@@ -208,7 +205,7 @@ export default function ScanReviewScreen() {
                 {
                   onSuccess: (result) => {
                     Toast.show(addItemSuccessToast(result, addedName));
-                    router.replace({
+                    router.dismissTo({
                       pathname: "/(tabs)/inventory",
                       params: { added: result.id },
                     });

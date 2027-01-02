@@ -149,7 +149,6 @@ async function renderApp() {
       "(tabs)/_layout": TabLayout,
       "(tabs)/index": tab("Home"),
       "(tabs)/inventory": tab("Inventory"),
-      "(tabs)/add-item": tab("Add"),
       "(tabs)/recipes": RecipesScreen,
       "(tabs)/profile": tab("Profile"),
       cook: tab("Cook"),

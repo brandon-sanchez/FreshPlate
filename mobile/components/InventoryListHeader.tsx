@@ -1,8 +1,7 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useTheme } from "@/hooks/useTheme";
-import { ScreenHeader } from "@/components/ui/screen-header";
 import { fontSize, radius } from "@/constants/theme";
 
 type InventoryListHeaderProps = {
@@ -19,9 +18,8 @@ type InventoryListHeaderProps = {
 };
 
 /**
- * The top of the inventory list, above the pinned controls: the title, a
- * count of foods and expired foods that links to Review expired, and the
- * search bar.
+ * The top of the inventory list, above the pinned controls: a count of foods
+ * and expired foods that links to Review expired, and the search bar.
  */
 export const InventoryListHeader = memo(function InventoryListHeader({
   itemCount,
@@ -31,24 +29,36 @@ export const InventoryListHeader = memo(function InventoryListHeader({
   onQueryChange,
 }: InventoryListHeaderProps) {
   const { colors, fonts } = useTheme();
+  const count = (
+    <Text style={{ fontFamily: fonts.body, fontSize: fontSize.label, color: colors.textMuted }}>
+      {`${itemCount} item${itemCount === 1 ? "" : "s"} · `}
+      <Text style={expiredCount > 0 ? { color: colors.crit } : undefined}>
+        {`${expiredCount} expired`}
+      </Text>
+    </Text>
+  );
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 }}>
-      <TopBar
-        title="Inventory"
-        subtitle={
-          <>
-            {`${itemCount} item${itemCount === 1 ? "" : "s"} · `}
-            <Text style={expiredCount > 0 ? { color: colors.crit } : undefined}>
-              {`${expiredCount} expired`}
-            </Text>
-          </>
-        }
-        onSubtitlePress={expiredCount > 0 ? onReview : undefined}
-        subtitleLabel={`${expiredCount} expired. Review expired batches`}
-        colors={colors}
-        fonts={fonts}
-        padded={false}
-      />
+    <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
+      {expiredCount > 0 ? (
+        <Pressable
+          onPress={onReview}
+          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+          accessibilityRole="link"
+          accessibilityLabel={`${expiredCount} expired. Review expired batches`}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            gap: 5,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          {count}
+          <FontAwesome name="angle-right" size={13} color={colors.crit} />
+        </Pressable>
+      ) : (
+        count
+      )}
       <SearchField initialValue={initialQuery} onChange={onQueryChange} />
     </View>
   );
@@ -146,76 +156,3 @@ export function NoMatches({
     </View>
   );
 }
-
-/**
- * The screen title with an optional subtitle, which becomes a link with a
- * chevron when `onSubtitlePress` is set.
- */
-export function TopBar({
-  title,
-  subtitle,
-  onSubtitlePress,
-  subtitleLabel,
-  colors,
-  fonts,
-  padded = true,
-}: {
-  /** The screen title. */
-  title: string;
-  /** Text under the title. */
-  subtitle?: ReactNode;
-  /** Makes the subtitle a link, with a chevron after it. */
-  onSubtitlePress?: () => void;
-  /** The subtitle link's screen-reader label. */
-  subtitleLabel?: string;
-  /** The theme colors. */
-  colors: ReturnType<typeof useTheme>["colors"];
-  /** The theme fonts. */
-  fonts: ReturnType<typeof useTheme>["fonts"];
-  /** Whether to add the screen's side and top padding. Defaults to true. */
-  padded?: boolean;
-}) {
-  const subtitleText = subtitle ? (
-    <Text
-      style={{
-        fontFamily: fonts.body,
-        fontSize: fontSize.label,
-        color: colors.textMuted,
-      }}
-    >
-      {subtitle}
-    </Text>
-  ) : null;
-  return (
-    <ScreenHeader
-      title={title}
-      style={{
-        paddingHorizontal: padded ? 16 : 0,
-        paddingTop: padded ? 12 : 0,
-      }}
-    >
-      {subtitleText && onSubtitlePress ? (
-        <Pressable
-          onPress={onSubtitlePress}
-          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-          accessibilityRole="link"
-          accessibilityLabel={subtitleLabel}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            alignSelf: "flex-start",
-            gap: 5,
-            marginTop: 2,
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          {subtitleText}
-          <FontAwesome name="angle-right" size={13} color={colors.crit} />
-        </Pressable>
-      ) : subtitleText ? (
-        <View style={{ marginTop: 2 }}>{subtitleText}</View>
-      ) : null}
-    </ScreenHeader>
-  );
-}
-

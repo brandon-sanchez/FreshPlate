@@ -36,11 +36,13 @@ jest.mock("@/stores/auth", () => ({
 const mockPush = jest.fn();
 const mockParams = { current: {} as { added?: string } };
 jest.mock("expo-router", () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual("react").useEffect(effect, [effect]),
   useRouter: () => ({ push: mockPush, setParams: jest.fn() }),
   useLocalSearchParams: () => mockParams.current,
 }));
 jest.mock("expo-router/js-tabs", () => ({ useBottomTabBarHeight: () => 0 }));
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
+jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const mockFetchFoodImage = jest.fn((..._args: unknown[]) => new Promise(() => {}));
 jest.mock("@/lib/image-api", () => ({
@@ -267,6 +269,31 @@ it("counts a food with an expired batch behind a fresh one as expired and says s
   expect(await screen.findByText("1 item · 1 expired")).toBeTruthy();
   expect(screen.getByText("1 L · 2 batches · Fridge · 1 expired")).toBeTruthy();
   expect(screen.getByLabelText("Milk, 1 L, 2 batches, expires in 4 days, 1 expired")).toBeTruthy();
+});
+
+it("offers a barcode scan or typing from the add button, and opens the one picked", async () => {
+  await renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  expect(screen.queryByRole("button", { name: "Type it in" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Add food" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Type it in" }));
+  expect(mockPush).toHaveBeenLastCalledWith("/add-item");
+
+  await fireEvent.press(screen.getByRole("button", { name: "Scan a barcode" }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/add-item", params: { mode: "scan" } });
+});
+
+it("closes the add choices from the close mark or a tap on the page", async () => {
+  await renderScreen();
+  await screen.findByText("2 items · 1 expired");
+  await fireEvent.press(screen.getByRole("button", { name: "Add food" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("button", { name: "Type it in" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Add food" }));
+  await fireEvent.press(screen.getByTestId("add-food-backdrop", { includeHiddenElements: true }));
+  expect(screen.queryByRole("button", { name: "Type it in" })).toBeNull();
 });
 
 it("opens Review expired from the subtitle in any view, even when the expired batch sits behind a fresh one", async () => {

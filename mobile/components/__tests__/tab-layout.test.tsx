@@ -24,7 +24,6 @@ function renderApp() {
       "(tabs)/_layout": TabLayout,
       "(tabs)/index": tab("Home screen"),
       "(tabs)/inventory": tab("Inventory screen"),
-      "(tabs)/add-item": tab("Add screen"),
       "(tabs)/recipes": tab("Recipes screen"),
       "(tabs)/profile": tab("Profile screen"),
       "food/[id]": tab("Food screen"),

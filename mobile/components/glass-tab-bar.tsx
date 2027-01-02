@@ -11,12 +11,11 @@ import { RecipePressable } from "@/components/recipe-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { TAB_SPRING } from "@/lib/motion";
-import { fontSize, radius } from "@/constants/theme";
+import { fontSize } from "@/constants/theme";
 
 const ICONS = {
   index: "home",
   inventory: "archive",
-  "add-item": "plus",
   recipes: "book-open",
   profile: "user",
 } as const;
@@ -40,7 +39,6 @@ function iconForRoute(name: string) {
   switch (name) {
     case "index":
     case "inventory":
-    case "add-item":
     case "recipes":
     case "profile":
       return ICONS[name];
@@ -50,8 +48,7 @@ function iconForRoute(name: string) {
 }
 /**
  * Renders the app's floating tab bar: a glass capsule with a sliding glass
- * pill under the selected tab and a raised glass Add button in the middle. It
- * hides while the keyboard is open.
+ * pill under the selected tab. It hides while the keyboard is open.
  *
  * Reports {@link tabBarTop} to the tab navigator as the tab bar height, which
  * is what `useBottomTabBarHeight` returns to each tab screen.
@@ -117,7 +114,7 @@ export default function GlassTabBar({
       }}
     >
       <GlassSurface radius={38} style={StyleSheet.absoluteFill} />
-      {width > 0 && state.routes[state.index]?.name !== "add-item" && (
+      {width > 0 && (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -139,9 +136,8 @@ export default function GlassTabBar({
       <View style={{ flexDirection: "row", flex: 1 }}>
         {state.routes.map((route, index) => {
           const selected = state.index === index;
-          const isAdd = route.name === "add-item";
           const options = descriptors[route.key].options;
-          const label = isAdd ? "Add item" : (options.title ?? route.name);
+          const label = options.title ?? route.name;
           return (
             <RecipePressable
               key={route.key}
@@ -169,46 +165,20 @@ export default function GlassTabBar({
                 gap: 5,
               }}
             >
-              {isAdd ? (
-                <View
-                  style={{
-                    borderRadius: radius.pill,
-                    transform: [{ translateY: -12 }],
-                    boxShadow: "0 4px 16px rgba(27,31,28,0.14)",
-                  }}
-                >
-                  <GlassSurface
-                    radius={27}
-                    tint={colors.accent}
-                    interactive
-                    style={{
-                      width: 54,
-                      height: 54,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Feather name="plus" size={25} color={colors.accentInk} />
-                  </GlassSurface>
-                </View>
-              ) : (
-                <>
-                  <Feather
-                    name={iconForRoute(route.name)}
-                    size={21}
-                    color={selected ? colors.accent : colors.textMuted}
-                  />
-                  <Text
-                    style={{
-                      fontFamily: selected ? fonts.bodyStrong : fonts.body,
-                      fontSize: fontSize.caption,
-                      color: selected ? colors.accent : colors.textMuted,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                </>
-              )}
+              <Feather
+                name={iconForRoute(route.name)}
+                size={21}
+                color={selected ? colors.accent : colors.textMuted}
+              />
+              <Text
+                style={{
+                  fontFamily: selected ? fonts.bodyStrong : fonts.body,
+                  fontSize: fontSize.caption,
+                  color: selected ? colors.accent : colors.textMuted,
+                }}
+              >
+                {label}
+              </Text>
             </RecipePressable>
           );
         })}
