@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Card } from "@/components/ui/card";
 import { card, colors, spacing } from "@/constants/theme";
 
-it("draws the shared card treatment with a shadow and no border", async () => {
+it("draws the shared card treatment with a shadow and a border line", async () => {
   await render(
     <Card testID="card">
       <Text>Inside</Text>
@@ -16,12 +16,13 @@ it("draws the shared card treatment with a shadow and no border", async () => {
       expect.objectContaining({
         backgroundColor: colors.light.surface,
         borderRadius: card.borderRadius,
+        borderWidth: 1,
+        borderColor: colors.light.border,
         shadowOpacity: card.shadowOpacity,
         padding: spacing.cardPad,
       }),
     ]),
   );
-  expect(JSON.stringify(style)).not.toContain("borderWidth");
   expect(screen.getByText("Inside")).toBeOnTheScreen();
 });
 

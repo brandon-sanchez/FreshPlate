@@ -22,7 +22,6 @@ function Field({ label, hint, error, children }: FieldProps) {
         style={{
           fontFamily: fonts.bodyStrong,
           fontSize: fontSize.caption,
-          fontWeight: "600",
           color: colors.textMuted,
           textTransform: "uppercase",
           letterSpacing: 0.7,
@@ -33,7 +32,7 @@ function Field({ label, hint, error, children }: FieldProps) {
       </Text>
       {children}
       {message ? (
-        <Text style={{ fontSize: fontSize.caption, color: messageColor, marginTop: 6 }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: fontSize.caption, color: messageColor, marginTop: 6 }}>
           {message}
         </Text>
       ) : null}

@@ -107,6 +107,8 @@ export default function ReviewExpiredScreen() {
           style={{
             borderRadius: radius.md,
             backgroundColor: colors.surface,
+            borderWidth: card.borderWidth,
+            borderColor: card.borderColor,
             shadowColor: card.shadowColor,
             shadowOffset: card.shadowOffset,
             shadowOpacity: card.shadowOpacity,

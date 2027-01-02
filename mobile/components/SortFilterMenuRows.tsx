@@ -38,8 +38,8 @@ export function menuPalette(scheme: "light" | "dark") {
           "0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.55)",
       }
     : {
-        scrim: "rgba(27, 31, 28, 0.05)",
-        pressed: "rgba(27, 31, 28, 0.06)",
+        scrim: "rgba(29, 33, 29, 0.05)",
+        pressed: "rgba(29, 33, 29, 0.06)",
         menuShadow:
           "0 0 0 1px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 44px rgba(0, 0, 0, 0.16)",
       };
@@ -420,6 +420,7 @@ export function SwitchRow({
     ),
   }));
   const thumbStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], ["#FFFFFF", colors.accentInk]),
     transform: [{ translateX: progress.value * SWITCH_TRAVEL }],
   }));
 
@@ -452,7 +453,6 @@ export function SwitchRow({
               width: 19,
               height: 19,
               borderRadius: radius.sm,
-              backgroundColor: "#FFFFFF",
               boxShadow: "0 1px 3px rgba(0, 0, 0, 0.25)",
             },
             thumbStyle,

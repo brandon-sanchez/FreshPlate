@@ -253,7 +253,7 @@ export function RecipeView({
         accessibilityLabel="Close recipe details"
         style={[styles.heroButton, { top: insets.top + 8, left: 16 }]}
       >
-        <Feather name="chevron-left" size={24} color="#1B1F1C" />
+        <Feather name="chevron-left" size={24} color="#1D211D" />
       </RecipePressable>
       <RecipeSaveButton
         variant="round"

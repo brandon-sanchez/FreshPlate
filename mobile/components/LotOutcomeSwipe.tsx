@@ -172,7 +172,7 @@ function Actions({
         label="Toss"
         icon="trash"
         background={colors.crit}
-        ink="#FFFFFF"
+        ink={colors.critInk}
         onPress={() => onPress("tossed")}
       />
     </Animated.View>

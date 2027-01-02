@@ -285,7 +285,7 @@ function FilterButton({
             style={{
               fontFamily: fonts.bodyStrong,
               fontSize: fontSize.caption,
-              color: "#FFFFFF",
+              color: colors.critInk,
               fontVariant: ["tabular-nums"],
             }}
           >

@@ -16,8 +16,8 @@ type CardProps = {
 };
 
 /**
- * Renders the app's one card: a `surface` panel with the card radius and soft
- * shadow, and no border. Dims while pressed when `onPress` is set.
+ * Renders the app's one card: a `surface` panel with the card radius, border
+ * line and soft shadow. Dims while pressed when `onPress` is set.
  */
 export function Card({ children, padded = true, onPress, accessibilityLabel, style, testID }: CardProps) {
   const { colors, card, spacing } = useTheme();

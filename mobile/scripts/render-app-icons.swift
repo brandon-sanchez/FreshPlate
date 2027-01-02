@@ -6,7 +6,7 @@
 
 import AppKit
 
-/// Icon tile color: `colors.light.accent` in constants/theme.ts. Mirrors the
+/// Icon tile color. Mirrors the
 /// Android `adaptiveIcon.backgroundColor` and splash `backgroundColor` in app.json.
 private let tileColor = CGColor(srgbRed: 0x2F / 255, green: 0x5D / 255, blue: 0x4A / 255, alpha: 1)
 

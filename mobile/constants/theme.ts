@@ -1,35 +1,38 @@
 const lightColors = {
-  bg: "#F5F3EE",
+  bg: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceAlt: "#EDEAE2",
-  text: "#1B1F1C",
-  textMuted: "#6A6F68",
-  textSubtle: "#9A9E96",
-  border: "#E2DED4",
-  accent: "#2F5D4A",
-  accentSoft: "#DCE8DE",
+  surfaceAlt: "#F2F4F0",
+  text: "#161816",
+  textMuted: "#5D625C",
+  textSubtle: "#8F958E",
+  border: "#E4E7E1",
+  accent: "#1D211D",
+  accentSoft: "#DDF0BF",
   accentInk: "#FFFFFF",
-  warn: "#C87A2C",
-  crit: "#B84438",
-  ok: "#5B8A6A",
+  warn: "#8F5600",
+  crit: "#C4271A",
+  /** Text and icons on a `crit` fill. */
+  critInk: "#FFFFFF",
+  ok: "#1D211D",
   /** Hairline edge on photos so a light photo does not bleed into a light card. */
   photoOutline: "rgba(0,0,0,0.08)",
 } as const;
 
 const darkColors = {
-  bg: "#141613",
-  surface: "#1C1F1B",
-  surfaceAlt: "#232621",
-  text: "#EFEDE6",
-  textMuted: "#9A9E96",
-  textSubtle: "#6A6F68",
-  border: "#2E3230",
-  accent: "#7EB49A",
-  accentSoft: "#243029",
-  accentInk: "#0F1210",
-  warn: "#E09A5A",
-  crit: "#E27B72",
-  ok: "#7EB49A",
+  bg: "#0F110F",
+  surface: "#1A1D1A",
+  surfaceAlt: "#252925",
+  text: "#F3F5F1",
+  textMuted: "#A3A9A2",
+  textSubtle: "#7E857F",
+  border: "#323732",
+  accent: "#C9EB92",
+  accentSoft: "#2F3A23",
+  accentInk: "#12160C",
+  warn: "#F2B84B",
+  crit: "#FF8A7A",
+  critInk: "#12160C",
+  ok: "#C9EB92",
   photoOutline: "rgba(255,255,255,0.1)",
 } as const;
 
@@ -44,9 +47,9 @@ export const colors = {
 
 /** Font families for display headings, body text and emphasized body text. */
 export const fonts = {
-  display: "Fraunces_500Medium",
-  body: "Inter_400Regular",
-  bodyStrong: "Inter_600SemiBold",
+  display: "Figtree_700Bold",
+  body: "Figtree_400Regular",
+  bodyStrong: "Figtree_600SemiBold",
 } as const;
 
 /** Spacing scale in density-independent pixels. */
@@ -113,7 +116,10 @@ export const radius = {
   pill: 999,
 } as const;
 
-/** The one card treatment: a soft shadow and no border, per `DESIGN.md`. */
+/**
+ * The shape and soft shadow of a card. `useTheme()` adds the scheme's border
+ * line, which is what separates a card from a page of the same color.
+ */
 export const card = {
   borderRadius: radius.lg,
   shadowColor: "#000000",

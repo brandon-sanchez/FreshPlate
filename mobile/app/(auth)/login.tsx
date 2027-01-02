@@ -125,7 +125,7 @@ export default function LoginScreen() {
         >
           FreshPlate
         </Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+        <Text style={[styles.subtitle, { color: colors.textMuted, fontFamily: fonts.body }]}>
           Track your fridge. Cook smarter.
         </Text>
 
@@ -180,7 +180,7 @@ export default function LoginScreen() {
             ) : (
               <View style={styles.buttonContent}>
                 <Ionicons name="logo-google" size={18} color={colors.text} />
-                <Text style={[styles.googleButtonText, { color: colors.text }]}>
+                <Text style={[styles.googleButtonText, { color: colors.text, fontFamily: fonts.bodyStrong }]}>
                   Continue with Google
                 </Text>
               </View>
@@ -204,7 +204,7 @@ export default function LoginScreen() {
           )}
         </View>
 
-        <Text style={[styles.privacyNote, { color: colors.textSubtle }]}>
+        <Text style={[styles.privacyNote, { color: colors.textSubtle, fontFamily: fonts.body }]}>
           We only use your name and email to create your account.
         </Text>
       </Animated.View>
@@ -321,7 +321,6 @@ const styles = StyleSheet.create({
   },
   googleButtonText: {
     fontSize: fontSize.body,
-    fontWeight: "600",
   },
   appleButton: {
     height: 52,
