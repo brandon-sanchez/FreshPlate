@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { ViewInstance } from "react-native";
-import { create } from "zustand";
+import { create, type StoreApi } from "zustand";
 import type { WaitStep } from "@/lib/wait-plan";
 import type { RecipeSuggestion } from "@/types/recipes";
 
@@ -43,8 +43,8 @@ type RecipeWaitStore = {
   begin: (wait: Omit<RecipeWaitState, "ending">) => void;
   /** Ends the wait that began at `startedAt`. Ignored when it already ended or was replaced. */
   end: (startedAt: number, ending: WaitEnding) => void;
-  /** Drops the wait, so nothing is shown for it on any tab. */
-  clear: () => void;
+  /** Drops the wait that began at `startedAt`, so no tab shows it. Ignored when it was replaced. */
+  clear: (startedAt: number) => void;
   /** Drops the wait that began at `startedAt`, unless its recipes have arrived. */
   abandon: (startedAt: number) => void;
   setKitchenShown: (shown: boolean) => void;
@@ -65,7 +65,8 @@ export const useRecipeWaitStore = create<RecipeWaitStore>((set) => ({
         ? { wait: { ...wait, ending } }
         : {},
     ),
-  clear: () => set({ wait: null }),
+  clear: (startedAt) =>
+    set(({ wait }) => (wait?.startedAt === startedAt ? { wait: null } : {})),
   abandon: (startedAt) =>
     set(({ wait }) =>
       wait?.startedAt === startedAt && wait.ending?.kind !== "served"
@@ -74,3 +75,22 @@ export const useRecipeWaitStore = create<RecipeWaitStore>((set) => ({
     ),
   setKitchenShown: (kitchenShown) => set({ kitchenShown }),
 }));
+
+type AuthScope = { user: { id: string } | null; householdId: string | null };
+
+/**
+ * Drops a wait whose recipes have arrived when `authStore` moves to another
+ * user or household, so the next one never sees or hears about them. Returns
+ * a function that stops watching.
+ */
+export function bindRecipeWaitAuthLifecycle(
+  authStore: Pick<StoreApi<AuthScope>, "subscribe">,
+): () => void {
+  return authStore.subscribe((state, previous) => {
+    const sameScope =
+      state.user?.id === previous.user?.id &&
+      state.householdId === previous.householdId;
+    const { wait, clear } = useRecipeWaitStore.getState();
+    if (!sameScope && wait?.ending?.kind === "served") clear(wait.startedAt);
+  });
+}

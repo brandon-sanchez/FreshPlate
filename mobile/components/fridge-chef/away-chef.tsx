@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -67,12 +67,13 @@ const ABOVE_TAB_BAR = 12;
 const SERVED_VIEW_ENDS = SERVE_S.grows - 0.16;
 const LOGO = { x: 34, y: 50, scale: 0.078 } as const;
 
-function useIsRecipesTabSelected() {
+function useSelectedTab() {
   const [group, tab] = useSegments() as string[];
   const [onRecipes, setOnRecipes] = useState(tab === "recipes");
-  const now = group === "(tabs)" ? tab === "recipes" : onRecipes;
+  const covered = group !== "(tabs)";
+  const now = covered ? onRecipes : tab === "recipes";
   if (now !== onRecipes) setOnRecipes(now);
-  return now;
+  return { onRecipes: now, covered };
 }
 
 /**
@@ -84,10 +85,22 @@ function useIsRecipesTabSelected() {
  */
 export default function AwayChef() {
   const wait = useRecipeWaitStore((store) => store.wait);
-  const onRecipes = useIsRecipesTabSelected();
+  const { onRecipes, covered } = useSelectedTab();
   const [shown, setShown] = useState(!onRecipes);
   if (!onRecipes && !shown) setShown(true);
   if (onRecipes && shown && !wait) setShown(false);
+
+  const seeRecipes = useEffectEvent(() => {
+    if (onRecipes && wait?.ending?.kind === "served") {
+      useRecipeWaitStore.getState().clear(wait.startedAt);
+    }
+  });
+  const wasCovered = useRef(covered);
+  useEffect(() => {
+    if (wasCovered.current && !covered) seeRecipes();
+    wasCovered.current = covered;
+  }, [covered]);
+
   if (!wait || !shown) return null;
   return (
     <AwayWait wait={wait} onRecipes={onRecipes} onGone={() => setShown(false)} />
@@ -147,6 +160,8 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
     endsAt.set(isOver && ending ? -ENDING_OVER_S : (ending?.at ?? Infinity));
     if (ending?.kind !== "served") {
       setStage("scene");
+      setOpening(false);
+      lift.set(0);
       return;
     }
     const landsIn = reducedMotion
@@ -157,13 +172,14 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
       setTimeout(() => setStage("label"), (landsIn + COVER_S.opens) * 1000),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [ending, endsAt, reducedMotion, startedAt]);
+  }, [ending, endsAt, lift, reducedMotion, startedAt]);
 
   const leave = useEffectEvent(onGone);
   const arrive = useEffectEvent(() => {
     if (opening) return 0;
-    if (!served) return reducedMotion ? 0 : SHRINK_S;
-    useRecipeWaitStore.getState().clear();
+    if (!served && !reducedMotion) return SHRINK_S;
+    if (served) useRecipeWaitStore.getState().clear(startedAt);
+    onGone();
     return 0;
   });
   useEffect(() => {
@@ -200,7 +216,8 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
       );
     }, LIFT_S * 1000 - 60);
     setTimeout(() => {
-      useRecipeWaitStore.getState().clear();
+      useRecipeWaitStore.getState().clear(startedAt);
+      onGone();
     }, total * 1000);
   };
 
