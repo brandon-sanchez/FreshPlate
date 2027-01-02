@@ -4,6 +4,20 @@ import { router, Stack, type Href } from "expo-router";
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+const mockPlay = jest.fn();
+jest.mock("expo-audio", () => ({
+  createAudioPlayer: () => ({
+    play: () => mockPlay(),
+    seekTo: async () => {},
+    remove: () => {},
+  }),
+  setAudioModeAsync: async () => {},
+}));
+jest.mock("expo-haptics", () => ({
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  ImpactFeedbackStyle: { Light: "light" },
+}));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/image-api", () => ({
   fetchRecipeImage: () => new Promise(() => {}),
@@ -148,6 +162,7 @@ async function renderApp() {
 beforeEach(() => {
   jest.useFakeTimers();
   mockRequests.length = 0;
+  mockPlay.mockClear();
   useRecipeWaitStore.setState({ wait: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -164,6 +179,7 @@ describe.each([true, false])("recipe wait with Reduce Motion %s", (reduced) => {
     await succeed("Lemon salmon");
     expect(chefCovers()).toBe(false);
     expect(useRecipeWaitStore.getState().wait).toBeNull();
+    expect(mockPlay).toHaveBeenCalledTimes(1);
   });
 
   it("shows the recipes of a request sent after a failure", async () => {
@@ -206,5 +222,6 @@ describe.each([true, false])("recipe wait with Reduce Motion %s", (reduced) => {
     expect(chefCovers()).toBe(false);
     await open("/");
     expect(readyLabel()).toBeNull();
+    expect(mockPlay).toHaveBeenCalledTimes(1);
   });
 });
