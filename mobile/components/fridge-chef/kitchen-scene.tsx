@@ -26,6 +26,7 @@ import {
   type ChefPose,
   type PanPlace,
 } from "@/lib/chef-motion";
+import { FAIL_S, failingPose, fallingLeaf } from "@/lib/fail-motion";
 import { SERVE_S, servingPose } from "@/lib/serve-motion";
 
 /** The kitchen's own colors, the same in light and dark mode. */
@@ -269,12 +270,23 @@ function usePanStyle(pose: SharedValue<ChefPose>, scale: number) {
 type FoodProps = PartProps & {
   seconds: SharedValue<number>;
   endsAt: SharedValue<number>;
+  /** Seconds after `endsAt` when the pan is empty. */
+  emptyAfter: number;
   art: FoodArt;
   place: PanPlace;
   index: number;
 };
 
-function Food({ seconds, endsAt, pose, scale, art, place, index }: FoodProps) {
+function Food({
+  seconds,
+  endsAt,
+  emptyAfter,
+  pose,
+  scale,
+  art,
+  place,
+  index,
+}: FoodProps) {
   const style = useAnimatedStyle(() => {
     const { x, y, rotate, shown } = foodInPan(
       seconds.get(),
@@ -283,7 +295,7 @@ function Food({ seconds, endsAt, pose, scale, art, place, index }: FoodProps) {
       index,
     );
     return {
-      opacity: shown && seconds.get() - endsAt.get() < SERVE_S.leaves ? 1 : 0,
+      opacity: shown && seconds.get() - endsAt.get() < emptyAfter ? 1 : 0,
       transform: [
         { translateX: x * scale },
         { translateY: y * scale },
@@ -328,6 +340,32 @@ function Steam({
     };
   });
   return <Layer drawing={STEAM_DRAWING} scale={scale} style={style} />;
+}
+
+const LEAF_SIZE = 0.5;
+
+function Leaf({
+  seconds,
+  endsAt,
+  pose,
+  scale,
+}: PartProps & { seconds: SharedValue<number>; endsAt: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const { x, y, rotate, shown } = fallingLeaf(
+      seconds.get() - endsAt.get(),
+      pose.get().bob,
+    );
+    return {
+      opacity: shown ? 1 : 0,
+      transform: [
+        { translateX: x * scale },
+        { translateY: y * scale },
+        { rotate: `${rotate}deg` },
+        { scale: LEAF_SIZE },
+      ],
+    };
+  });
+  return <Layer drawing={FOOD_ART.greens} scale={scale} style={style} />;
 }
 
 const SHELF_INK = `stroke="${CHEF_INK}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -429,11 +467,15 @@ function Counter({ frame }: { frame: SceneFrame }) {
   );
 }
 
+/** How a wait ends: the recipes arrived, or making them failed. */
+export type WaitEnding = "served" | "failed";
+
 /** Props for {@link KitchenScene}. */
 export type KitchenSceneProps = {
   /** Seconds since the wait began. */
   seconds: SharedValue<number>;
-  /** When the finish starts, on the same clock, or `Infinity` while cooking. */
+  ending: WaitEnding;
+  /** When the ending starts, on the same clock, or `Infinity` while cooking. */
   endsAt: SharedValue<number>;
   /** The food at each of the pan's four places. */
   pan: readonly (FoodArt | null)[];
@@ -441,20 +483,23 @@ export type KitchenSceneProps = {
 };
 
 /**
- * Draws the fridge chef cooking in a kitchen, and the throw in the finish.
- * `Serving` draws the thrown food and the plate. It is a picture only, so
+ * Draws the fridge chef cooking in a kitchen, and how the wait ends: the
+ * throw onto a plate, which `Serving` draws, or an empty pan. It is a picture only, so
  * screen readers skip it.
  */
 export default function KitchenScene({
   seconds,
+  ending,
   endsAt,
   pan,
   frame,
 }: KitchenSceneProps) {
   const scale = frame.scale * CHEF_GRID.scale;
-  const pose = useDerivedValue(() => 
-    servingPose(seconds.get(), seconds.get() - endsAt.get()),
-  );
+  const pose = useDerivedValue(() => {
+    const t = seconds.get();
+    const f = t - endsAt.get();
+    return ending === "failed" && f >= 0 ? failingPose(t, f) : servingPose(t, f);
+  });
   const panStyle = usePanStyle(pose, scale);
   const part = { pose, scale };
   const chefPlace = {
@@ -518,6 +563,7 @@ export default function KitchenScene({
                 {...part}
                 seconds={seconds}
                 endsAt={endsAt}
+                emptyAfter={ending === "failed" ? FAIL_S.gone : SERVE_S.leaves}
                 art={art}
                 place={place}
                 index={index}
@@ -530,6 +576,16 @@ export default function KitchenScene({
         <Arm {...part} side="right" />
         <Arm {...part} side="left" />
       </View>
+      {ending === "failed" && (
+        <View style={[styles.origin, { left: frame.left, top: frame.top }]}>
+          <Leaf
+            pose={pose}
+            scale={frame.scale}
+            seconds={seconds}
+            endsAt={endsAt}
+          />
+        </View>
+      )}
     </View>
   );
 }

@@ -61,7 +61,7 @@ export default function RecipesScreen() {
   const cook = useActiveCook();
   const [tab, setTab] = useState<"for-you" | "saved">("for-you");
   const [flowOpen, setFlowOpen] = useState(false);
-  const [retrying, setRetrying] = useState(false);
+  const [retries, setRetries] = useState(0);
   const [waitShown, setWaitShown] = useState(false);
   const firstPhotoRef = useRef<ViewInstance>(null);
   const [detailRecipe, setDetailRecipe] = useState<RecipeSuggestion | null>(null);
@@ -82,7 +82,7 @@ export default function RecipesScreen() {
       }
       setPreferences(normalizedPreferences);
       setFlowOpen(false);
-      setRetrying(false);
+      setRetries(0);
       feed.start(buildRecipeFeedSessionRequest(householdId, normalizedPreferences));
     },
     [feed, householdId],
@@ -228,13 +228,14 @@ export default function RecipesScreen() {
   }
 
   const waiting = feed.status === "loading" || feed.isBootstrapping;
+  const failed = feed.status === "error" && items.length > 0;
   const canServe = feed.status === "ready" && feed.recipes.length > 0;
-  if (waiting && !waitShown) setWaitShown(true);
-  if (waitShown && !waiting && !canServe) setWaitShown(false);
-  if (waiting || feed.status === "ready") {
+  if ((waiting || failed) && !waitShown) setWaitShown(true);
+  if (waitShown && !waiting && !failed && !canServe) setWaitShown(false);
+  if (waiting || failed || feed.status === "ready") {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {!waiting && (
+        {!waiting && !failed && (
           <>
             <RecipeFeed
               header={header}
@@ -266,14 +267,21 @@ export default function RecipesScreen() {
         )}
         {waitShown && (
           <RecipeWait
+            key={retries}
             preferences={preferences}
             foods={foods}
-            again={retrying}
+            again={retries > 0}
             bottomInset={tabBarHeight}
             banner={<ActiveCookBanner />}
-            served={waiting ? undefined : feed.recipes[0]}
+            served={canServe ? feed.recipes[0] : undefined}
             photoRef={firstPhotoRef}
             onServed={() => setWaitShown(false)}
+            failed={failed}
+            onRetry={() => {
+              setRetries((count) => count + 1);
+              feed.retry();
+            }}
+            onEditAnswers={() => setFlowOpen(true)}
           />
         )}
       </View>
@@ -299,27 +307,6 @@ export default function RecipesScreen() {
           message="Add some items to your inventory first"
           ctaLabel="Go to inventory"
           onCtaPress={() => router.push("/(tabs)/inventory")}
-        />
-      </View>
-    );
-  }
-
-  if (feed.status === "error") {
-    return (
-      <View
-        style={[
-          styles.stateContainer,
-          { backgroundColor: colors.bg },
-        ]}
-      >
-        {header}
-        <ErrorState
-          title="We couldn't generate recipes"
-          message="The AI kitchen is unavailable right now. Your answers are still here to try again."
-          onRetry={() => {
-            setRetrying(true);
-            feed.retry();
-          }}
         />
       </View>
     );

@@ -121,7 +121,6 @@ const states: Record<string, ScreenState> = {
   "empty fridge": { inventory: { data: [] } },
   "idle prompt": {},
   "preference questions": { pressText: "Ask me questions first" },
-  "generation error": { feed: { status: "error" } },
   "ready feed": { feed: { status: "ready", recipes: [recipe] } },
   "saved recipes": { pressText: "Saved" },
 };

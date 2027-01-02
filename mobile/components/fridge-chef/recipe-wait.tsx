@@ -21,6 +21,7 @@ import Animated, {
 import { useIsFocused } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import FailedTry from "@/components/fridge-chef/failed-try";
 import KitchenScene, {
   counterFrontTop,
   fitScene,
@@ -31,6 +32,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useTheme } from "@/hooks/useTheme";
 import { useWaitClock } from "@/hooks/useWaitClock";
 import { easeInOut, progress, tossesBy } from "@/lib/chef-motion";
+import { ENDING_OVER_S } from "@/lib/fail-motion";
 import {
   PLATE,
   SERVE_S,
@@ -51,18 +53,25 @@ type RecipeWaitProps = Pick<WaitInput, "preferences" | "foods" | "again"> & {
   photoRef?: RefObject<ViewInstance | null>;
   /** Called once the recipes can take over the screen. */
   onServed: () => void;
+  /** True once making the recipes has failed, which shows the empty pan. */
+  failed?: boolean;
+  onRetry: () => void;
+  /** Called when the cook wants to change what they asked for. */
+  onEditAnswers: () => void;
 };
 
 const CARD_SETTLED_S = SERVE_S.grows - 0.1;
+const RETRY_STARTS_AT_S = 0.42;
 
 /**
  * Covers the Recipes tab while recipes generate: the fridge chef cooks the
  * household's food, and the words below say what the app is looking for. When
  * recipes arrive, the chef flips the food onto a plate that becomes the first
- * card. The wait is planned once, when this mounts.
+ * card. When making them fails, the thrown food never comes back down and the
+ * cook can try again. The wait is planned once, when this mounts.
  *
  * With Reduce Motion on, or with the tab out of sight, the recipes take over
- * at once.
+ * at once, and a failed try shows only its last moment.
  */
 export default function RecipeWait({
   preferences,
@@ -73,12 +82,19 @@ export default function RecipeWait({
   served,
   photoRef,
   onServed,
+  failed = false,
+  onRetry,
+  onEditAnswers,
 }: RecipeWaitProps) {
   const { fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const reducedMotion = useReducedMotion();
-  const [startedAt] = useState(Date.now);
+  const [failedFromStart] = useState(failed);
+  const [startedAt] = useState(() => {
+    const ahead = failed ? ENDING_OVER_S : again ? RETRY_STARTS_AT_S : 0;
+    return Date.now() - ahead * 1000;
+  });
   const [steps] = useState(() => planWait({ preferences, foods, again }));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [heldToss, setHeldToss] = useState<number | null>(null);
@@ -142,7 +158,19 @@ export default function RecipeWait({
     return () => timers.forEach(clearTimeout);
   }, [plays, recipeId, endsAt, startedAt]);
 
+  const startFailing = useEffectEvent(() => {
+    if (heldToss !== null && plays) return;
+    const now = (Date.now() - startedAt) / 1000;
+    const start = plays && !failedFromStart ? nextServeAt(now) : -ENDING_OVER_S;
+    endsAt.set(start);
+    setHeldToss(tossesBy(Math.max(start, 0)));
+  });
+  useEffect(() => {
+    if (failed) startFailing();
+  }, [failed, plays]);
+
   const leaving = useAnimatedStyle(() => {
+    if (failed) return { opacity: 1, transform: [{ scale: 1 }] };
     const gone = easeInOut(
       progress(finish.get(), SERVE_S.grows + 0.05, SERVE_S.grows + 0.6),
     );
@@ -181,6 +209,7 @@ export default function RecipeWait({
         {size.width > 0 && (
           <KitchenScene
             seconds={seconds}
+            ending={failed ? "failed" : "served"}
             endsAt={endsAt}
             pan={pan}
             frame={frame}
@@ -191,29 +220,39 @@ export default function RecipeWait({
             {banner}
           </View>
         )}
-        <Animated.View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={`${title}. ${text}`}
-          style={[
-            styles.words,
-            { top: counterFrontTop(frame), bottom: bottomInset },
-            wordsStyle,
-          ]}
-        >
-          <Text
-            maxFontSizeMultiplier={1.6}
-            style={[styles.title, { fontFamily: fonts.display }]}
+        {failed && (
+          <FailedTry
+            finish={finish}
+            style={{ top: counterFrontTop(frame), bottom: bottomInset }}
+            onRetry={onRetry}
+            onEditAnswers={onEditAnswers}
+          />
+        )}
+        {!failed && (
+          <Animated.View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`${title}. ${text}`}
+            style={[
+              styles.words,
+              { top: counterFrontTop(frame), bottom: bottomInset },
+              wordsStyle,
+            ]}
           >
-            {title}
-          </Text>
-          <Text
-            maxFontSizeMultiplier={1.6}
-            style={[styles.text, { fontFamily: fonts.body }]}
-          >
-            {text}
-          </Text>
-        </Animated.View>
+            <Text
+              maxFontSizeMultiplier={1.6}
+              style={[styles.title, { fontFamily: fonts.display }]}
+            >
+              {title}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={1.6}
+              style={[styles.text, { fontFamily: fonts.body }]}
+            >
+              {text}
+            </Text>
+          </Animated.View>
+        )}
       </Animated.View>
       {served && heldToss !== null && (
         <Serving
