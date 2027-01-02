@@ -148,7 +148,7 @@ export default function RecipeWait({
 
   const handOver = useEffectEvent(() => {
     const smallChefHandsOver = !focused;
-    if (!smallChefHandsOver) clear();
+    if (!smallChefHandsOver) clear(startedAt);
     onServed();
   });
   const plays = focused && !reducedMotion;
