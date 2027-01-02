@@ -77,6 +77,7 @@ export const spacing = {
  * - `title`: detail screen titles, card titles.
  * - `largeTitle`: tab screen titles.
  * - `display`: the Home greeting and full-screen prompts.
+ * - `wordmark`: the FreshPlate name on the sign-in page.
  */
 export const fontSize = {
   caption: 12,
@@ -87,6 +88,7 @@ export const fontSize = {
   title: 22,
   largeTitle: 28,
   display: 32,
+  wordmark: 42,
 } as const;
 
 /** Line heights in points, one per {@link fontSize} step. */
@@ -99,6 +101,7 @@ export const lineHeight = {
   title: 27,
   largeTitle: 33,
   display: 39,
+  wordmark: 46,
 } as const;
 
 /**
