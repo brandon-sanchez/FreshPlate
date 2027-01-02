@@ -82,7 +82,8 @@ export function easeInOut(p: number) {
   return p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
 }
 
-function easeOutBack(p: number) {
+/** Eases out past the end and back. */
+export function easeOutBack(p: number) {
   "worklet";
   return 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
 }
