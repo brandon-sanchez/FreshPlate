@@ -1,6 +1,6 @@
 import React from "react";
-import { act, cleanupAsync, renderHook, waitFor } from "@testing-library/react-native";
-import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { RecipeSuggestion } from "@/types/recipes";
 
 const mockOrder = jest.fn();
@@ -35,21 +35,20 @@ function wrapper({ children }: { children: React.ReactNode }) {
 const queryClients = new Set<QueryClient>();
 
 afterEach(async () => {
-  await cleanupAsync();
+  await cleanup();
   for (const client of queryClients) {
     for (const mutation of client.getMutationCache().getAll()) mutation.destroy();
     client.clear();
   }
   queryClients.clear();
-  notifyManager.setNotifyFunction((callback) => callback());
 });
 
 describe("useSavedRecipes", () => {
-  beforeEach(() => { notifyManager.setNotifyFunction((callback) => { act(callback); }); jest.clearAllMocks(); deleteError = null; household.current = "household-a"; user.current = { id: "user-a" }; mockOrder.mockResolvedValue({ data: [], error: null }); });
+  beforeEach(() => { jest.clearAllMocks(); deleteError = null; household.current = "household-a"; user.current = { id: "user-a" }; mockOrder.mockResolvedValue({ data: [], error: null }); });
 
   it("loads only the active household and exposes saved ids", async () => {
     mockOrder.mockResolvedValue({ data: [{ id: "s1", household_id: "household-a", recipe_id: recipe.recipe_id, recipe, saved_by: "user-a", created_at: "now" }], error: null });
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockFrom).toHaveBeenCalledWith("saved_recipes");
     expect(mockEq).toHaveBeenCalledWith("household_id", "household-a");
@@ -61,24 +60,24 @@ describe("useSavedRecipes", () => {
     const structured = { ...recipe, recipe_id: "22222222-2222-4222-8222-222222222222", headnote: "Quick.", steps: [{ instruction: "Boil.", doneness_cue: "Ready when al dente.", minutes: 10, why: null, uses: ["pasta"] }] };
     const legacy = { ...recipe, steps: ["Boil."] };
     mockOrder.mockResolvedValue({ data: [legacy, structured].map((saved, index) => ({ id: `s${index}`, household_id: "household-a", recipe_id: saved.recipe_id, recipe: saved, saved_by: "user-a", created_at: "now" })), error: null });
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.map((row) => row.recipe)).toEqual([legacy, structured]);
   });
 
   it("surfaces list errors and does not query without a household", async () => {
     mockOrder.mockResolvedValue({ data: null, error: new Error("RLS denied") });
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("RLS denied");
     household.current = null;
-    const second = renderHook(() => useSavedRecipes(), { wrapper });
+    const second = await renderHook(() => useSavedRecipes(), { wrapper });
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(second.result.current.fetchStatus).toBe("idle");
   });
 
   it("saves the immutable recipe id and full snapshot, then invalidates on success", async () => {
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     await act(async () => { await result.current.toggle({ recipe, saved: false }); });
     await waitFor(() => expect(mockInsert).toHaveBeenCalled());
@@ -86,7 +85,7 @@ describe("useSavedRecipes", () => {
   });
 
   it("deletes by household and recipe id and surfaces mutation failures", async () => {
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     await act(async () => { await result.current.toggle({ recipe, saved: true }); });
     await waitFor(() => expect(mockDeleteEq).toHaveBeenCalledWith("recipe_id", recipe.recipe_id));
@@ -98,7 +97,7 @@ describe("useSavedRecipes", () => {
   it("flips savedIds before the insert resolves and restores them when it fails", async () => {
     let settleInsert: ((value: { error: Error }) => void) | undefined;
     mockInsert.mockImplementationOnce(() => new Promise((resolve) => { settleInsert = resolve; }));
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     let request: Promise<void> | undefined;
     await act(async () => { request = result.current.toggle({ recipe, saved: false }); });
@@ -113,7 +112,7 @@ describe("useSavedRecipes", () => {
   it("drops the pending save when the insert fails before the list ever loaded", async () => {
     mockOrder.mockResolvedValue({ data: null, error: new Error("offline") });
     mockInsert.mockResolvedValueOnce({ error: new Error("offline") });
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     await act(async () => {
       await expect(result.current.toggle({ recipe, saved: false })).rejects.toThrow("offline");
@@ -124,7 +123,7 @@ describe("useSavedRecipes", () => {
   it("coalesces duplicate toggles before React renders the pending state", async () => {
     let resolveInsert: ((value: { error: null }) => void) | undefined;
     mockInsert.mockImplementationOnce(() => new Promise((resolve) => { resolveInsert = resolve; }));
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper });
+    const { result } = await renderHook(() => useSavedRecipes(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     let first: Promise<void> | undefined;
     let second: Promise<void> | undefined;

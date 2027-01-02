@@ -122,8 +122,8 @@ class RecipeState(TypedDict, total=False):
     ``inventory`` holds one ``FoodLine`` mapping per household food.
     ``kitchen_basics`` holds the ingredients recipes may use without
     inventory, such as salt. Every graph needs it. ``analyze_inventory``
-    replaces it with the basics the kitchen doesn't also track as a food,
-    and a feed refill passes the session's.
+    replaces it with the basics that fit the cook's diet and that the kitchen
+    doesn't also track as a food, and a feed refill passes the session's.
     ``recipe_photos`` maps the photo cache key (``ImageService.recipe_key``)
     of each of the batch's first ``BATCH_PHOTO_LIMIT`` valid recipes to its
     photo. Only graphs built with a photo source set it. ``steering`` is

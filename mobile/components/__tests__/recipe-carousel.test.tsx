@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
-import { act, fireEvent, render, within } from "@testing-library/react-native";
-import { State } from "react-native-gesture-handler";
+import { act, fireEvent, render as renderNative, within } from "@testing-library/react-native";
+import { GestureHandlerRootView, State } from "react-native-gesture-handler";
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -13,6 +13,10 @@ import RecipeCarousel, {
 
 jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
+
+function render(ui: React.ReactElement) {
+  return renderNative(ui, { wrapper: GestureHandlerRootView });
+}
 
 function recipe(id: string): RecipeCarouselItem {
   return {
@@ -58,17 +62,17 @@ describe("RecipeCarousel", () => {
       jest.useRealTimers();
     });
 
-    function firstCardBottomAfterNext(tail: RecipeCarouselItem) {
-      const { getByRole, getByTestId } = render(
+    async function firstCardBottomAfterNext(tail: RecipeCarouselItem) {
+      const { getByRole, getByTestId } = await render(
         <RecipeCarousel {...props} items={[recipe("1"), tail]} />,
       );
-      fireEvent(getByTestId("recipe-carousel-stage"), "layout", {
+      await fireEvent(getByTestId("recipe-carousel-stage"), "layout", {
         nativeEvent: {
           layout: { x: 0, y: 0, width: 390, height: stageHeight },
         },
       });
-      fireEvent.press(getByRole("button", { name: "Next recipe" }));
-      act(() => jest.advanceTimersByTime(500));
+      await fireEvent.press(getByRole("button", { name: "Next recipe" }));
+      await act(() => jest.advanceTimersByTime(500));
       const slot = getByTestId("recipe-carousel-slot-0", {
         includeHiddenElements: true,
       });
@@ -79,16 +83,16 @@ describe("RecipeCarousel", () => {
       return slotTop + translate.translateY + props.cardHeight;
     }
 
-    it("moves the last recipe fully above the stage once the message is centered", () => {
-      expect(firstCardBottomAfterNext(message)).toBeLessThan(0);
+    it("moves the last recipe fully above the stage once the message is centered", async () => {
+      expect(await firstCardBottomAfterNext(message)).toBeLessThan(0);
     });
 
-    it("keeps the last recipe stacked behind a loading card", () => {
-      expect(firstCardBottomAfterNext(loading)).toBeGreaterThan(0);
+    it("keeps the last recipe stacked behind a loading card", async () => {
+      expect(await firstCardBottomAfterNext(loading)).toBeGreaterThan(0);
     });
 
-    it("hides the message behind the last card and shows it once centered", () => {
-      const behind = render(
+    it("hides the message behind the last card and shows it once centered", async () => {
+      const behind = await render(
         <RecipeCarousel {...props} items={[recipe("1"), message]} />,
       );
       expect(
@@ -96,17 +100,17 @@ describe("RecipeCarousel", () => {
           includeHiddenElements: true,
         }),
       ).toHaveStyle({ opacity: 0 });
-      behind.unmount();
-      const alone = render(<RecipeCarousel {...props} items={[message]} />);
+      await behind.unmount();
+      const alone = await render(<RecipeCarousel {...props} items={[message]} />);
       expect(alone.getByTestId("recipe-carousel-slot-0")).toHaveStyle({
         opacity: 1,
       });
     });
   });
 
-  it("exposes only the centered recipe to accessibility and reports only that recipe as viewed", () => {
+  it("exposes only the centered recipe to accessibility and reports only that recipe as viewed", async () => {
     const onActiveIndexChange = jest.fn();
-    const { getByRole, queryByRole } = render(
+    const { getByRole, queryByRole } = await render(
       <RecipeCarousel
         {...props}
         items={recipes}
@@ -118,23 +122,23 @@ describe("RecipeCarousel", () => {
     expect(getByRole("button", { name: "Previous recipe" })).toBeDisabled();
     expect(onActiveIndexChange).toHaveBeenLastCalledWith(0);
 
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
     expect(queryByRole("button", { name: "Ingredients 1" })).toBeNull();
     expect(getByRole("button", { name: "Ingredients 2" })).toBeTruthy();
     expect(onActiveIndexChange).toHaveBeenLastCalledWith(1);
   });
 
-  it("keeps the successor centered when the active recipe is dismissed", () => {
+  it("keeps the successor centered when the active recipe is dismissed", async () => {
     const onActiveIndexChange = jest.fn();
-    const { getByRole, rerender } = render(
+    const { getByRole, rerender } = await render(
       <RecipeCarousel
         {...props}
         items={recipes}
         onActiveIndexChange={onActiveIndexChange}
       />,
     );
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
-    rerender(
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await rerender(
       <RecipeCarousel
         {...props}
         items={recipes.filter((item) => item.id !== "2")}
@@ -145,31 +149,31 @@ describe("RecipeCarousel", () => {
     expect(onActiveIndexChange).toHaveBeenLastCalledWith(1);
   });
 
-  it("replaces a reached loading tail with the first new recipe without resetting position", () => {
+  it("replaces a reached loading tail with the first new recipe without resetting position", async () => {
     const tail: RecipeCarouselItem = {
       id: "tail",
       kind: "loading",
       content: <Text>Finding more recipes</Text>,
     };
-    const { getByRole, getByText, queryByText, rerender } = render(
+    const { getByRole, getByText, queryByText, rerender } = await render(
       <RecipeCarousel {...props} items={[recipes[0], tail]} />,
     );
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
     expect(getByText("Finding more recipes")).toBeTruthy();
     expect(getByRole("button", { name: "Next recipe" })).toBeDisabled();
-    rerender(<RecipeCarousel {...props} items={[...recipes, tail]} />);
+    await rerender(<RecipeCarousel {...props} items={[...recipes, tail]} />);
     expect(getByRole("button", { name: "Ingredients 2" })).toBeTruthy();
     expect(queryByText("Finding more recipes")).toBeNull();
     expect(getByRole("button", { name: "Next recipe" })).not.toBeDisabled();
   });
 
-  it("stops at the end and clamps the active position when the last recipe is removed", () => {
-    const { getByRole, rerender } = render(
+  it("stops at the end and clamps the active position when the last recipe is removed", async () => {
+    const { getByRole, rerender } = await render(
       <RecipeCarousel {...props} items={recipes.slice(0, 2)} />,
     );
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
     expect(getByRole("button", { name: "Next recipe" })).toBeDisabled();
-    rerender(<RecipeCarousel {...props} items={recipes.slice(0, 1)} />);
+    await rerender(<RecipeCarousel {...props} items={recipes.slice(0, 1)} />);
     expect(getByRole("button", { name: "Ingredients 1" })).toBeTruthy();
     expect(getByRole("button", { name: "Previous recipe" })).toBeDisabled();
   });
@@ -193,7 +197,7 @@ describe("RecipeCarousel", () => {
     "moves exactly one recipe for %s",
     async (_name, translationY, velocityY, reducedMotion) => {
       const onActiveIndexChange = jest.fn();
-      const { getByRole } = render(
+      const { getByRole } = await render(
         <RecipeCarousel
           {...props}
           items={recipes}
@@ -209,16 +213,16 @@ describe("RecipeCarousel", () => {
 
   it("moves back exactly one recipe for a downward fling", async () => {
     const onActiveIndexChange = jest.fn();
-    const { getByRole } = render(
+    const { getByRole } = await render(
       <RecipeCarousel
         {...props}
         items={recipes}
         onActiveIndexChange={onActiveIndexChange}
       />,
     );
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
-    fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
+    await fireEvent.press(getByRole("button", { name: "Next recipe" }));
     await swipe(900, 3000);
     expect(getByRole("button", { name: "Ingredients 3" })).toBeTruthy();
     expect(onActiveIndexChange).toHaveBeenLastCalledWith(2);
@@ -226,7 +230,7 @@ describe("RecipeCarousel", () => {
 
   it("stays on the recipe after a small accidental drag", async () => {
     const onActiveIndexChange = jest.fn();
-    const { getByRole } = render(
+    const { getByRole } = await render(
       <RecipeCarousel
         {...props}
         items={recipes}
@@ -238,11 +242,11 @@ describe("RecipeCarousel", () => {
     expect(onActiveIndexChange).toHaveBeenLastCalledWith(0);
   });
 
-  it("plays a sweep exit on the leaving slot only, dimming included", () => {
+  it("plays a sweep exit on the leaving slot only, dimming included", async () => {
     const items = recipes.slice(0, 3).map((item, index) =>
       index === 1 ? { ...item, exitDelayMs: 0 } : item,
     );
-    const screen = render(<RecipeCarousel {...props} items={items} />);
+    const screen = await render(<RecipeCarousel {...props} items={items} />);
 
     const [leaving] = screen.getAllByTestId("recipe-sweep-leaving", {
       includeHiddenElements: true,

@@ -1,7 +1,7 @@
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanupAsync, renderHook, waitFor } from "@testing-library/react-native";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react-native";
 import type { ImageResult } from "@/types/images";
 import type {
   RecipeFeedCard,
@@ -113,7 +113,6 @@ function coldStart() {
   });
   queryClients.push(queryClient);
   return {
-    queryClient,
     wrapper: ({ children }: { children: React.ReactNode }) =>
       React.createElement(QueryClientProvider, { client: queryClient }, children),
   };
@@ -133,7 +132,7 @@ describe("useRecipeFeed restore", () => {
     mockLoadImage.mockResolvedValue({ release: jest.fn() });
     heldPhotos.splice(0).forEach((finish) => finish());
     jest.restoreAllMocks();
-    await cleanupAsync();
+    await cleanup();
     for (const queryClient of queryClients) {
       for (const mutation of queryClient.getMutationCache().getAll()) mutation.destroy();
       queryClient.clear();
@@ -142,21 +141,24 @@ describe("useRecipeFeed restore", () => {
   });
 
   it("shows the live session's cards in order without generating", async () => {
-    mockFetchLatest.mockResolvedValue(latest(cards("a", "b", "c")));
+    let answer: ((value: RecipeFeedRestoreResponse) => void) | undefined;
+    mockFetchLatest.mockReturnValue(
+      new Promise<RecipeFeedRestoreResponse>((resolve) => { answer = resolve; }),
+    );
     const onRestore = jest.fn();
 
-    const app = coldStart();
-    const { result } = renderHook(
+    const { result } = await renderHook(
       () => useRecipeFeed({ onSessionRestored: onRestore }),
-      app,
+      coldStart(),
     );
 
     expect(result.current.isRestoring).toBe(true);
+    await act(async () => answer?.(latest(cards("a", "b", "c"))));
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(ids(result.current.recipes)).toEqual(["a", "b", "c"]);
     expect(result.current.isRestoring).toBe(false);
     expect(onRestore).toHaveBeenCalledWith({ meal: "Dinner" });
-    expect(app.queryClient.getQueryData(["recipe-image", "b"])).toEqual(photo("b"));
+    expect(queryClients[0].getQueryData(["recipe-image", "b"])).toEqual(photo("b"));
     expect(mockLoadImage).toHaveBeenCalledTimes(3);
     expect(mockCreateSession).not.toHaveBeenCalled();
     expect(mockFetchPage).not.toHaveBeenCalled();
@@ -165,7 +167,7 @@ describe("useRecipeFeed restore", () => {
   it("shows the feed once the top card's photo is in, while the rest download", async () => {
     mockFetchLatest.mockResolvedValue(latest(cards("a", "b", "c")));
     const photos = holdPhotos("a", "b", "c");
-    const { result } = renderHook(() => useRecipeFeed(), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(mockLoadImage).toHaveBeenCalled());
     await act(async () => {});
     expect(result.current.isRestoring).toBe(true);
@@ -179,13 +181,13 @@ describe("useRecipeFeed restore", () => {
 
   it("waits on the first card left after a discard", async () => {
     mockFetchLatest.mockResolvedValue(latest(cards("a", "b", "c")));
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.dismiss(["a"]));
-    first.unmount();
+    await act(() => first.result.current.dismiss(["a"]));
+    await first.unmount();
     const photos = holdPhotos("b", "c");
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(mockLoadImage).toHaveBeenCalledTimes(5));
     expect(second.result.current.isRestoring).toBe(true);
     photos.release("b");
@@ -200,7 +202,7 @@ describe("useRecipeFeed restore", () => {
     );
     holdPhotos("b", "c");
 
-    const { result } = renderHook(() => useRecipeFeed(), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(ids(result.current.recipes)).toEqual(["a", "b", "c"]);
@@ -213,7 +215,7 @@ describe("useRecipeFeed restore", () => {
     arrange();
     jest.spyOn(console, "warn").mockImplementation(() => {});
 
-    const { result } = renderHook(() => useRecipeFeed(), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(result.current.isRestoring).toBe(false));
     expect(result.current.status).toBe("idle");
@@ -225,14 +227,14 @@ describe("useRecipeFeed restore", () => {
     mockFetchPage.mockResolvedValue({
       data: { ...latest(cards("d")).data, next_cursor: null, has_more: false },
     });
-    const { result } = renderHook(() => useRecipeFeed(), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
     await act(async () => {});
     expect(mockFetchPage).not.toHaveBeenCalled();
 
-    act(() => result.current.maybePrefetch(1));
+    await act(() => result.current.maybePrefetch(1));
     await waitFor(() => expect(ids(result.current.recipes)).toContain("d"));
     expect(mockFetchPage).toHaveBeenCalledTimes(1);
     expect(mockFetchPage.mock.calls[0][0]).toMatchObject({
@@ -246,11 +248,11 @@ describe("useRecipeFeed restore", () => {
     mockFetchPage.mockResolvedValue({
       data: { ...latest(cards("b")).data, next_cursor: null, has_more: false },
     });
-    const { result } = renderHook(() => useRecipeFeed(), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(mockFetchPage).not.toHaveBeenCalled();
 
-    act(() => result.current.maybePrefetch(0));
+    await act(() => result.current.maybePrefetch(0));
 
     await waitFor(() => expect(ids(result.current.recipes)).toEqual(["a", "b"]));
     expect(mockFetchPage.mock.calls[0][0]).toMatchObject({ cursor: "1" });
@@ -261,21 +263,21 @@ describe("useRecipeFeed restore", () => {
     mockFetchPage.mockResolvedValue({
       data: { ...latest([]).data, next_cursor: null, has_more: false },
     });
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.dismiss(["b"]));
-    act(() => first.result.current.steer("less", recipe("c")));
-    act(() => first.result.current.dismiss(["c"]));
+    await act(() => first.result.current.dismiss(["b"]));
+    await act(() => first.result.current.steer("less", recipe("c")));
+    await act(() => first.result.current.dismiss(["c"]));
     await waitFor(() => expect(first.result.current.isExhausted).toBe(true));
-    first.unmount();
+    await first.unmount();
     mockFetchPage.mockClear();
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(second.result.current.status).toBe("ready"));
     expect(ids(second.result.current.recipes)).toEqual(["a", "d"]);
-    act(() => second.result.current.maybePrefetch(0));
-    act(() => second.result.current.maybePrefetch(1));
+    await act(() => second.result.current.maybePrefetch(0));
+    await act(() => second.result.current.maybePrefetch(1));
     await waitFor(() => expect(mockFetchPage).toHaveBeenCalledTimes(1));
     expect(mockFetchPage.mock.calls[0][0].steering).toEqual({
       more_like: [],
@@ -299,15 +301,15 @@ describe("useRecipeFeed restore", () => {
     mockFetchPage.mockResolvedValue({
       data: { ...latest([alike, ...cards("d")]).data, next_cursor: null, has_more: false },
     });
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.steer("less", stew));
-    act(() => first.result.current.dismiss(["stew"]));
+    await act(() => first.result.current.steer("less", stew));
+    await act(() => first.result.current.dismiss(["stew"]));
     await waitFor(() => expect(ids(first.result.current.recipes)).toEqual(["a", "d"]));
-    first.unmount();
+    await first.unmount();
     mockFetchLatest.mockResolvedValue(latest([cards("a")[0], stew, alike, ...cards("d")]));
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(second.result.current.status).toBe("ready"));
     expect(ids(second.result.current.recipes)).toEqual(["a", "d"]);
@@ -315,13 +317,13 @@ describe("useRecipeFeed restore", () => {
 
   it("brings back a card whose discard was undone", async () => {
     mockFetchLatest.mockResolvedValue(latest(cards("a", "b")));
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.dismiss(["b"]));
-    act(() => first.result.current.restore(["b"]));
-    first.unmount();
+    await act(() => first.result.current.dismiss(["b"]));
+    await act(() => first.result.current.restore(["b"]));
+    await first.unmount();
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(second.result.current.status).toBe("ready"));
     expect(ids(second.result.current.recipes)).toEqual(["a", "b"]);
@@ -329,12 +331,12 @@ describe("useRecipeFeed restore", () => {
 
   it("stays idle when the cook had discarded every card", async () => {
     mockFetchLatest.mockResolvedValue(latest(cards("a")));
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.dismiss(["a"]));
-    first.unmount();
+    await act(() => first.result.current.dismiss(["a"]));
+    await first.unmount();
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(second.result.current.isRestoring).toBe(false));
     expect(second.result.current.status).toBe("idle");
@@ -342,13 +344,13 @@ describe("useRecipeFeed restore", () => {
 
   it("forgets discards from an older session", async () => {
     mockFetchLatest.mockResolvedValue(latest(cards("a", "b")));
-    const first = renderHook(() => useRecipeFeed(), coldStart());
+    const first = await renderHook(() => useRecipeFeed(), coldStart());
     await waitFor(() => expect(first.result.current.status).toBe("ready"));
-    act(() => first.result.current.dismiss(["b"]));
-    first.unmount();
+    await act(() => first.result.current.dismiss(["b"]));
+    await first.unmount();
     mockFetchLatest.mockResolvedValue(latest(cards("a", "b"), {}, "session-2"));
 
-    const second = renderHook(() => useRecipeFeed(), coldStart());
+    const second = await renderHook(() => useRecipeFeed(), coldStart());
 
     await waitFor(() => expect(second.result.current.status).toBe("ready"));
     expect(ids(second.result.current.recipes)).toEqual(["a", "b"]);
@@ -364,9 +366,9 @@ describe("useRecipeFeed restore", () => {
     });
     mockFetchPage.mockReturnValue(new Promise(() => {}));
     const onRestore = jest.fn();
-    const { result } = renderHook(() => useRecipeFeed({ onSessionRestored: onRestore }), coldStart());
+    const { result } = await renderHook(() => useRecipeFeed({ onSessionRestored: onRestore }), coldStart());
 
-    act(() => result.current.start(request));
+    await act(() => result.current.start(request));
     await waitFor(() => expect(ids(result.current.recipes)).toEqual(["new"]));
     await act(async () => answer?.(latest(cards("old"))));
 

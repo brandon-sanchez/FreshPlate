@@ -63,12 +63,12 @@ async function confirmDelete() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <ItemDetailScreen />
     </QueryClientProvider>,
   );
-  fireEvent.press(await screen.findByText("Delete"));
+  await fireEvent.press(await screen.findByText("Delete"));
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   buttons.find((b) => b.text === "Delete")?.onPress?.();
 }
@@ -109,7 +109,7 @@ it("shows the food's photo beside the batch name", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  render(
+  await render(
     <QueryClientProvider client={client}>
       <ItemDetailScreen />
     </QueryClientProvider>,

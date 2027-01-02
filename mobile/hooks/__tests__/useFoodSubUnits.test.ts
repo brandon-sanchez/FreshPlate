@@ -44,7 +44,7 @@ it("maps each food to its largest unit that splits one stock unit into whole par
     { food_id: "rice", unit_key: "cup", base_per_unit: 185 },
   ]);
 
-  const { result } = renderHook(() => useFoodSubUnits(), { wrapper });
+  const { result } = await renderHook(() => useFoodSubUnits(), { wrapper });
 
   await waitFor(() =>
     expect(result.current).toEqual({

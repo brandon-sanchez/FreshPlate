@@ -34,7 +34,7 @@ function mockReduceTransparency(enabled: boolean) {
 }
 
 async function renderSurface(tint?: string) {
-  render(<GlassSurface radius={20} tint={tint} />);
+  await render(<GlassSurface radius={20} tint={tint} />);
   await act(async () => {});
 }
 
@@ -78,6 +78,6 @@ it("turns solid when the user turns on Reduce Transparency", async () => {
   mockReduceTransparency(false);
   await renderSurface();
   expect(screen.getByTestId("liquid-glass")).toBeTruthy();
-  act(() => reduceTransparencyListener?.(true));
+  await act(() => reduceTransparencyListener?.(true));
   expect(screen.queryByTestId("liquid-glass")).toBeNull();
 });

@@ -38,7 +38,7 @@ describe("useDeleteItem", () => {
   it("deletes the lot by id and says so", async () => {
     mockDelete.mockResolvedValue({ data: [{ id: "lot-1" }], error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useDeleteItem(), { wrapper });
+    const { result } = await renderHook(() => useDeleteItem(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk" });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -50,7 +50,7 @@ describe("useDeleteItem", () => {
   it("says another phone changed the batch when the delete matches no row", async () => {
     mockDelete.mockResolvedValue({ data: [], error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useDeleteItem(), { wrapper });
+    const { result } = await renderHook(() => useDeleteItem(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -68,7 +68,7 @@ describe("useDeleteItem", () => {
       data: null,
       error: { message: "permission denied for table lots" },
     });
-    const { result } = renderHook(() => useDeleteItem(), { wrapper });
+    const { result } = await renderHook(() => useDeleteItem(), { wrapper });
     result.current.mutate({ id: "lot-1", name: "Milk" });
 
     await waitFor(() => expect(result.current.isError).toBe(true));

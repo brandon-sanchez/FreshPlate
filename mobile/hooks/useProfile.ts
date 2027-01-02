@@ -2,12 +2,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/auth";
 
+/** The signed-in user's `profiles` row. */
 export type Profile = {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
 };
 
+/**
+ * Returns the signed-in user's `profiles` row, or `null` when there is none,
+ * under the query key `['profile', userId]`. Reads the user from
+ * `useAuthStore` and stays idle while signed out.
+ */
 export function useProfile() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
 
@@ -26,6 +32,11 @@ export function useProfile() {
   });
 }
 
+/**
+ * Returns a mutation that writes `display_name` and `avatar_url` changes to
+ * the signed-in user's `profiles` row, then invalidates
+ * `['profile', userId]`. Rejects when no one is signed in.
+ */
 export function useUpdateProfile() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const queryClient = useQueryClient();
@@ -46,9 +57,8 @@ export function useUpdateProfile() {
 }
 
 /**
- * Pulls the user's first name from the profiles row (preferred) or OAuth metadata
- * (fallback). Returns null when neither has a usable value, so the caller can show
- * a "set your name" prompt.
+ * Returns the first word of a profile's display name, or `null` when the name
+ * is blank or missing.
  */
 export function firstNameFromProfile(displayName: string | null | undefined): string | null {
   const trimmed = displayName?.trim();

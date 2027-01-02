@@ -100,7 +100,7 @@ describe("recipe preview sheet", () => {
 
   it("shows the recipe photo above the ingredients", async () => {
     mockFetchRecipeImage.mockResolvedValue(readyPhoto);
-    const screen = renderSheet();
+    const screen = await renderSheet();
     expect(await screen.findByLabelText("Photo of Pasta")).toBeTruthy();
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf("Photo of Pasta")).toBeLessThan(
@@ -110,7 +110,7 @@ describe("recipe preview sheet", () => {
 
   it("puts the Ingredients heading under the photo, title and stats, above the first ingredient", async () => {
     mockFetchRecipeImage.mockResolvedValue(readyPhoto);
-    const screen = renderSheet();
+    const screen = await renderSheet();
     await screen.findByLabelText("Photo of Pasta");
     const tree = JSON.stringify(screen.toJSON());
     const heading = tree.indexOf('"Ingredients"');
@@ -122,16 +122,16 @@ describe("recipe preview sheet", () => {
 
   it("shows each ingredient's photo beside its name", async () => {
     mockFetchFoodImage.mockImplementation(readyFoodPhoto);
-    const screen = renderSheet();
+    const screen = await renderSheet();
     expect(
       await screen.findByTestId("food-photo-image", { includeHiddenElements: true }),
     ).toBeTruthy();
     expect(mockFetchFoodImage.mock.calls[0][0]).toBe("t1");
   });
 
-  it("renders the payload and expands from the accessible button", () => {
+  it("renders the payload and expands from the accessible button", async () => {
     const onOpen = jest.fn();
-    const screen = renderSheet(onOpen);
+    const screen = await renderSheet(onOpen);
     expect(screen.getByText("Pasta")).toBeTruthy();
     expect(screen.getByTestId("recipe-stats")).toHaveTextContent(
       "20 minTime2Serves",
@@ -143,24 +143,24 @@ describe("recipe preview sheet", () => {
     expect(screen.getByTestId("recipe-step-body-0").props.children).toBe(
       "Boil pasta",
     );
-    fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
+    await fireEvent(screen.getByLabelText("View full recipe"), "accessibilityAction", {
       nativeEvent: { actionName: "activate" },
     });
     expect(onOpen).toHaveBeenCalledWith(recipe);
   });
 
-  it("marks an ingredient with no food as a kitchen basic", () => {
-    const screen = renderSheet();
+  it("marks an ingredient with no food as a kitchen basic", async () => {
+    const screen = await renderSheet();
     expect(screen.getByText("Olive oil")).toBeTruthy();
     expect(screen.getAllByText("Kitchen basic")).toHaveLength(1);
   });
 
-  it("closes and starts cooking the previewed recipe from its primary action", () => {
+  it("closes and starts cooking the previewed recipe from its primary action", async () => {
     const onOpen = jest.fn();
     const onClose = jest.fn();
     const onCook = jest.fn();
-    const screen = renderSheet(onOpen, onClose, onCook);
-    fireEvent.press(screen.getByLabelText("Cook Pasta"));
+    const screen = await renderSheet(onOpen, onClose, onCook);
+    await fireEvent.press(screen.getByLabelText("Cook Pasta"));
     expect(onClose).toHaveBeenCalled();
     expect(onCook).toHaveBeenCalledWith(recipe);
     expect(onOpen).not.toHaveBeenCalled();
@@ -170,10 +170,10 @@ describe("recipe preview sheet", () => {
     await startCooking(recipe);
     const onClose = jest.fn();
     const onCook = jest.fn();
-    const screen = renderSheet(jest.fn(), onClose, onCook);
+    const screen = await renderSheet(jest.fn(), onClose, onCook);
 
     expect(screen.queryByText("Cook this")).toBeNull();
-    fireEvent.press(screen.getByLabelText("Continue cooking Pasta"));
+    await fireEvent.press(screen.getByLabelText("Continue cooking Pasta"));
 
     expect(onClose).toHaveBeenCalled();
     expect(onCook).toHaveBeenCalledWith(recipe);
@@ -182,31 +182,31 @@ describe("recipe preview sheet", () => {
   it("still offers to cook another recipe while a different cook is active", async () => {
     await startCooking({ ...recipe, recipe_id: "r2", title: "Soup" });
     const onCook = jest.fn();
-    const screen = renderSheet(jest.fn(), jest.fn(), onCook);
+    const screen = await renderSheet(jest.fn(), jest.fn(), onCook);
 
     expect(screen.getByText("Cook this")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Cook Pasta"));
+    await fireEvent.press(screen.getByLabelText("Cook Pasta"));
 
     expect(onCook).toHaveBeenCalledWith(recipe);
   });
 
-  it("closes without changing the payload", () => {
+  it("closes without changing the payload", async () => {
     const onOpen = jest.fn();
     const onClose = jest.fn();
-    const screen = renderSheet(onOpen, onClose);
-    fireEvent.press(screen.getByTestId("recipe-ingredients-close"));
+    const screen = await renderSheet(onOpen, onClose);
+    await fireEvent.press(screen.getByTestId("recipe-ingredients-close"));
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("updates the preview payload when the selected recipe changes", () => {
-    const screen = renderSheet();
+  it("updates the preview payload when the selected recipe changes", async () => {
+    const screen = await renderSheet();
     const second = {
       ...recipe,
       recipe_id: "r2",
       title: "Rice",
       steps: ["Steam rice"],
     };
-    screen.rerender(
+    await screen.rerender(
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -227,12 +227,12 @@ describe("recipe preview sheet", () => {
     );
   });
 
-  it("expands the current recipe after opening from a closed sheet and switching recipes", () => {
+  it("expands the current recipe after opening from a closed sheet and switching recipes", async () => {
     const createSpy = jest.spyOn(PanResponder, "create");
     const first = { ...recipe, title: "First" };
     const second = { ...recipe, recipe_id: "r2", title: "Second" };
     const onOpen = jest.fn();
-    const view = render(
+    const view = await render(
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -249,7 +249,7 @@ describe("recipe preview sheet", () => {
       { wrapper: queryWrapper() },
     );
     const handlers = createSpy.mock.calls[createSpy.mock.calls.length - 1][0];
-    view.rerender(
+    await view.rerender(
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -273,7 +273,7 @@ describe("recipe preview sheet", () => {
       {} as never,
     );
     expect(onOpen).toHaveBeenLastCalledWith(first);
-    view.rerender(
+    await view.rerender(
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },

@@ -45,6 +45,7 @@ Thumbs.db
 *.swo
 DESIGN.md
 .21st/
+.impeccable/
 .mcp.json
 AGENTS.md
 .codex/config.toml

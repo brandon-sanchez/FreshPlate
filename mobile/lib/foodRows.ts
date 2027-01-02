@@ -219,12 +219,17 @@ function toRow(group: InventoryItem[]): FoodRow {
     countedLots: counted.map((d) => d.lot),
     total: counted.reduce((sum, d) => sum + d.lot.quantity, 0),
     isEstimate: counted.some((d) => d.lot.is_estimate),
-    locations: LOCATIONS.filter((loc) => lots.some((lot) => lot.storage_location === loc)),
+    locations: locationsOf(lots),
     days,
     urgency: urgencyOf(days),
     expiredLots: expired.length,
     lastAddedAt: Math.max(...lots.map((lot) => Date.parse(lot.created_at))),
   };
+}
+
+/** Returns the distinct places of `lots`, in fridge, freezer, pantry order. */
+export function locationsOf(lots: InventoryItem[]): StorageLocation[] {
+  return LOCATIONS.filter((loc) => lots.some((lot) => lot.storage_location === loc));
 }
 
 function urgencyOf(days: number | null): Urgency {

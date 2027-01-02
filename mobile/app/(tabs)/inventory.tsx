@@ -6,10 +6,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   LayoutAnimationConfig,
@@ -77,6 +77,10 @@ const KEYBOARD_SCROLL_PROPS = {
   keyboardDismissMode: "interactive",
 } as const;
 
+/**
+ * Shows the household's foods with search, filters, grouping and sorting,
+ * and a Recently used up section for bringing foods back.
+ */
 export default function InventoryScreen() {
   const { colors, fonts } = useTheme();
   const router = useRouter();
@@ -115,7 +119,7 @@ export default function InventoryScreen() {
   // The new grouping starts at its top, under the pinned controls.
   const scrollToPinned = useCallback(() => list.current?.scrollToPinned(), []);
   const revealUsedUpFooter = useCallback(() => list.current?.scrollToEnd(), []);
-  const emptyScroll = useRef<ScrollView>(null);
+  const emptyScroll = useRef<ScrollViewInstance>(null);
   const scrollEmptyToEnd = useCallback(
     () => emptyScroll.current?.scrollToEnd({ animated: true }),
     [],
@@ -274,7 +278,7 @@ export default function InventoryScreen() {
     () => (
       <RefreshControl
         refreshing={refreshing}
-        onRefresh={() => refetch()}
+        onRefresh={() => void refetch()}
         tintColor={colors.accent}
       />
     ),

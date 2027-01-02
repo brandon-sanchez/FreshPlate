@@ -142,6 +142,7 @@ function once(run: () => void) {
  *
  * `onUndo` runs at most once.
  *
+ * @param toast - The toast's text and undo action.
  * @param toast.text1 - The headline, such as "Milk tossed".
  * @param toast.text2 - An optional detail line.
  * @param toast.onUndo - Reverses the action; runs after the toast hides.

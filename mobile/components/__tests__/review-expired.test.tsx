@@ -41,15 +41,15 @@ jest.mock("@react-native-community/datetimepicker", () => {
   const { View } = jest.requireActual("react-native");
   return {
     __esModule: true,
-    default: ({ onChange, testID }: { onChange: (e: unknown, d: Date) => void; testID: string }) => {
-      mockPickerChange.current = (date: Date) => onChange({ type: "set" }, date);
+    default: ({ onValueChange, testID }: { onValueChange: (e: unknown, d: Date) => void; testID: string }) => {
+      mockPickerChange.current = (date: Date) => onValueChange({}, date);
       return <View testID={testID} />;
     },
     DateTimePickerAndroid: { open: jest.fn() },
   };
 });
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
+jest.mock("expo-router/react-navigation", () => ({
+  ...jest.requireActual("expo-router/react-navigation"),
   useIsFocused: () => true,
 }));
 
@@ -109,11 +109,11 @@ function lotRow(id: string, food: Food, days: number, quantity: number) {
   };
 }
 
-function renderScreen() {
+async function renderScreen() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
   });
-  render(
+  await render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -151,7 +151,7 @@ beforeEach(() => {
 });
 
 it("lists only expired batches, most overdue first", async () => {
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("2 expired batches")).toBeTruthy();
   expect(screen.getAllByLabelText(/Expired \d+ days ago/).map((c) => c.props.accessibilityLabel)).toEqual([
@@ -161,10 +161,10 @@ it("lists only expired batches, most overdue first", async () => {
 });
 
 it("tosses one batch, recording it as waste", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -175,18 +175,18 @@ it("tosses one batch, recording it as waste", async () => {
   );
 });
 
-function answerAlert(text: string) {
+async function answerAlert(text: string) {
   const buttons = alertSpy.mock.calls.at(-1)?.[2] ?? [];
-  act(() => buttons.find((b) => b.text === text)?.onPress?.());
+  await act(() => buttons.find((b) => b.text === text)?.onPress?.());
 }
 
 it("tosses every expired batch at once after confirming, and leaves the fresh ones", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(screen.getByLabelText("Toss all"));
+  await fireEvent.press(screen.getByLabelText("Toss all"));
   expect(alertSpy.mock.calls[0][0]).toBe("Toss 2 batches?");
-  answerAlert("Toss all");
+  await answerAlert("Toss all");
 
   await waitFor(() =>
     expect(mockRpc).toHaveBeenCalledWith("deplete_lots", {
@@ -198,21 +198,21 @@ it("tosses every expired batch at once after confirming, and leaves the fresh on
 });
 
 it("tosses nothing when Toss all is cancelled", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(screen.getByLabelText("Toss all"));
-  answerAlert("Cancel");
+  await fireEvent.press(screen.getByLabelText("Toss all"));
+  await answerAlert("Cancel");
 
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
 it("keeps a batch that is still good with the date picked", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Still good"));
-  fireEvent.press(within(card("Milk")).getByText("1 week"));
+  await fireEvent.press(within(card("Milk")).getByText("Still good"));
+  await fireEvent.press(within(card("Milk")).getByText("1 week"));
 
   await waitFor(() =>
     expect(mockUpdate).toHaveBeenCalledWith("milk-old", { expiration_date: inDays(7) }),
@@ -220,14 +220,14 @@ it("keeps a batch that is still good with the date picked", async () => {
 });
 
 it("keeps a batch until an exact date picked from the calendar", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Still good"));
-  fireEvent.press(within(card("Milk")).getByText("Pick a date…"));
+  await fireEvent.press(within(card("Milk")).getByText("Still good"));
+  await fireEvent.press(within(card("Milk")).getByText("Pick a date…"));
   const [y, m, d] = inDays(10).split("-").map(Number);
-  act(() => mockPickerChange.current(new Date(y, m - 1, d, 15, 30)));
-  fireEvent.press(within(card("Milk")).getByText(/^Keep until /));
+  await act(() => mockPickerChange.current(new Date(y, m - 1, d, 15, 30)));
+  await fireEvent.press(within(card("Milk")).getByText(/^Keep until /));
 
   await waitFor(() =>
     expect(mockUpdate).toHaveBeenCalledWith("milk-old", { expiration_date: inDays(10) }),
@@ -236,7 +236,7 @@ it("keeps a batch until an exact date picked from the calendar", async () => {
 
 it("says nothing expired when opened with no expired batches", async () => {
   mockLots.current = [lotRow("milk-fresh", milk, 4, 1000)];
-  renderScreen();
+  await renderScreen();
 
   expect(await screen.findByText("Nothing expired")).toBeTruthy();
   expect(screen.queryByLabelText("Toss all")).toBeNull();
@@ -244,18 +244,18 @@ it("says nothing expired when opened with no expired batches", async () => {
 });
 
 it("lets a Still good choice be cancelled", async () => {
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Still good"));
-  fireEvent.press(within(card("Milk")).getByText("Cancel"));
+  await fireEvent.press(within(card("Milk")).getByText("Still good"));
+  await fireEvent.press(within(card("Milk")).getByText("Cancel"));
 
   expect(within(card("Milk")).getByText("Toss")).toBeTruthy();
   expect(mockUpdate).not.toHaveBeenCalled();
 });
 
 it("goes back once nothing expired is left", async () => {
-  const client = renderScreen();
+  const client = await renderScreen();
   await screen.findByText("2 expired batches");
 
   mockLots.current = [lotRow("milk-fresh", milk, 4, 1000)];
@@ -266,27 +266,27 @@ it("goes back once nothing expired is left", async () => {
 
 it("takes taps again after a toss fails", async () => {
   mockRpc.mockResolvedValueOnce({ error: { message: "Network request failed" } });
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
   await act(async () => {});
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
 
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(2));
 });
 
 it("lets a failed batch be tossed again while another batch's toss goes through", async () => {
   mockRpc.mockResolvedValueOnce({ error: { message: "Network request failed" } });
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
-  fireEvent.press(within(card("Eggs")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Eggs")).getByText("Toss"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(2));
   await act(async () => {});
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
 
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(3));
   expect(mockRpc).toHaveBeenLastCalledWith("deplete_lots", {
@@ -299,13 +299,13 @@ it("lets a failed batch be tossed again while another batch's toss goes through"
 it("takes no taps on a batch while Toss all runs", async () => {
   let finish: (value: { error: null }) => void = () => {};
   mockRpc.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
-  renderScreen();
+  await renderScreen();
   await screen.findByText("2 expired batches");
 
-  fireEvent.press(screen.getByLabelText("Toss all"));
-  answerAlert("Toss all");
+  await fireEvent.press(screen.getByLabelText("Toss all"));
+  await answerAlert("Toss all");
   await waitFor(() => expect(mockRpc).toHaveBeenCalledTimes(1));
-  fireEvent.press(within(card("Milk")).getByText("Toss"));
+  await fireEvent.press(within(card("Milk")).getByText("Toss"));
   await act(async () => {});
 
   expect(mockRpc).toHaveBeenCalledTimes(1);

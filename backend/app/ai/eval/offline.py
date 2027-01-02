@@ -124,6 +124,7 @@ def _fixture_recipe(case: EvalCase) -> dict[str, Any]:
         {
             "inventory": [line.model_dump() for line in case.inventory],
             "kitchen_basics": DEFAULT_KITCHEN_BASICS,
+            "preferences": case.preferences,
         }
     )
     usable = analysis["usable_items"]

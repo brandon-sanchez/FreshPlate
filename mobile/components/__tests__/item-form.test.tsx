@@ -100,9 +100,9 @@ function withQueryClient() {
   };
 }
 
-function renderForm(defaults?: ItemFormDefaults) {
+async function renderForm(defaults?: ItemFormDefaults) {
   const onSubmit = jest.fn();
-  render(form(onSubmit, defaults), withQueryClient());
+  await render(form(onSubmit, defaults), withQueryClient());
   return onSubmit;
 }
 
@@ -121,11 +121,11 @@ describe("ItemForm", () => {
     jest.useRealTimers();
   });
 
-  it("re-adds a suggested food with its last category, place, package and shelf life", () => {
-    const onSubmit = renderForm();
+  it("re-adds a suggested food with its last category, place, package and shelf life", async () => {
+    const onSubmit = await renderForm();
 
-    fireEvent.press(button("Milk"));
-    submit();
+    await fireEvent.press(button("Milk"));
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Milk",
@@ -141,10 +141,10 @@ describe("ItemForm", () => {
     });
   });
 
-  it("limits the units to the stock base of a food the name matches", () => {
-    renderForm();
+  it("limits the units to the stock base of a food the name matches", async () => {
+    await renderForm();
 
-    fireEvent.changeText(screen.getByLabelText("Item name"), " milk");
+    await fireEvent.changeText(screen.getByLabelText("Item name"), " milk");
 
     expect(screen.getByText("Milk is tracked in ml.")).toBeTruthy();
     expect(
@@ -159,10 +159,10 @@ describe("ItemForm", () => {
     }
   });
 
-  it("offers every unit for a new food", () => {
-    renderForm();
+  it("offers every unit for a new food", async () => {
+    await renderForm();
 
-    fireEvent.changeText(screen.getByLabelText("Item name"), "Soup");
+    await fireEvent.changeText(screen.getByLabelText("Item name"), "Soup");
 
     expect(screen.queryByText(/is tracked in/)).toBeNull();
     for (const shown of [
@@ -178,13 +178,13 @@ describe("ItemForm", () => {
     }
   });
 
-  it("adds just a container as a count of one container", () => {
-    const onSubmit = renderForm();
+  it("adds just a container as a count of one container", async () => {
+    const onSubmit = await renderForm();
 
-    fireEvent.changeText(screen.getByLabelText("Item name"), "Soup");
-    fireEvent.press(button("Leftovers"));
-    fireEvent.press(button("Just a container"));
-    submit();
+    await fireEvent.changeText(screen.getByLabelText("Item name"), "Soup");
+    await fireEvent.press(button("Leftovers"));
+    await fireEvent.press(button("Just a container"));
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -194,17 +194,17 @@ describe("ItemForm", () => {
     );
   });
 
-  it("multiplies the package size by the number of packages", () => {
-    const onSubmit = renderForm();
+  it("multiplies the package size by the number of packages", async () => {
+    const onSubmit = await renderForm();
 
-    fireEvent.changeText(screen.getByLabelText("Item name"), "Orange juice");
-    fireEvent.press(button("Beverages"));
-    fireEvent.press(button("Package"));
-    fireEvent.press(button("carton"));
-    fireEvent.changeText(screen.getByLabelText("Package size"), "1");
-    fireEvent.press(button("Package size in L"));
-    fireEvent.press(button("Increase count"));
-    submit();
+    await fireEvent.changeText(screen.getByLabelText("Item name"), "Orange juice");
+    await fireEvent.press(button("Beverages"));
+    await fireEvent.press(button("Package"));
+    await fireEvent.press(button("carton"));
+    await fireEvent.changeText(screen.getByLabelText("Package size"), "1");
+    await fireEvent.press(button("Package size in L"));
+    await fireEvent.press(button("Increase count"));
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -217,8 +217,8 @@ describe("ItemForm", () => {
     );
   });
 
-  it("blocks a scanned item until the guessed category is confirmed", () => {
-    const onSubmit = renderForm({
+  it("blocks a scanned item until the guessed category is confirmed", async () => {
+    const onSubmit = await renderForm({
       name: "Salted butter",
       categoryId: "cat-bev",
       storage: "fridge",
@@ -232,12 +232,12 @@ describe("ItemForm", () => {
     });
 
     expect(screen.getByText("From the barcode. Tap to confirm.")).toBeTruthy();
-    submit();
+    await submit();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Confirm the category")).toBeTruthy();
 
-    fireEvent.press(button("Dairy & Eggs"));
-    submit();
+    await fireEvent.press(button("Dairy & Eggs"));
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -251,8 +251,8 @@ describe("ItemForm", () => {
     );
   });
 
-  it("fits a scanned amount to the known food the scanned name matches", () => {
-    const onSubmit = renderForm({
+  it("fits a scanned amount to the known food the scanned name matches", async () => {
+    const onSubmit = await renderForm({
       name: "Milk",
       categoryId: "cat-dairy",
       amount: {
@@ -264,7 +264,7 @@ describe("ItemForm", () => {
       confirmCategory: true,
     });
 
-    submit();
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -277,8 +277,8 @@ describe("ItemForm", () => {
     );
   });
 
-  it("shows a known food's category for a scan and needs no confirmation", () => {
-    const onSubmit = renderForm({
+  it("shows a known food's category for a scan and needs no confirmation", async () => {
+    const onSubmit = await renderForm({
       name: "milk",
       categoryId: "cat-bev",
       amount: {
@@ -294,26 +294,26 @@ describe("ItemForm", () => {
     expect(
       screen.getByRole("button", { name: "Dairy & Eggs", selected: true }),
     ).toBeTruthy();
-    submit();
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ category_id: "cat-dairy" }),
     );
   });
 
-  it("gives the typed amount back when the name runs past a known food", () => {
+  it("gives the typed amount back when the name runs past a known food", async () => {
     mockFoods.current = [egg];
-    const onSubmit = renderForm();
+    const onSubmit = await renderForm();
 
-    fireEvent.press(button("kg"));
-    fireEvent.changeText(screen.getByLabelText("Amount"), "2");
-    fireEvent.changeText(screen.getByLabelText("Item name"), "Egg");
+    await fireEvent.press(button("kg"));
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "2");
+    await fireEvent.changeText(screen.getByLabelText("Item name"), "Egg");
     expect(screen.queryByLabelText("Amount")).toBeNull();
 
-    fireEvent.changeText(screen.getByLabelText("Item name"), "Eggplant");
-    fireEvent.press(button("Dairy & Eggs"));
+    await fireEvent.changeText(screen.getByLabelText("Item name"), "Eggplant");
+    await fireEvent.press(button("Dairy & Eggs"));
     expect(screen.getByLabelText("Amount").props.value).toBe("2");
-    submit();
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -323,13 +323,13 @@ describe("ItemForm", () => {
     );
   });
 
-  it("starts from the defaults again when remounted after an add", () => {
+  it("starts from the defaults again when remounted after an add", async () => {
     const onSubmit = jest.fn();
-    const { rerender } = render(form(onSubmit), withQueryClient());
-    fireEvent.press(button("Milk"));
+    const { rerender } = await render(form(onSubmit), withQueryClient());
+    await fireEvent.press(button("Milk"));
     expect(screen.getByLabelText("Package size").props.value).toBe("1");
 
-    rerender(form(onSubmit, undefined, 1));
+    await rerender(form(onSubmit, undefined, 1));
 
     expect(screen.getByLabelText("Item name").props.value).toBe("");
     expect(
@@ -349,7 +349,7 @@ describe("ItemForm", () => {
         reason: null,
       }),
     );
-    renderForm();
+    await renderForm();
 
     await waitFor(() =>
       expect(

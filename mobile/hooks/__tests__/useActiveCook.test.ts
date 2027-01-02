@@ -36,7 +36,7 @@ beforeEach(async () => {
 afterEach(() => useActiveCookStore.getState().leaveScope());
 
 it("persists one active cook and refuses a second recipe until it ends", async () => {
-  const { result } = renderHook(() => useActiveCook());
+  const { result } = await renderHook(() => useActiveCook());
 
   await act(async () => {
     expect(await result.current.start(pasta)).toBe(true);

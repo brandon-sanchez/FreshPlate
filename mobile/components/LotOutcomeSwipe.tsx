@@ -196,7 +196,9 @@ function Pill({
   return (
     <View style={{ flex: 1, paddingLeft: 4, paddingRight: 4, paddingVertical: 4 }}>
       <RectButton
-        onPress={onPress}
+        onPress={(pointerInside) => {
+          if (pointerInside) onPress();
+        }}
         accessible
         accessibilityRole="button"
         accessibilityLabel={label}

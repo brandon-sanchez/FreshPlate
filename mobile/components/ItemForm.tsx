@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from "react-native";
 import Slider from "@react-native-community/slider";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -26,7 +27,7 @@ import { useHouseholdFoods } from "@/hooks/useHouseholdFoods";
 import type { InventoryItem } from "@/hooks/useInventoryItems";
 import { defaultStorageForCategory } from "@/lib/categoryMatch";
 import { dateInDays } from "@/lib/expiry";
-import { batchesOfFoodNamed } from "@/lib/foodName";
+import { batchesOfFoodNamed, MAX_FOOD_NAME_LENGTH } from "@/lib/foodName";
 import { findFood, KnownFood, suggestFoods } from "@/lib/knownFood";
 import {
   AmountDraft,
@@ -164,7 +165,7 @@ function ItemForm({
     amount: false,
     category: false,
   });
-  const nameInput = useRef<TextInput>(null);
+  const nameInput = useRef<TextInputInstance>(null);
 
   // The matched food sets the unit, so an add before the foods load could go
   // in a unit the food isn't tracked in. Submit waits for them instead.
@@ -310,8 +311,7 @@ function ItemForm({
             placeholder="What are you adding?"
             placeholderTextColor={colors.textSubtle}
             value={name}
-            // Mirrors the 80-character CHECK on foods.name.
-            maxLength={80}
+            maxLength={MAX_FOOD_NAME_LENGTH}
             onChangeText={setName}
             onFocus={() => setNameFocused(true)}
             onBlur={() => {

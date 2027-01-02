@@ -67,7 +67,7 @@ describe("kitchen basics hooks", () => {
       ],
       error: null,
     });
-    const { result } = renderHook(() => useKitchenBasics(), { wrapper });
+    const { result } = await renderHook(() => useKitchenBasics(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([
@@ -84,9 +84,9 @@ describe("kitchen basics hooks", () => {
     );
   });
 
-  it("waits for a household before reading", () => {
+  it("waits for a household before reading", async () => {
     mockHouseholdId.current = null;
-    const { result } = renderHook(() => useKitchenBasics(), { wrapper });
+    const { result } = await renderHook(() => useKitchenBasics(), { wrapper });
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(mockSelect).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe("kitchen basics hooks", () => {
   it("adds a trimmed basic to the household and refreshes the list", async () => {
     mockInsert.mockResolvedValue({ error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useAddKitchenBasic(), { wrapper });
+    const { result } = await renderHook(() => useAddKitchenBasic(), { wrapper });
 
     result.current.mutate("  Smoked paprika ");
 
@@ -109,7 +109,7 @@ describe("kitchen basics hooks", () => {
 
   it("says when the basic is already on the list", async () => {
     mockInsert.mockResolvedValue({ error: { code: "23505", message: "duplicate key" } });
-    const { result } = renderHook(() => useAddKitchenBasic(), { wrapper });
+    const { result } = await renderHook(() => useAddKitchenBasic(), { wrapper });
 
     result.current.mutate("salt");
 
@@ -124,7 +124,7 @@ describe("kitchen basics hooks", () => {
     mockInsert.mockResolvedValue({
       error: { code: "23514", message: "KITCHEN_BASICS_FULL" },
     });
-    const { result } = renderHook(() => useAddKitchenBasic(), { wrapper });
+    const { result } = await renderHook(() => useAddKitchenBasic(), { wrapper });
 
     result.current.mutate("Butter");
 
@@ -138,7 +138,7 @@ describe("kitchen basics hooks", () => {
 
   it("blames the connection for any other failed add", async () => {
     mockInsert.mockResolvedValue({ error: { code: "08006", message: "offline" } });
-    const { result } = renderHook(() => useAddKitchenBasic(), { wrapper });
+    const { result } = await renderHook(() => useAddKitchenBasic(), { wrapper });
 
     result.current.mutate("Butter");
 
@@ -153,7 +153,7 @@ describe("kitchen basics hooks", () => {
   it("removes a basic by id and refreshes the list", async () => {
     mockDelete.mockResolvedValue({ error: null });
     const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = renderHook(() => useRemoveKitchenBasic(), { wrapper });
+    const { result } = await renderHook(() => useRemoveKitchenBasic(), { wrapper });
 
     result.current.mutate({ id: "b1", name: "Salt" });
 
