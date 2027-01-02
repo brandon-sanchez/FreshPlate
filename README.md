@@ -15,7 +15,7 @@ The app is built with Expo and React Native. A FastAPI backend writes the recipe
 **Keep track of your kitchen.** Add a food by hand or scan its barcode, which looks the product up on Open Food Facts. Each batch has an amount, a storage location, and an expiry date, and the app suggests a shelf life from USDA guidance. Home shows what has expired and what to use soon. Profile holds your list of kitchen basics, which recipes can use without tracked stock.
 
 <p align="center">
-	<img src="docs/media/home.png" width="260" alt="Home screen with a What do you want to cook? prompt and counts of foods in the kitchen, foods to use this week, and expired foods.">
+	<img src="docs/media/home.png" width="260" alt="Home screen with a What do you want to cook? prompt, a Use it up row showing carrots with one day left, and a Needs a look list of expired foods.">
 	&nbsp;&nbsp;
 	<img src="docs/media/inventory.png" width="260" alt="Inventory screen grouped by category, with each food's amount, location, and days until it expires.">
 </p>
