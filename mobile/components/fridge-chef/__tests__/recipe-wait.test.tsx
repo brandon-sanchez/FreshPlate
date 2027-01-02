@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const mockFocused = { current: true };
@@ -19,6 +19,8 @@ import type { RecipeSuggestion } from "@/types/recipes";
 const words = () => screen.getByRole("progressbar").props.accessibilityLabel;
 
 const onServed = jest.fn();
+const onRetry = jest.fn();
+const onEditAnswers = jest.fn();
 const recipe = {
   recipe_id: "r1",
   title: "Lemon salmon",
@@ -26,7 +28,7 @@ const recipe = {
 } as RecipeSuggestion;
 
 async function renderWait() {
-  const wait = (served?: RecipeSuggestion) => (
+  const wait = (served?: RecipeSuggestion, failed = false) => (
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -39,11 +41,15 @@ async function renderWait() {
         bottomInset={100}
         served={served}
         onServed={onServed}
+        failed={failed}
+        onRetry={onRetry}
+        onEditAnswers={onEditAnswers}
       />
     </SafeAreaProvider>
   );
   const { rerender } = await render(wait());
-  return (served?: RecipeSuggestion) => rerender(wait(served));
+  return (served?: RecipeSuggestion, failed?: boolean) =>
+    rerender(wait(served, failed));
 }
 
 const waitUntil = (seconds: number) =>
@@ -108,6 +114,17 @@ describe("RecipeWait", () => {
     mockFocused.current = false;
     await refresh(recipe);
     expect(onServed).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a try failed and offers two ways on", async () => {
+    const refresh = await renderWait();
+    await refresh(undefined, true);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("We couldn’t make your recipes")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Try again"));
+    await fireEvent.press(screen.getByText("Change answers"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onEditAnswers).toHaveBeenCalledTimes(1);
   });
 
   it("gives way at once with Reduce Motion on", async () => {
