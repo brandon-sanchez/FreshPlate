@@ -13,6 +13,7 @@ The Recipes tab generates recipe ideas grounded in what's in the household's kit
 - `feed-preview` opens the ingredients preview from a card.
 - `feed-detail` opens the full recipe ("View full recipe") with steps.
 - `feed-empty` shows "Add some items to your inventory first" when the kitchen is empty.
+- While recipes cook, switch to another tab: a round window with the chef sits above the tab bar on the right. It opens into "Your recipes are ready" (or "Recipes didn’t load"), and a tap goes to the recipes.
 - `feed-error` shows the chef with an empty pan, "We couldn’t make your recipes", "Change answers" and "Try again".
 
 ## How to get to it (user POV)
