@@ -43,9 +43,12 @@ import {
   AWAY_SIZE,
   COVER_S,
   FAILED_LABEL_S,
+  LABEL_END,
+  LARGEST_TEXT,
   LIFT_S,
   SHRINK_S,
   awayWindow,
+  labelLayout,
 } from "@/lib/away-motion";
 import {
   easeInOut,
@@ -63,7 +66,6 @@ import { useRecipeWaitStore, type RecipeWaitState } from "@/stores/recipeWait";
 const ABOVE_TAB_BAR = 12;
 const SERVED_VIEW_ENDS = SERVE_S.grows - 0.16;
 const LOGO = { x: 34, y: 50, scale: 0.078 } as const;
-const LARGEST_TEXT = 1.2;
 
 function useIsRecipesTabSelected() {
   const [group, tab] = useSegments() as string[];
@@ -100,7 +102,9 @@ type AwayWaitProps = {
 
 function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
   const { startedAt, steps, ending } = wait;
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const readyWidth = labelLayout("ready", fontScale).width;
+  const failedWidth = labelLayout("failed", fontScale).width;
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const frame = useMemo(() => fitScene(width, height), [width, height]);
@@ -213,7 +217,7 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
   );
   const windowStyle = useAnimatedStyle(() => {
     const now = place.get();
-    const shift = aside.get() * (AWAY_SIZE.failedLabel - AWAY_SIZE.circle);
+    const shift = aside.get() * (failedWidth - AWAY_SIZE.circle);
     return {
       left: now.left - shift,
       top: now.top,
@@ -256,7 +260,7 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
             accessibilityRole="button"
             accessibilityLabel={
               failed
-                ? "Recipes couldn’t be made. Go to Recipes"
+                ? "Recipes didn’t load. Go to Recipes"
                 : "Cooking up recipes. Go back to the chef"
             }
             onPress={served && stage === "both" ? openServed : openRecipes}
@@ -320,7 +324,7 @@ function AwayWait({ wait, onRecipes, onGone }: AwayWaitProps) {
           photo={photo}
           origin={{
             x:
-              (width - AWAY_MARGIN - AWAY_SIZE.label + LOGO.x - frame.left) /
+              (width - AWAY_MARGIN - readyWidth + LOGO.x - frame.left) /
               frame.scale,
             y:
               (height - bottom - AWAY_SIZE.plate + LOGO.y - frame.top) /
@@ -370,13 +374,13 @@ type ReadyLabelProps = {
   bottom: number;
 };
 
-function labelAt(t: number) {
+function labelAt(t: number, openWidth: number) {
   "worklet";
   const open = easeOut(progress(t, COVER_S.opens, COVER_S.isOpen));
   const hop = progress(t, COVER_S.takesOver + 0.12, COVER_S.takesOver + 0.62);
   return {
     open,
-    width: mix(AWAY_SIZE.plate, AWAY_SIZE.label, open),
+    width: mix(AWAY_SIZE.plate, openWidth, open),
     hop: Math.abs(Math.sin(hop * Math.PI)) * (1 - hop) * 10,
   };
 }
@@ -388,9 +392,11 @@ function ReadyLabel({
   onPress,
 }: ReadyLabelProps & { onPress: () => void }) {
   const { fonts } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const open = labelLayout("ready", fontScale);
   const box = useAnimatedStyle(() => {
     const t = since.get();
-    const { width, hop } = labelAt(t);
+    const { width, hop } = labelAt(t, open.width);
     return {
       width,
       opacity:
@@ -400,7 +406,7 @@ function ReadyLabel({
     };
   });
   const words = useAnimatedStyle(() => ({
-    opacity: progress(labelAt(since.get()).open, 0.55, 1),
+    opacity: progress(labelAt(since.get(), open.width).open, 0.9, 1),
   }));
   return (
     <Animated.View style={[styles.label, { bottom }, box]}>
@@ -414,7 +420,13 @@ function ReadyLabel({
         <View style={[styles.origin, { left: LOGO.x, top: LOGO.y }]}>
           <Layer drawing={DOME_PLATE} scale={LOGO.scale} />
         </View>
-        <Animated.View style={[styles.labelWords, words]}>
+        <Animated.View
+          style={[
+            styles.labelWords,
+            { left: open.textStart, width: open.textWidth },
+            words,
+          ]}
+        >
           <LabelText title="Your recipes are ready" action="See them" fonts={fonts} />
         </Animated.View>
       </Pressable>
@@ -423,9 +435,11 @@ function ReadyLabel({
 }
 
 function Lid({ since, lift, bottom }: ReadyLabelProps) {
+  const { fontScale } = useWindowDimensions();
+  const openWidth = labelLayout("ready", fontScale).width;
   const style = useAnimatedStyle(() => {
     const t = since.get();
-    const { width, hop } = labelAt(t);
+    const { width, hop } = labelAt(t, openWidth);
     const lifted = easeOut(progress(lift.get(), 0, LIFT_S));
     return {
       right: AWAY_MARGIN + width - LOGO.x,
@@ -464,12 +478,14 @@ function FailedLabel({
   onRetry: () => void;
 }) {
   const { fonts } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const open = labelLayout("failed", fontScale);
   const box = useAnimatedStyle(() => ({
-    width: mix(AWAY_SIZE.circle, AWAY_SIZE.failedLabel, aside.get()),
+    width: mix(AWAY_SIZE.circle, open.width, aside.get()),
     opacity: aside.get() > 0 ? 1 : 0,
   }));
   const words = useAnimatedStyle(() => ({
-    opacity: progress(aside.get(), 0.6, 1),
+    opacity: progress(aside.get(), 0.5, 0.95),
   }));
   return (
     <Animated.View
@@ -481,9 +497,15 @@ function FailedLabel({
         onPress={onRetry}
         style={styles.labelPress}
       >
-        <Animated.View style={[styles.labelWords, { left: 94, width: 208 }, words]}>
+        <Animated.View
+          style={[
+            styles.labelWords,
+            { right: LABEL_END, width: open.textWidth },
+            words,
+          ]}
+        >
           <LabelText
-            title="Couldn’t make your recipes"
+            title="Recipes didn’t load"
             action="Try again"
             fonts={fonts}
           />
@@ -562,10 +584,8 @@ const styles = StyleSheet.create({
   labelPress: { flex: 1, overflow: "hidden", borderRadius: radius.pill },
   labelWords: {
     position: "absolute",
-    left: 80,
     top: 0,
     bottom: 0,
-    width: 190,
     justifyContent: "center",
   },
   labelTitle: {

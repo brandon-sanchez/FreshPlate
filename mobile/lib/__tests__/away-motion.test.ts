@@ -1,4 +1,4 @@
-import { AWAY_MARGIN, AWAY_SIZE, awayWindow } from "@/lib/away-motion";
+import { AWAY_MARGIN, AWAY_SIZE, awayWindow, labelLayout } from "@/lib/away-motion";
 import { SERVE_S } from "@/lib/serve-motion";
 
 const SCREEN = {
@@ -56,4 +56,17 @@ describe("awayWindow", () => {
     expect(sceneX + 66 * sceneScale).toBeCloseTo(34);
     expect(sceneY + 474 * sceneScale).toBeCloseTo(50);
   });
+});
+
+describe("labelLayout", () => {
+  it.each(["ready", "failed"] as const)(
+    "keeps the %s text clear of the rounded end and inside a small phone",
+    (kind) => {
+      for (const fontScale of [0.8, 1, 1.2, 3]) {
+        const { textStart, textWidth, width } = labelLayout(kind, fontScale);
+        expect(width - textStart - textWidth).toBeGreaterThanOrEqual(24);
+        expect(width).toBeLessThanOrEqual(360 - 2 * AWAY_MARGIN);
+      }
+    },
+  );
 });
