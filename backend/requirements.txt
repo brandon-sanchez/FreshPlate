@@ -1,5 +1,5 @@
 # Web framework
-fastapi==0.170.1
+fastapi==0.170.4
 uvicorn[standard]==0.58.0
 
 # Settings management
@@ -11,11 +11,11 @@ google-genai==3.12.0
 PyYAML==6.0.5
 pyarrow==27.0.0
 langgraph==1.3.6
-langsmith==0.18.3
+langsmith==0.18.4
 psycopg[binary]==3.3.11
 
 # Settings for the deployed API, read from AWS Parameter Store at start
-boto3==1.45.9
+boto3==1.45.10
 
 # Supabase auth token verification
 python-jose[cryptography]==3.5.0
