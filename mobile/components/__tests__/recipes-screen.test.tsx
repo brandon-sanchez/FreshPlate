@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -55,6 +55,7 @@ jest.mock("@/hooks/useSavedRecipes", () => ({
 }));
 
 import RecipesScreen from "@/app/(tabs)/recipes";
+import { useRecipeRequestStore } from "@/stores/recipeRequest";
 import type {
   InventoryItem,
   useInventoryItems,
@@ -131,6 +132,20 @@ type JsonNode = {
   children: (JsonNode | string)[] | null;
 };
 
+let client: QueryClient;
+const app = (queryClient: QueryClient) => (
+  <QueryClientProvider client={queryClient}>
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
+      }}
+    >
+      <RecipesScreen />
+    </SafeAreaProvider>
+  </QueryClientProvider>
+);
+
 async function renderState({ inventory, feed, pressText }: ScreenState) {
   mockInventory.current = { ...stockedInventory, ...inventory } as Inventory;
   mockFeed.current = { ...idleFeed, ...feed };
@@ -143,22 +158,10 @@ async function renderState({ inventory, feed, pressText }: ScreenState) {
     toggle: jest.fn(),
     refetch: jest.fn(),
   } as Partial<Saved>;
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  await render(
-    <QueryClientProvider client={client}>
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 390, height: 844 },
-          insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
-        }}
-      >
-        <RecipesScreen />
-      </SafeAreaProvider>
-    </QueryClientProvider>,
-    { wrapper: GestureHandlerRootView },
-  );
+  await render(app(client), { wrapper: GestureHandlerRootView });
   if (pressText) await fireEvent.press(screen.getByText(pressText));
   return screen.toJSON() as JsonNode | JsonNode[] | null;
 }
@@ -264,5 +267,17 @@ describe("RecipesScreen while recipes generate", () => {
     await fireEvent.press(screen.getByText("Try again"));
 
     expect(screen.getByText("Trying that again")).toBeTruthy();
+  });
+
+  it("starts over for a new request sent after a failure", async () => {
+    await renderState({ feed: { status: "error" } });
+    mockFeed.current = { ...mockFeed.current, status: "loading" };
+    await act(() => useRecipeRequestStore.getState().submit("something quick"));
+    expect(screen.getByText("Cooking up ideas")).toBeTruthy();
+    expect(screen.getByText("Reading your note")).toBeTruthy();
+
+    mockFeed.current = { ...mockFeed.current, status: "ready", recipes: [recipe] };
+    await screen.rerender(app(client));
+    expect(screen.queryByTestId("recipe-wait")).toBeNull();
   });
 });

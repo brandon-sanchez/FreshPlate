@@ -51,7 +51,7 @@ beforeEach(() => {
   mockSegments.current = ["(tabs)", "index"];
   mockReducedMotion.current = true;
   mockNavigate.mockClear();
-  store().clear();
+  useRecipeWaitStore.setState({ wait: null });
 });
 afterEach(() => jest.useRealTimers());
 
