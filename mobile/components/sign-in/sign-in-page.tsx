@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -7,6 +7,7 @@ import {
   Text,
   View,
   type LayoutChangeEvent,
+  type ViewInstance,
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -22,12 +23,14 @@ import WelcomeScene, {
 import { fontSize, lineHeight, radius, spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { easeOut, progress } from "@/lib/chef-motion";
+import type { Box } from "@/lib/opening-motion";
 
 const WORDS_BELOW_COUNTER = 66;
 const WIDEST = 420;
 const BUTTON_HEIGHT = 54;
 const GOOGLE_LOGO_SIZE = 20;
 const INK = "#1F1F1F";
+const FADES_OUT_IN_S = 0.2;
 const ENTRANCE = { starts: 0.3, gap: 0.06, lasts: 0.42, travel: 14 } as const;
 
 const GOOGLE_LOGO: Drawing = {
@@ -46,7 +49,14 @@ export type SignInPageProps = {
   sorry: SharedValue<number>;
   /** The button that shows a spinner. Both ignore taps while it is set. */
   busy: SignInProvider | null;
-  onSignIn: (provider: SignInProvider) => void;
+  onSignIn?: (provider: SignInProvider) => void;
+  /** Set while the page opens onto Home through its `busy` button. */
+  leaving?: {
+    /** Seconds since the page started to leave. */
+    clock: SharedValue<number>;
+    /** Called with where the `busy` button is, once the page is laid out. */
+    onPlaced: (button: Box) => void;
+  };
 };
 
 /**
@@ -59,15 +69,35 @@ export default function SignInPage({
   sorry,
   busy,
   onSignIn,
+  leaving,
 }: SignInPageProps) {
   const { fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [wordsTop, setWordsTop] = useState(0);
   const isReady = size.width > 0 && wordsTop > 0;
+  const pageRef = useRef<ViewInstance>(null);
+  const tappedRef = useRef<ViewInstance>(null);
+  const onPlaced = leaving?.onPlaced;
+
+  useEffect(() => {
+    if (!isReady || !onPlaced) return;
+    if (!pageRef.current) return;
+    tappedRef.current?.measureLayout(pageRef.current, (x, y, width) =>
+      onPlaced({ x, y, width, height: BUTTON_HEIGHT }),
+    );
+  }, [isReady, onPlaced]);
+
+  const buttonProps = (provider: SignInProvider) => ({
+    seconds,
+    leavesOn: leaving?.clock,
+    leavesIn: provider === busy ? 0 : FADES_OUT_IN_S,
+    placeRef: provider === busy ? tappedRef : undefined,
+  });
 
   return (
     <View
+      ref={pageRef}
       style={styles.page}
       onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) =>
         setSize({ width: layout.width, height: layout.height })
@@ -110,7 +140,7 @@ export default function SignInPage({
           </Text>
         </Arriving>
         {Platform.OS === "ios" && (
-          <Arriving seconds={seconds} order={1}>
+          <Arriving {...buttonProps("apple")} order={1}>
             <View pointerEvents={busy ? "none" : "auto"} style={styles.button}>
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={
@@ -121,7 +151,7 @@ export default function SignInPage({
                 }
                 cornerRadius={radius.lg}
                 style={styles.appleButton}
-                onPress={() => onSignIn("apple")}
+                onPress={() => onSignIn?.("apple")}
               />
               {busy === "apple" && (
                 <View style={styles.appleBusy}>
@@ -134,14 +164,14 @@ export default function SignInPage({
             </View>
           </Arriving>
         )}
-        <Arriving seconds={seconds} order={2}>
+        <Arriving {...buttonProps("google")} order={2}>
           <Pressable
             style={({ pressed }) => [
               styles.button,
               styles.googleButton,
               pressed && styles.pressed,
             ]}
-            onPress={() => onSignIn("google")}
+            onPress={() => onSignIn?.("google")}
             disabled={busy !== null}
             accessibilityRole="button"
             accessibilityLabel="Continue with Google"
@@ -171,7 +201,11 @@ export default function SignInPage({
             )}
           </Pressable>
         </Arriving>
-        <Arriving seconds={seconds} order={3}>
+        <Arriving
+          seconds={seconds}
+          order={3}
+          leavesOn={leaving?.clock}
+        >
           <Text
             maxFontSizeMultiplier={1.6}
             style={[styles.privacy, { fontFamily: fonts.body }]}
@@ -187,10 +221,18 @@ export default function SignInPage({
 function Arriving({
   seconds,
   order,
+  leavesOn,
+  leavesIn = FADES_OUT_IN_S,
+  placeRef,
   children,
 }: {
   seconds: SharedValue<number>;
   order: number;
+  /** Seconds since the page started to leave. */
+  leavesOn?: SharedValue<number>;
+  /** How long it fades out for, in seconds. 0 hides it at once. */
+  leavesIn?: number;
+  placeRef?: RefObject<ViewInstance | null>;
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => {
@@ -198,14 +240,17 @@ function Arriving({
     const arrived = easeOut(
       progress(seconds.get(), starts, starts + ENTRANCE.lasts),
     );
+    const sinceLeaving = leavesOn ? leavesOn.get() : 0;
     return {
-      opacity: arrived,
+      opacity: sinceLeaving > 0 ? 1 - Math.min(1, sinceLeaving / leavesIn) : arrived,
       transform: [{ translateY: (1 - arrived) * ENTRANCE.travel }],
     };
   });
   return (
     <Animated.View style={style} needsOffscreenAlphaCompositing>
-      {children}
+      <View ref={placeRef} collapsable={false}>
+        {children}
+      </View>
     </Animated.View>
   );
 }
