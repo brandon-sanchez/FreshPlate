@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ jest.mock("@expo/vector-icons/Feather", () => () => null);
 jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("expo-router/react-navigation", () => ({ useIsFocused: () => true }));
 jest.mock("expo-router/js-tabs", () => ({
   useBottomTabBarHeight: () => 80,
 }));
@@ -54,6 +55,7 @@ jest.mock("@/hooks/useSavedRecipes", () => ({
 }));
 
 import RecipesScreen from "@/app/(tabs)/recipes";
+import { useRecipeRequestStore } from "@/stores/recipeRequest";
 import type {
   InventoryItem,
   useInventoryItems,
@@ -120,9 +122,6 @@ const states: Record<string, ScreenState> = {
   "empty fridge": { inventory: { data: [] } },
   "idle prompt": {},
   "preference questions": { pressText: "Ask me questions first" },
-  generating: { feed: { status: "loading" } },
-  bootstrapping: { feed: { status: "ready", isBootstrapping: true } },
-  "generation error": { feed: { status: "error" } },
   "ready feed": { feed: { status: "ready", recipes: [recipe] } },
   "saved recipes": { pressText: "Saved" },
 };
@@ -132,6 +131,20 @@ type JsonNode = {
   props: Record<string, unknown>;
   children: (JsonNode | string)[] | null;
 };
+
+let client: QueryClient;
+const app = (queryClient: QueryClient) => (
+  <QueryClientProvider client={queryClient}>
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
+      }}
+    >
+      <RecipesScreen />
+    </SafeAreaProvider>
+  </QueryClientProvider>
+);
 
 async function renderState({ inventory, feed, pressText }: ScreenState) {
   mockInventory.current = { ...stockedInventory, ...inventory } as Inventory;
@@ -145,22 +158,10 @@ async function renderState({ inventory, feed, pressText }: ScreenState) {
     toggle: jest.fn(),
     refetch: jest.fn(),
   } as Partial<Saved>;
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  await render(
-    <QueryClientProvider client={client}>
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 390, height: 844 },
-          insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
-        }}
-      >
-        <RecipesScreen />
-      </SafeAreaProvider>
-    </QueryClientProvider>,
-    { wrapper: GestureHandlerRootView },
-  );
+  await render(app(client), { wrapper: GestureHandlerRootView });
   if (pressText) await fireEvent.press(screen.getByText(pressText));
   return screen.toJSON() as JsonNode | JsonNode[] | null;
 }
@@ -239,4 +240,44 @@ describe("RecipesScreen header", () => {
       ).not.toEqual([]);
     },
   );
+});
+
+describe("RecipesScreen while recipes generate", () => {
+  it.each([
+    { status: "loading" } as const,
+    { status: "ready", isBootstrapping: true } as const,
+  ])("fills the tab with the cooking chef for %j", async (feed) => {
+    await renderState({ feed });
+
+    expect(screen.getByRole("progressbar").props.accessibilityLabel).toMatch(
+      /^Cooking up ideas\. /,
+    );
+    expect(screen.queryByTestId("recipes-header")).toBeNull();
+  });
+
+  it("keeps the way back to a dish being cooked", async () => {
+    await renderState({ feed: { status: "loading" } });
+
+    expect(screen.getByTestId("active-cook-banner")).toBeTruthy();
+  });
+
+  it("says it is trying again after a failure", async () => {
+    await renderState({ feed: { status: "error" } });
+    mockFeed.current = { ...mockFeed.current, status: "loading" };
+    await fireEvent.press(screen.getByText("Try again"));
+
+    expect(screen.getByText("Trying that again")).toBeTruthy();
+  });
+
+  it("starts over for a new request sent after a failure", async () => {
+    await renderState({ feed: { status: "error" } });
+    mockFeed.current = { ...mockFeed.current, status: "loading" };
+    await act(() => useRecipeRequestStore.getState().submit("something quick"));
+    expect(screen.getByText("Cooking up ideas")).toBeTruthy();
+    expect(screen.getByText("Reading your note")).toBeTruthy();
+
+    mockFeed.current = { ...mockFeed.current, status: "ready", recipes: [recipe] };
+    await screen.rerender(app(client));
+    expect(screen.queryByTestId("recipe-wait")).toBeNull();
+  });
 });

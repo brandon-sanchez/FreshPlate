@@ -4,8 +4,9 @@ import {
   View,
   useWindowDimensions,
   type ListViewToken,
+  type ViewInstance,
 } from "react-native";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import Animated, { Easing, LinearTransition } from "react-native-reanimated";
 import RecipeCard, { RecipeSkeletonCard } from "@/components/recipe-card";
 import RecipeCarousel from "@/components/recipe-carousel";
@@ -56,6 +57,8 @@ type RecipeFeedProps = {
   onOpenDetail?: (recipe: RecipeSuggestion) => void;
   /** Starts a cook of the recipe from a right swipe on its card or from the preview sheet. */
   onCook: (recipe: RecipeSuggestion) => void;
+  /** Receives the first card's photo view, so its place on screen can be measured. */
+  firstPhotoRef?: Ref<ViewInstance>;
 };
 
 // Viewport points the stacked carousel keeps beside its card: the 44 pt
@@ -101,6 +104,7 @@ export default function RecipeFeed({
   header,
   onOpenDetail,
   onCook,
+  firstPhotoRef,
 }: RecipeFeedProps) {
   const { colors } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
@@ -201,7 +205,7 @@ export default function RecipeFeed({
     [steer],
   );
   const renderCard = useCallback(
-    ({ item }: { item: RecipeSuggestion; index: number }) => (
+    ({ item, index }: { item: RecipeSuggestion; index: number }) => (
       <RecipeCard
         recipe={item}
         photoEnabled={revealedIds.has(item.recipe_id)}
@@ -221,6 +225,7 @@ export default function RecipeFeed({
         saved={savedIds.has(item.recipe_id)}
         onToggleSave={onToggleSave}
         isSavePending={isSavePending}
+        photoRef={index === 0 ? firstPhotoRef : undefined}
       />
     ),
     [
@@ -239,6 +244,7 @@ export default function RecipeFeed({
       isSavePending,
       onCook,
       discard,
+      firstPhotoRef,
     ],
   );
   const renderItem = useCallback(

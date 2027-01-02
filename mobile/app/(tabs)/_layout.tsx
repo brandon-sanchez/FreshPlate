@@ -1,14 +1,18 @@
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
+import AwayChef from "@/components/fridge-chef/away-chef";
 import GlassTabBar from "@/components/glass-tab-bar";
+import { useWaitCue } from "@/hooks/useWaitCue";
 
 /**
  * Renders the Home, Inventory, Add item, Recipes and Profile tabs above the
- * glass tab bar. Ignores touches unless the tabs are the focused screen.
+ * glass tab bar, with the small chef over them while recipes cook. Ignores
+ * touches unless the tabs are the focused screen.
  */
 export default function TabLayout() {
   const isFocused = useIsFocused();
+  useWaitCue();
 
   return (
     // iOS accepts taps on the tabs while a screen slides off them. Navigating
@@ -27,6 +31,7 @@ export default function TabLayout() {
         <Tabs.Screen name="recipes" options={{ title: "Recipes" }} />
         <Tabs.Screen name="profile" options={{ title: "Profile" }} />
       </Tabs>
+      <AwayChef />
     </View>
   );
 }

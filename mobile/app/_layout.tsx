@@ -16,6 +16,7 @@ import { ToastHost } from "@/components/toastConfig";
 import { navigationTheme, stackHeaderOptions } from "@/lib/navigation-theme";
 import { tabBarTop } from "@/components/glass-tab-bar";
 import { bindActiveCookAuthLifecycle } from "@/stores/activeCook";
+import { bindRecipeWaitAuthLifecycle } from "@/stores/recipeWait";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -87,6 +88,7 @@ function RootLayoutNav() {
   const segments = useSegments();
 
   useEffect(() => bindActiveCookAuthLifecycle(), []);
+  useEffect(() => bindRecipeWaitAuthLifecycle(useAuthStore), []);
 
   // Pull auth state from our Zustand store (each selector grabs one field)
   const session = useAuthStore((s) => s.session);

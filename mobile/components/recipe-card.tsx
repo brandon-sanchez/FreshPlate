@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type Ref } from "react";
 import {
   Animated as NativeAnimated,
   PixelRatio,
@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import RecipeCardSwipe, {
@@ -60,6 +61,8 @@ type RecipeCardProps = {
   onToggleSave: (recipe: RecipeSuggestion, saved: boolean) => void;
   /** Blocks the bookmark while a save or unsave is in flight. */
   isSavePending: boolean;
+  /** Receives the photo's view, so its place on screen can be measured. */
+  photoRef?: Ref<ViewInstance>;
 };
 
 /**
@@ -89,6 +92,7 @@ const RecipeCard = memo(function RecipeCard({
   saved,
   onToggleSave,
   isSavePending,
+  photoRef,
 }: RecipeCardProps) {
   const { colors, fonts } = useTheme();
   const startsAtRest = useRef(
@@ -193,6 +197,7 @@ const RecipeCard = memo(function RecipeCard({
               style={styles.summary}
             >
               <View
+                ref={photoRef}
                 style={[
                   styles.artwork,
                   compact && styles.compactArtwork,
